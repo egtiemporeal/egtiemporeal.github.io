@@ -6,21 +6,23 @@ window.EGTR_CONFIG = {
   // --- Base de datos (Supabase > Project Settings > API) ---
   // Si quedan vacíos, la app funciona en MODO DEMO (datos solo en el dispositivo).
   SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: "",
+  SUPABASE_ANON_KEY: "cb1_5qsz_1_4d83c39b26c5ac5d87c7c401",
 
   // --- Avisos en segundo plano (push). Clave pública VAPID; ver README, apartado «Avisos». ---
-  VAPID_PUBLIC_KEY: "",
+  VAPID_PUBLIC_KEY: "cb1_5qsz_1_4d83c39b26c5ac5d87c7c401",
 
   // --- Respaldo por SMS cuando no hay datos móviles ---
   // Número corto o largo acordado con el operador (GETESA / MUNI). Vacío = botón SMS oculto.
   SMS_NUMERO: "",
 
   // --- Mapas ---
-  // Las teselas públicas de OpenStreetMap NO permiten descargas masivas para uso sin conexión.
-  // Para activar «Descargar mapa de mi ciudad», use un proveedor que lo permita (servidor propio,
-  // MapTiler, Stadia, etc.), ponga aquí su URL y cambie DESCARGA_MAPAS a true.
-  TILE_URL: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-  TILE_ATRIBUCION: "© OpenStreetMap",
+  // Los servidores públicos de OpenStreetMap BLOQUEAN «localhost» y las apps de uso intensivo («Access blocked»).
+  // Use CARTO: clave gratuita en https://carto.com/basemaps/apikey/ (sin cuenta; se recibe por correo).
+  CARTO_KEY: "",
+  // Opcional: otro proveedor (servidor propio, MapTiler, Stadia…). Vacío = CARTO si hay clave; si no, OpenStreetMap.
+  TILE_URL: "",
+  TILE_ATRIBUCION: "",
+  // Descarga de la ciudad para uso sin conexión: actívela solo si su proveedor lo permite.
   DESCARGA_MAPAS: false,
 
   // --- Teléfonos de emergencia ---
@@ -31,5 +33,5 @@ window.EGTR_CONFIG = {
     { n: "Ambulancia", t: "3101" }
   ],
 
-  VERSION: "2.0"
+  VERSION: "2.1"
 };

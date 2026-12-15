@@ -1,4 +1,4 @@
-# EG Tiempo Real · versión 2.0
+# EG Tiempo Real · versión 2.2
 
 Esta app sirve para que la ciudadanía reporte en tiempo real, desde el móvil, lo que pasa en las ciudades de Guinea Ecuatorial: controles en vía, combustible, apagones, robos, cortes de agua, accidentes y vías cortadas. Cada reporte guarda las coordenadas GPS de quien lo envía.
 
@@ -100,9 +100,15 @@ npx supabase functions deploy sms-entrante --no-verify-jwt
   con JSON `{"from":"+240…","text":"…"}`. Después escriba ese número en `config.js > SMS_NUMERO`. El número del ciudadano no se guarda: se convierte en un código irreversible.
 - En iPhone, las notificaciones push solo funcionan si la app se ha añadido a la pantalla de inicio (iOS 16.4 o posterior).
 
-## E. Mapas sin conexión
+## E. Mapas (obligatorio antes de publicar)
 
-Las teselas públicas de OpenStreetMap **no permiten descargas masivas**, así que el botón de descarga viene desactivado. El mapa que el usuario ya ha visto queda guardado de todas formas. Para activar la descarga completa de una ciudad, contrate o monte un servidor de teselas que lo permita y cambie en `config.js` los valores `TILE_URL`, `TILE_ATRIBUCION` y `DESCARGA_MAPAS: true`.
+Los servidores públicos de OpenStreetMap bloquean `localhost` y no permiten el uso intensivo por apps distribuidas al público; muestran «Access blocked». La app usa **CARTO**:
+
+1. Pida la clave gratuita en https://carto.com/basemaps/apikey/ (no necesita cuenta; llega por correo).
+2. Péguela en `config.js` → `CARTO_KEY: "su_clave"`.
+3. Uso gratuito según CARTO: hasta 5 millones de teselas al mes en uso no comercial y 1 millón en uso comercial. Si se supera, contrate un plan o use un servidor de mapas propio (`TILE_URL`).
+
+La descarga de la ciudad para uso sin conexión (`DESCARGA_MAPAS`) solo debe activarse si su proveedor lo permite. El mapa ya visto queda guardado igualmente.
 
 ## F. App Android (APK / Play Store)
 

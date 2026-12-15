@@ -88,6 +88,12 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 #cats button{min-height:108px;border-radius:18px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14px;line-height:1.2;text-align:center;color:#fff;text-shadow:0 1px 2px #0004}
 #cats button:active{transform:scale(.96)}
 #cats svg{width:36px;height:36px}
+#cityList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cityList button{min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:16px;padding:6px 10px;text-align:start;line-height:1.2}
+#cityList button small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+#cityList button.near{grid-column:1/-1;border-color:var(--g);background:var(--g);color:#fff;min-height:64px;font-size:19px}
+#cityList button.near small{color:#d6ece0}
+#cityList button.far{opacity:.45}
 #veil{position:fixed;inset:0;z-index:990;background:#0007;display:none}
 #veil.on{display:block}
 .btn{min-height:50px;padding:0 18px;border-radius:14px;font-weight:700;font-size:16px;flex:1}
@@ -121,9 +127,17 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 
 <section id="sheetR" class="sheet" aria-label="Nuevo reporte">
   <div class="grip"></div>
-  <h2 data-t="queOcurre">¿Qué está pasando?</h2>
-  <p class="s" id="where"></p>
-  <div id="cats"></div>
+  <div id="stepC">
+    <h2 data-t="queCiudad">¿En qué ciudad está?</h2>
+    <p class="s" id="whereC"></p>
+    <div id="cityList"></div>
+    <p class="s" id="cityWarn" role="alert" style="color:var(--r);font-weight:600;margin-top:12px"></p>
+  </div>
+  <div id="stepK" hidden>
+    <h2 data-t="queOcurre">¿Qué está pasando?</h2>
+    <p class="s"><span id="where"></span> · <button id="chgCity" style="color:var(--b);font-weight:700;padding:6px 0" data-t="cambiar">Cambiar ciudad</button></p>
+    <div id="cats"></div>
+  </div>
 </section>
 
 <section id="sheetP" class="sheet" aria-label="Confirmar reporte">
@@ -252,7 +266,7 @@ const TX = {
   cerca1:(c,p,d)=>`${c} a ${d} de «${p}»`,pushNo:'Este navegador no admite avisos.',pushOk:'Avisos activados.',pushLocal:'Avisos activos con la app abierta. Para recibirlos con la app cerrada, el administrador debe configurar la clave VAPID.',
   pushDen:'Ha bloqueado las notificaciones: actívelas en los ajustes del navegador.',qNada:'No hay reportes pendientes.',qHay:n=>`${n} reporte(s) esperando conexión.`,
   smsB:'Enviar por SMS',reintentar:'Reintentar ahora',smsHecho:'Abra su app de mensajes y pulse enviar.',dlNo:'Desactivado: el servidor de mapas público no permite descargas. El mapa ya visto queda guardado igualmente.',
-  dlSi:'Guarda el mapa de la ciudad elegida para usarlo sin datos (zoom 12–16).',dlProg:(a,b)=>`Descargando… ${a} de ${b}`,dlFin:n=>`Mapa guardado (${n} teselas).`,esperaGps:'Esperando su ubicación…',version:v=>`Versión ${v}`,llamar:'Llamar',pushOff:'Avisos en segundo plano desactivados. Pulse otra vez para activarlos.'},
+  dlSi:'Guarda el mapa de la ciudad elegida para usarlo sin datos (zoom 12–16).',dlProg:(a,b)=>`Descargando… ${a} de ${b}`,dlFin:n=>`Mapa guardado (${n} teselas).`,esperaGps:'Esperando su ubicación…',version:v=>`Versión ${v}`,queCiudad:'¿En qué ciudad está?',cambiar:'Cambiar ciudad',aqui:'Usted está aquí',ciudadLejos:(c,n)=>`Su GPS le sitúa en ${n}, lejos de ${c}. Solo puede reportar lo que ocurre donde usted está.`,llamar:'Llamar',pushOff:'Avisos en segundo plano desactivados. Pulse otra vez para activarlos.'},
  fr:{sinRed:'Hors ligne',demo:'Mode démo · données d’exemple',reportar:'Signaler',queOcurre:'Que se passe-t-il ?',ajustar:'Ajuster le point',cancelar:'Annuler',enviarYa:'Envoyer',
   confirmarEnviar:'Confirmer et envoyer',ajusteAyuda:'Déplacez le point ou touchez la carte à l’endroit de l’incident.',conduceT:'Vous conduisez ?',
   conduceS:'Vous semblez être dans un véhicule. Si vous conduisez, n’utilisez pas le téléphone : arrêtez-vous ou demandez à un passager.',pasajero:'Je suis passager',
@@ -272,7 +286,7 @@ const TX = {
   cerca1:(c,p,d)=>`${c} à ${d} de « ${p} »`,pushNo:'Ce navigateur ne gère pas les notifications.',pushOk:'Notifications activées.',pushLocal:'Notifications actives quand l’app est ouverte. Pour les recevoir app fermée, l’administrateur doit configurer la clé VAPID.',
   pushDen:'Notifications bloquées : activez-les dans les réglages du navigateur.',qNada:'Aucun signalement en attente.',qHay:n=>`${n} signalement(s) en attente de réseau.`,
   smsB:'Envoyer par SMS',reintentar:'Réessayer',smsHecho:'Ouvrez vos messages et touchez envoyer.',dlNo:'Désactivé : le serveur de cartes public n’autorise pas les téléchargements. La carte déjà vue reste en mémoire.',
-  dlSi:'Enregistre la carte de la ville choisie pour l’utiliser sans données (zoom 12–16).',dlProg:(a,b)=>`Téléchargement… ${a} sur ${b}`,dlFin:n=>`Carte enregistrée (${n} tuiles).`,esperaGps:'En attente de votre position…',version:v=>`Version ${v}`,llamar:'Appeler',pushOff:'Notifications en arrière-plan désactivées. Touchez à nouveau pour les activer.'}
+  dlSi:'Enregistre la carte de la ville choisie pour l’utiliser sans données (zoom 12–16).',dlProg:(a,b)=>`Téléchargement… ${a} sur ${b}`,dlFin:n=>`Carte enregistrée (${n} tuiles).`,esperaGps:'En attente de votre position…',version:v=>`Version ${v}`,queCiudad:'Dans quelle ville êtes-vous ?',cambiar:'Changer de ville',aqui:'Vous êtes ici',ciudadLejos:(c,n)=>`Votre GPS vous situe à ${n}, loin de ${c}. Vous ne pouvez signaler que ce qui se passe là où vous êtes.`,llamar:'Appeler',pushOff:'Notifications en arrière-plan désactivées. Touchez à nouveau pour les activer.'}
 };
 let lang = store.get('egtr_lang', (navigator.language||'es').startsWith('fr') ? 'fr' : 'es');
 const t = (k,...a) => { const v = (TX[lang]||TX.es)[k] ?? TX.es[k]; return typeof v === 'function' ? v(...a) : v; };
@@ -331,7 +345,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', CFG.VERSION||'2');
+  $('#ver').textContent = t('version', '2.2');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -339,7 +353,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-lang
 
 // ---------- Mapa ----------
 const map = L.map('map',{zoomControl:false}).setView([3.7504,8.7832],14);
-L.tileLayer(CFG.TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:CFG.TILE_ATRIBUCION||'© OpenStreetMap'}).addTo(map);
+const TILE = CFG.TILE_URL || (CFG.CARTO_KEY ? `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CFG.CARTO_KEY)}` : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+const ATTR = CFG.TILE_ATRIBUCION || (CFG.TILE_URL ? '' : CFG.CARTO_KEY ? '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attribution/">CARTO</a>' : '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
+L.tileLayer(TILE,{maxZoom:19, attribution:ATTR, crossOrigin:true, referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map);
+if(!CFG.TILE_URL && !CFG.CARTO_KEY && /^(localhost|127\.)/.test(location.hostname)) setTimeout(()=>toast(lang==='fr'?'Carte : ajoutez une clé CARTO dans config.js (OpenStreetMap bloque localhost).':'Mapa: ponga una clave CARTO en config.js (OpenStreetMap bloquea localhost).'), 1500);
 const layer = L.layerGroup().addTo(map);
 let meMarker = null, me = null;
 $('#city').innerHTML = CITIES.map(c=>`<option>${esc(c[0])}</option>`).join('');
@@ -365,6 +382,7 @@ function onPos(p){
   const icon = L.divIcon({className:'', html:'<div class="me"></div>', iconSize:[20,20]});
   meMarker ? meMarker.setLatLng([me.lat,me.lng]) : (meMarker = L.marker([me.lat,me.lng],{icon, interactive:false, zIndexOffset:1000}).addTo(map));
   if(first){ map.setView([me.lat,me.lng],15); $('#city').value = nearestCity(me.lat,me.lng); summary(); renderDl(); }
+  if(first && $('#sheetR').classList.contains('open') && !$('#stepC').hidden) cityStep(repCat);   // reordenar al llegar el GPS
   const w = gpsWaiters; gpsWaiters = []; w.forEach(f=>f());
 }
 if('geolocation' in navigator){
@@ -456,19 +474,40 @@ function buildCats(){
   $('#cats').innerHTML = Object.entries(CATS).map(([k,c])=>
     `<button data-k="${k}" style="background:${c.c}">${c.i}<span>${esc(cn(k))}</span></button>`).join('');
 }
-$('#go').onclick = () => {
-  $('#where').textContent = me ? t('ubic', nearestCity(me.lat,me.lng), me.acc) : t('esperandoGps');
+// Paso 1: elegir la ciudad (la más cercana según el GPS aparece primero y destacada)
+let repCity = null, repCat = null;
+const CITY_MAX_KM = 20;
+function cityStep(cat){
+  repCat = cat || null; repCity = null;
+  $('#stepC').hidden = false; $('#stepK').hidden = true; $('#cityWarn').textContent = '';
+  const list = CITIES.map(c=>({n:c[0], d: me ? dist(me.lat,me.lng,c[1],c[2]) : null}));
+  if(me) list.sort((a,b)=>a.d-b.d); else list.sort((a,b)=>a.n.localeCompare(b.n,'es'));
+  $('#whereC').textContent = me ? t('ubic', list[0].n, me.acc) : t('esperandoGps');
+  $('#cityList').innerHTML = list.map((c,i)=>`<button data-c="${esc(c.n)}" class="${me&&i===0?'near':''}${me&&c.d/1000>CITY_MAX_KM?' far':''}">${esc(c.n)}${
+    c.d==null?'':`<small>${me&&i===0?esc(t('aqui'))+' · ':''}${esc(fmtD(c.d))}</small>`}</button>`).join('');
   openSheet('#sheetR');
+}
+$('#go').onclick = () => cityStep();
+$('#cityList').onclick = e => { const b = e.target.closest('[data-c]'); if(!b) return;
+  if(!me){ toast(t('esperaGps')); return; }
+  const c = CITIES.find(x=>x[0]===b.dataset.c), d = dist(me.lat,me.lng,c[1],c[2])/1000;
+  if(d > CITY_MAX_KM){ buzz([80,50,80]); $('#cityWarn').textContent = t('ciudadLejos', c[0], nearestCity(me.lat,me.lng)); return; }
+  repCity = c[0]; buzz(15);
+  if(repCat) return startReport(repCat);
+  $('#where').textContent = t('ubic', repCity, me.acc);
+  $('#stepC').hidden = true; $('#stepK').hidden = false;
 };
+$('#chgCity').onclick = () => cityStep();
 $('#cats').onclick = e => { const b=e.target.closest('button'); if(b) startReport(b.dataset.k); };
 
 function startReport(cat){
+  if(!repCity){ cityStep(cat); return; }
   if(!me){ toast(t('esperaGps')); gpsWaiters.push(()=>startReport(cat)); return; }
   if(me.acc>500){ closeSheets(); toast(t('gpsDebil', me.acc)); return; }
   if(me.speed > 5.5){ openSheet('#sheetD'); $('#dYes').onclick = () => openPending(cat); return; }
   openPending(cat);
 }
-$('#dNo').onclick = closeSheets;
+$('#dNo').onclick = () => { repCity=null; repCat=null; closeSheets(); };
 
 // Confirmación con cuenta atrás: si no toca nada, se envía solo
 let pend = null;
@@ -476,7 +515,7 @@ function openPending(cat){
   buzz(15);
   pend = {cat, extra:{}, lat:me.lat, lng:me.lng, left:6, total:6, paused:false};
   const c = CATS[cat];
-  $('#pIc').style.background = c.c; $('#pIc').innerHTML = c.i; $('#pName').textContent = cn(cat);
+  $('#pIc').style.background = c.c; $('#pIc').innerHTML = c.i; $('#pName').textContent = `${cn(cat)} · ${repCity}`;
   $('#pOpts').innerHTML = (DET[cat]||[]).map(([k,opts])=>`<div class="grp"><div class="opts" data-g="${k}">${
     opts.map(o=>`<button data-v="${o[0]}" aria-pressed="false">${esc(o[lang==='fr'?2:1])}</button>`).join('')}</div></div>`).join('');
   $('#note').value = '';
@@ -495,7 +534,7 @@ $('#pOpts').onclick = e => { const b=e.target.closest('button'); if(!b||!pend) r
   if(was) delete pend.extra[g]; else { pend.extra[g]=b.dataset.v; b.setAttribute('aria-pressed','true'); }
   buzz(10); if(!pend.paused){ pend.left = Math.max(pend.left,4); tickP(); } };
 $('#note').addEventListener('focus', pauseP);
-$('#pNo').onclick = () => { if(pend) clearInterval(pend.iv); pend=null; closeSheets(); toast(t('cancelado')); };
+$('#pNo').onclick = () => { if(pend) clearInterval(pend.iv); pend=null; repCity=null; repCat=null; closeSheets(); toast(t('cancelado')); };
 $('#pYes').onclick = () => sendPending();
 
 // Ajustar el punto del suceso
@@ -519,11 +558,13 @@ $('#adjOk').onclick = () => {
 function sendPending(){
   if(!pend) return; clearInterval(pend.iv);
   const p = pend; pend = null; closeSheets();
+  const cityUsed = repCity;
   const r = {category:p.cat, lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6), lat_inf:+me.lat.toFixed(6), lng_inf:+me.lng.toFixed(6),
-    accuracy_m:me.acc, city:nearestCity(p.lat,p.lng), note:$('#note').value.trim(), extra:p.extra, created_at:new Date().toISOString()};
+    accuracy_m:me.acc, city:cityUsed || nearestCity(p.lat,p.lng), note:$('#note').value.trim(), extra:p.extra, created_at:new Date().toISOString()};
   buzz([30,40,30]);
   const tmp = {...r, id:'tmp'+Date.now(), n_reportes:1, last_at:r.created_at, expires_at:new Date(Date.now()+CATS[r.category].h*3600e3).toISOString(), confirms:0, denies:0};
   reports.push(tmp); draw(); summary();
+  repCity = null; repCat = null;            // la próxima vez se vuelve a preguntar la ciudad
   const timer = setTimeout(()=>send(r), 5000);
   toast(t('enviado', cn(r.category)), t('deshacer'), () => { clearTimeout(timer); reports = reports.filter(x=>x!==tmp); draw(); summary(); toast(t('cancelado')); });
 }
@@ -664,7 +705,7 @@ $('#dlB').onclick = async () => {
   const c = CITIES.find(x=>x[0]===$('#city').value), d = .035, urls = [];
   const tx = (lng,z)=>Math.floor((lng+180)/360*2**z), ty = (lat,z)=>Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*2**z);
   for(let z=12; z<=16; z++) for(let x=tx(c[2]-d,z); x<=tx(c[2]+d,z); x++) for(let y=ty(c[1]+d,z); y<=ty(c[1]-d,z); y++)
-    urls.push(CFG.TILE_URL.replace('{s}','a').replace('{z}',z).replace('{x}',x).replace('{y}',y));
+    urls.push(TILE.replace('{s}','a').replace('{r}','').replace('{z}',z).replace('{x}',x).replace('{y}',y));
   let done = 0; $('#dlB').disabled = true;
   const work = async () => { while(urls.length){ const u = urls.pop(); try{ await fetch(u,{mode:'cors'}); }catch{} done++; if(done%10===0) $('#dlInfo').textContent = t('dlProg', done, done+urls.length); } };
   await Promise.all([work(),work(),work(),work()]);
