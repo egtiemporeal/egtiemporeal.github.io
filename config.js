@@ -1,4 +1,4 @@
-// =====================================================================
+﻿// =====================================================================
 // EG Tiempo Real · configuración (v2)
 // Conserve este archivo al actualizar: es lo único que personaliza usted.
 // =====================================================================
@@ -18,7 +18,7 @@ window.EGTR_CONFIG = {
   // --- Mapas ---
   // Los servidores públicos de OpenStreetMap BLOQUEAN «localhost» y las apps de uso intensivo («Access blocked»).
   // Use CARTO: clave gratuita en https://carto.com/basemaps/apikey/ (sin cuenta; se recibe por correo).
-  CARTO_KEY: "",
+  CARTO_KEY: "cb1_5qsz_1_4d83c39b26c5ac5d87c7c401",
   // Opcional: otro proveedor (servidor propio, MapTiler, Stadia…). Vacío = CARTO si hay clave; si no, OpenStreetMap.
   TILE_URL: "",
   TILE_ATRIBUCION: "",
