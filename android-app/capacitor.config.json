@@ -1,0 +1,6 @@
+{
+  "appId": "gq.egtiemporeal.app",
+  "appName": "EG Tiempo Real",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

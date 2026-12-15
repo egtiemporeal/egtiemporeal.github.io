@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EG Tiempo Real · Datos abiertos</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1813);--ink:light-dark(#0f1c15,#eef4ef);--mut:light-dark(#4d5e54,#a9bcb0);--line:light-dark(#d5ded8,#2a3d31);--soft:light-dark(#eef3ef,#1c2e23);--g:#24543a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2{font-family:Outfit,sans-serif;margin:0;line-height:1.1}
+button,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+header{background:var(--g);color:#fff;padding:22px 16px 26px}
+header .w,main{max-width:1000px;margin:0 auto}
+header a{color:#cfe6d6;font-weight:600;text-decoration:none}
+header h1{font-size:clamp(28px,6vw,44px);margin:10px 0 6px}
+header p{margin:0;opacity:.9;max-width:62ch}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:18px}
+.k div{background:#ffffff1a;border-radius:14px;padding:12px}
+.k b{display:block;font:700 30px Outfit,sans-serif}
+.k span{font-size:14px;opacity:.9}
+main{padding:20px 16px 40px}
+.f{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+select,button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-weight:600}
+button{cursor:pointer}
+section{margin-top:28px}
+section h2{font-size:22px;margin-bottom:4px}
+.s{color:var(--mut);font-size:14px;margin:0 0 12px}
+.bar{display:grid;grid-template-columns:minmax(90px,34%) minmax(0,1fr) 48px;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.bar i{display:block;height:16px;border-radius:4px;background:var(--g)}
+.bar em{font-style:normal;text-align:end;font-weight:700}
+.days{display:flex;align-items:flex-end;gap:3px;height:140px;border-bottom:1px solid var(--line)}
+.days i{flex:1;background:#2e3238;border-radius:3px 3px 0 0;min-height:2px}
+.dl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+.note{font-size:13px;color:var(--mut);margin-top:30px}
+#ej{display:none;background:#fff3cc;color:#5c4600;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <a href="./">← Volver a la app</a>
+  <h1 id="h">Datos abiertos</h1>
+  <p>Resumen de los reportes ciudadanos de EG Tiempo Real. Solo cifras agregadas: no se publican coordenadas ni datos de quien reporta.</p>
+  <div class="k" id="k"></div>
+</div></header>
+<main>
+  <div id="ej">Datos de ejemplo: la app aún no está conectada a la base de datos.</div>
+  <div class="f">
+    <select id="ci" aria-label="Ciudad"><option value="">Todo el país</option></select>
+    <select id="di" aria-label="Periodo"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="180">Últimos 180 días</option></select>
+    <button id="cp">Copiar CSV</button>
+  </div>
+  <section><h2 id="t1"></h2><p class="s">Incidencias distintas (varios reportes del mismo hecho cuentan como una).</p><div id="c1"></div></section>
+  <section><h2>Apagones por día</h2><p class="s" id="s2"></p><div class="days" id="c2"></div><div class="dl" id="d2"></div></section>
+  <section><h2>Barrios con más apagones</h2><p class="s">Requiere que los barrios estén dados de alta en el panel de moderación.</p><div id="c3"></div></section>
+  <section><h2>Abastecimiento de combustible</h2><p class="s">Porcentaje de reportes «con combustible» sobre el total de reportes de gasolineras.</p><div id="c4"></div></section>
+  <p class="note">Fuente: reportes ciudadanos validados por la comunidad. No son cifras oficiales.</p>
+</main>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N = {policia:'Controles en vía',gas_si:'Gasolinera con combustible',gas_no:'Gasolinera sin combustible',apagon:'Apagones',luz:'Vuelta de la luz',
+  robo:'Robos / asaltos',accidente:'Accidentes',via:'Vías cortadas',agua:'Cortes de agua'};
+const CFG = window.EGTR_CONFIG || {};
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+let rows = [];
+
+function sample(){
+  const out = [], cities = {Malabo:['Ela Nguema','Los Ángeles','Semu','Caracolas','Sampaka'], Bata:['Comandachina','Ncolombong','Asonga']};
+  for(let i=0;i<180;i++){ const d = new Date(); d.setDate(d.getDate()-i);
+    for(const [c,bs] of Object.entries(cities)) for(const b of bs) for(const k of Object.keys(N)){
+      const base = {apagon:1.3,gas_si:.7,gas_no:.5,policia:.6,robo:.15,agua:.4,luz:.8,accidente:.1,via:.1}[k] * (c==='Malabo'?1:.7);
+      const x = Math.random()<base ? 1+Math.floor(Math.random()*base*1.5) : 0; if(x) out.push({dia:ymd(d), ciudad:c, barrio:b, category:k, incidencias:x, reportes:x*2});
+    } }
+  return out;
+}
+async function load(){
+  if(CFG.SUPABASE_URL && window.supabase){
+    const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+    const { data, error } = await sb.from('estadisticas').select('*').limit(50000);
+    if(!error){ rows = data; } else { $('#ej').textContent = 'No se pudieron cargar los datos.'; $('#ej').style.display='block'; }
+  } else { rows = sample(); $('#ej').style.display='block'; }
+  const cs = [...new Set(rows.map(r=>r.ciudad))].sort();
+  $('#ci').innerHTML = '<option value="">Todo el país</option>' + cs.map(c=>`<option>${esc(c)}</option>`).join('');
+  draw();
+}
+function bars(list, max){ return list.map(([l,v,txt])=>`<div class="bar"><span>${esc(l)}</span><i style="width:${max?100*v/max:0}%"></i><em>${esc(txt??v)}</em></div>`).join('') || '<p class="s">Sin datos en este periodo.</p>'; }
+function draw(){
+  const days = +$('#di').value, city = $('#ci').value;
+  const from = new Date(); from.setDate(from.getDate()-days+1); const f = ymd(from);
+  const sel = rows.filter(r => String(r.dia).slice(0,10) >= f && (!city || r.ciudad===city));
+  const by = k => sel.filter(r=>r.category===k).reduce((a,r)=>a+r.incidencias,0);
+  const tot = sel.reduce((a,r)=>a+r.incidencias,0), rep = sel.reduce((a,r)=>a+r.reportes,0);
+  $('#h').textContent = `Datos abiertos · ${city || 'Guinea Ecuatorial'}`;
+  $('#k').innerHTML = [[tot,'incidencias'],[rep,'reportes ciudadanos'],[by('apagon'),'apagones'],[by('robo'),'robos']]
+    .map(([v,l])=>`<div><b>${v.toLocaleString('es-ES')}</b><span>${l}</span></div>`).join('');
+  $('#t1').textContent = `Incidencias por tipo · últimos ${days} días`;
+  const t1 = Object.keys(N).map(k=>[N[k], by(k)]).sort((a,b)=>b[1]-a[1]);
+  $('#c1').innerHTML = bars(t1, t1[0]?.[1]);
+  const per = {}; for(let i=0;i<days;i++){ const d=new Date(); d.setDate(d.getDate()-i); per[ymd(d)] = 0; }
+  sel.filter(r=>r.category==='apagon').forEach(r=>{ const k=String(r.dia).slice(0,10); if(k in per) per[k]+=r.incidencias; });
+  const ks = Object.keys(per).sort(), mx = Math.max(1,...Object.values(per));
+  $('#c2').innerHTML = ks.map(k=>`<i title="${k}: ${per[k]}" style="height:${100*per[k]/mx}%"></i>`).join('');
+  $('#d2').innerHTML = `<span>${ks[0]}</span><span>${ks[ks.length-1]}</span>`;
+  $('#s2').textContent = `Máximo: ${mx} en un día · media ${(Object.values(per).reduce((a,b)=>a+b,0)/days).toFixed(1)} al día`;
+  const bb = {}; sel.filter(r=>r.category==='apagon' && r.barrio!=='Sin barrio').forEach(r=>{ const k=`${r.barrio} (${r.ciudad})`; bb[k]=(bb[k]||0)+r.incidencias; });
+  const t3 = Object.entries(bb).sort((a,b)=>b[1]-a[1]).slice(0,15); $('#c3').innerHTML = bars(t3, t3[0]?.[1]);
+  const cc = {}; sel.filter(r=>r.category==='gas_si'||r.category==='gas_no').forEach(r=>{ cc[r.ciudad] ??= [0,0]; cc[r.ciudad][r.category==='gas_si'?0:1]+=r.incidencias; });
+  const t4 = Object.entries(cc).map(([c,[s,n]])=>[c, Math.round(100*s/(s+n)), `${Math.round(100*s/(s+n))} %`]).sort((a,b)=>b[1]-a[1]);
+  $('#c4').innerHTML = bars(t4, 100);
+}
+$('#ci').onchange = draw; $('#di').onchange = draw;
+$('#cp').onclick = async () => {
+  const csv = 'dia,ciudad,barrio,tipo,incidencias,reportes\n' + rows.map(r=>[String(r.dia).slice(0,10),r.ciudad,r.barrio,r.category,r.incidencias,r.reportes].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  try{ await navigator.clipboard.writeText(csv); $('#cp').textContent = 'Copiado'; }catch{ $('#cp').textContent = 'No se pudo copiar'; }
+  setTimeout(()=>$('#cp').textContent='Copiar CSV', 2000);
+};
+load();
+}
+</script>
+</body>
+</html>

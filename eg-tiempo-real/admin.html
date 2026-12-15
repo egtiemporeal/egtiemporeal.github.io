@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EG Tiempo Real · Moderación</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f7f5,#0e1813);--ink:light-dark(#0f1c15,#eef4ef);--mut:light-dark(#4d5e54,#a9bcb0);--line:light-dark(#d5ded8,#2a3d31);--card:light-dark(#fff,#15231b);--g:#24543a;--r:#a8231b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+h1,h2{font-family:Outfit,sans-serif;margin:0}
+button,input,select{font:inherit;color:inherit}
+header{background:var(--g);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:20px}
+header span{margin-inline-start:auto;font-size:13px;opacity:.85}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button,.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.pri{background:var(--g)!important;color:#fff;border-color:var(--g)!important}.dan{color:var(--r)}
+input,select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut)}
+tr.oc td{opacity:.5}
+.tag{display:inline-block;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700;color:#fff}
+.msg{color:var(--mut);margin:8px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>EG Tiempo Real · Moderación</h1><span id="who"></span></header>
+<main>
+  <section class="card" id="login">
+    <h2>Acceso de moderadores</h2>
+    <p class="msg">Cree el usuario en Supabase &gt; Authentication y dele permisos con la última línea de supabase.sql.</p>
+    <form id="lf" class="f" style="margin-top:12px">
+      <label>Correo<input id="em" type="email" autocomplete="username" required></label>
+      <label>Contraseña<input id="pw" type="password" autocomplete="current-password" required></label>
+      <button class="btn pri">Entrar</button>
+    </form>
+    <p class="msg" id="lmsg"></p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="rep" aria-selected="true">Reportes</button>
+      <button role="tab" data-tab="lug" aria-selected="false">Gasolineras y barrios</button>
+      <button role="tab" data-tab="dev" aria-selected="false">Dispositivos</button>
+      <button class="btn" id="out" style="margin-inline-start:auto">Salir</button>
+    </div>
+
+    <div class="card" data-pane="rep">
+      <div class="f">
+        <label>Periodo<select id="hrs"><option value="24">Últimas 24 h</option><option value="72" selected>Últimos 3 días</option><option value="168">Última semana</option></select></label>
+        <label>Ciudad<select id="fc"><option value="">Todas</option></select></label>
+        <label>Tipo<select id="ft"><option value="">Todos</option></select></label>
+        <label>Estado<select id="fe"><option value="">Todos</option><option value="sos">Sospechosos</option><option value="oc">Ocultos</option></select></label>
+        <button class="btn" id="rl">Actualizar</button>
+      </div>
+      <p class="msg">«Sospechoso»: más desmentidos que confirmaciones, o informante con reputación negativa.</p>
+      <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Hora</th><th>Tipo</th><th>Lugar</th><th>Detalle</th><th>Rep./Conf./No</th><th>Reputación</th><th>Canal</th><th>Acciones</th></tr></thead><tbody id="rt"></tbody></table></div>
+    </div>
+
+    <div class="card" data-pane="lug" hidden>
+      <p class="msg" style="margin:0 0 12px">Las gasolineras sirven para agrupar los reportes de combustible en la estación correcta (250 m). Los barrios dan nombre a cada reporte (1,5 km). Lo más fiable: ir al sitio y pulsar «Usar mi ubicación».</p>
+      <form id="lgf" class="f">
+        <label>Tipo<select id="lt"><option value="gasolinera">Gasolinera</option><option value="barrio">Barrio</option></select></label>
+        <label>Nombre<input id="ln" required maxlength="80"></label>
+        <label>Ciudad<select id="lc"></select></label>
+        <label>Latitud<input id="lla" required inputmode="decimal"></label>
+        <label>Longitud<input id="llo" required inputmode="decimal"></label>
+        <button type="button" class="btn" id="gpsB">Usar mi ubicación</button>
+        <button class="btn pri">Añadir</button>
+      </form>
+      <p class="msg" id="lgm"></p>
+      <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Tipo</th><th>Nombre</th><th>Ciudad</th><th>Coordenadas</th><th></th></tr></thead><tbody id="lgt"></tbody></table></div>
+    </div>
+
+    <div class="card" data-pane="dev" hidden>
+      <p class="msg" style="margin:0 0 12px">Dispositivos con reputación negativa o bloqueados. Con reputación −5 o menos, sus reportes quedan ocultos hasta que usted los muestre.</p>
+      <div class="scroll"><table><thead><tr><th>Dispositivo</th><th>Reputación</th><th>Estado</th><th>Alta</th><th></th></tr></thead><tbody id="dt"></tbody></table></div>
+    </div>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CFG = window.EGTR_CONFIG || {};
+const NAMES = {policia:['Control en vía','#1a5590'],gas_si:['Con combustible','#1f7040'],gas_no:['Sin combustible','#6e4f1f'],apagon:['Apagón','#2e3238'],
+  luz:['Volvió la luz','#94700a'],robo:['Robo','#a8231b'],accidente:['Accidente','#b84a12'],via:['Vía cortada','#4f3f80'],agua:['Sin agua','#1d6f93']};
+const CITIES = ['Malabo','Bata','Ebebiyin','Mongomo','Evinayong','Ciudad de la Paz','Luba','Riaba','Baney','Rebola','Aconibe','Añisok','Niefang','Micomeseng','Nsork','Mbini','Cogo','San Antonio de Palé'];
+const fdt = s => { const d = new Date(s); return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}); };
+
+if(!CFG.SUPABASE_URL || !window.supabase){ $('#lmsg').textContent = 'Configure SUPABASE_URL y SUPABASE_ANON_KEY en config.js.'; }
+const sb = CFG.SUPABASE_URL && window.supabase ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
+
+$('#fc').innerHTML += CITIES.map(c=>`<option>${esc(c)}</option>`).join('');
+$('#lc').innerHTML = CITIES.map(c=>`<option>${esc(c)}</option>`).join('');
+$('#ft').innerHTML += Object.entries(NAMES).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join('');
+
+async function start(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session) return;
+  const { data:adm } = await sb.from('admins').select('user_id').eq('user_id', session.user.id);
+  if(!adm || !adm.length){ $('#lmsg').textContent = 'Este usuario no es moderador.'; await sb.auth.signOut(); return; }
+  $('#who').textContent = session.user.email; $('#login').hidden = true; $('#app').hidden = false;
+  loadRep(); loadLug(); loadDev();
+}
+$('#lf').onsubmit = async e => { e.preventDefault(); if(!sb) return;
+  const { error } = await sb.auth.signInWithPassword({ email:$('#em').value, password:$('#pw').value });
+  $('#lmsg').textContent = error ? 'Correo o contraseña incorrectos.' : ''; if(!error) start(); };
+$('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+document.querySelector('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if(!b) return;
+  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected', x===b));
+  document.querySelectorAll('[data-pane]').forEach(p=>p.hidden = p.dataset.pane!==b.dataset.tab); };
+
+// Reportes
+let rep = [];
+async function loadRep(){
+  const { data, error } = await sb.rpc('admin_reportes',{ p_horas:+$('#hrs').value });
+  rep = error ? [] : data; drawRep();
+}
+function drawRep(){
+  const c = $('#fc').value, ty = $('#ft').value, st = $('#fe').value;
+  const list = rep.filter(r => (!c||r.city===c) && (!ty||r.category===ty) &&
+    (!st || (st==='oc' ? r.oculto : (r.denies > r.confirms || (r.score_min ?? 0) < 0))));
+  $('#rt').innerHTML = list.map(r => { const n = NAMES[r.category]||[r.category,'#555'];
+    return `<tr class="${r.oculto?'oc':''}"><td>${fdt(r.created_at)}</td><td><span class="tag" style="background:${n[1]}">${esc(n[0])}</span></td>
+    <td>${esc([r.lugar_nombre,r.barrio,r.city].filter(Boolean).join(', '))}<br><a href="https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=18/${r.lat}/${r.lng}" target="_blank" rel="noopener">Ver en mapa</a></td>
+    <td>${esc(r.note||'')}</td><td>${r.n_reportes} / ${r.confirms} / ${r.denies}</td><td>${r.score_min ?? 0}${r.bloqueados?' · bloqueado':''}</td><td>${esc(r.canales||'')}</td>
+    <td><button class="btn" data-hide="${r.id}" data-v="${!r.oculto}">${r.oculto?'Mostrar':'Ocultar'}</button>
+    <button class="btn dan" data-ban="${r.id}">Bloquear informante</button></td></tr>`; }).join('') || '<tr><td colspan="8">Sin reportes.</td></tr>';
+}
+['#fc','#ft','#fe'].forEach(s=>$(s).onchange = drawRep); $('#hrs').onchange = loadRep; $('#rl').onclick = loadRep;
+$('#rt').onclick = async e => {
+  const h = e.target.closest('[data-hide]'), b = e.target.closest('[data-ban]');
+  if(h){ await sb.from('reports').update({ oculto: h.dataset.v==='true' }).eq('id', h.dataset.hide); loadRep(); }
+  if(b){ b.textContent = '¿Seguro? Pulse otra vez'; if(b.dataset.ok){ await sb.rpc('admin_bloquear',{ p_report:b.dataset.ban, p_bloquear:true }); loadRep(); loadDev(); } b.dataset.ok = 1; }
+};
+
+// Lugares
+async function loadLug(){
+  const { data } = await sb.from('lugares').select('*').order('ciudad').order('tipo').order('nombre');
+  $('#lgt').innerHTML = (data||[]).map(l=>`<tr><td>${esc(l.tipo)}</td><td>${esc(l.nombre)}</td><td>${esc(l.ciudad||'')}</td>
+    <td>${(+l.lat).toFixed(5)}, ${(+l.lng).toFixed(5)}</td><td><button class="btn dan" data-del="${l.id}">Eliminar</button></td></tr>`).join('') || '<tr><td colspan="5">Aún no hay lugares.</td></tr>';
+}
+$('#gpsB').onclick = () => navigator.geolocation.getCurrentPosition(p => { $('#lla').value = p.coords.latitude.toFixed(6); $('#llo').value = p.coords.longitude.toFixed(6);
+  $('#lgm').textContent = `Precisión ±${Math.round(p.coords.accuracy)} m`; }, () => $('#lgm').textContent = 'No se pudo obtener la ubicación.', {enableHighAccuracy:true});
+$('#lgf').onsubmit = async e => { e.preventDefault();
+  const lat = parseFloat($('#lla').value.replace(',','.')), lng = parseFloat($('#llo').value.replace(',','.'));
+  if(!(lat>-1.7 && lat<4 && lng>5.4 && lng<11.4)){ $('#lgm').textContent = 'Coordenadas fuera de Guinea Ecuatorial.'; return; }
+  const { error } = await sb.from('lugares').insert({ tipo:$('#lt').value, nombre:$('#ln').value.trim(), ciudad:$('#lc').value, lat, lng });
+  $('#lgm').textContent = error ? 'Error: '+error.message : 'Añadido.'; if(!error){ $('#ln').value=''; loadLug(); } };
+$('#lgt').onclick = async e => { const b = e.target.closest('[data-del]'); if(!b) return;
+  if(!b.dataset.ok){ b.textContent='¿Seguro?'; b.dataset.ok=1; return; } await sb.from('lugares').delete().eq('id', b.dataset.del); loadLug(); };
+
+// Dispositivos
+async function loadDev(){
+  const { data } = await sb.from('devices').select('*').or('score.lt.0,bloqueado.eq.true').order('score').limit(300);
+  $('#dt').innerHTML = (data||[]).map(d=>`<tr><td><code>${esc(d.device_id.slice(0,8))}…</code></td><td>${d.score}</td><td>${d.bloqueado?'Bloqueado':'Activo'}</td>
+    <td>${fdt(d.created_at)}</td><td><button class="btn" data-dev="${d.device_id}" data-v="${!d.bloqueado}">${d.bloqueado?'Desbloquear':'Bloquear'}</button></td></tr>`).join('') || '<tr><td colspan="5">Ningún dispositivo con problemas.</td></tr>';
+}
+$('#dt').onclick = async e => { const b = e.target.closest('[data-dev]'); if(!b) return;
+  await sb.from('devices').update({ bloqueado: b.dataset.v==='true' }).eq('device_id', b.dataset.dev); loadDev(); };
+
+if(sb) start();
+}
+</script>
+</body>
+</html>

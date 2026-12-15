@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "EG Tiempo Real",
+  "short_name": "EG Tiempo Real",
+  "description": "Reportes ciudadanos en tiempo real en Guinea Ecuatorial: controles en vía, combustible, apagones, robos, agua y tráfico.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#24543a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Apagón", "short_name": "Apagón", "url": "./?r=apagon", "icons": [{ "src": "sc-apagon.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Gasolinera con combustible", "short_name": "Combustible", "url": "./?r=gas_si", "icons": [{ "src": "sc-gas_si.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Control en vía", "short_name": "Control", "url": "./?r=policia", "icons": [{ "src": "sc-policia.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Robo / asalto", "short_name": "Robo", "url": "./?r=robo", "icons": [{ "src": "sc-robo.png", "sizes": "96x96", "type": "image/png" }] }
+  ]
+}

@@ -4,351 +4,702 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EG Tiempo Real</title>
-<meta name="description" content="Reportes ciudadanos en tiempo real en Guinea Ecuatorial: policía, combustible, apagones, robos.">
-<meta name="theme-color" content="#2f5d3f">
+<meta name="description" content="Reportes ciudadanos en tiempo real en Guinea Ecuatorial: controles en vía, combustible, apagones, robos, agua y tráfico.">
+<meta name="theme-color" content="#24543a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a14);--ink:light-dark(#13201a,#e8efe9);--mut:light-dark(#5a6b61,#9fb2a6);--line:light-dark(#dfe6e1,#25362c);--card:light-dark(#ffffff,#16241c);--g:#2f5d3f;--b:#1f5c99;--r:#b3261e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1813);--ink:light-dark(#0f1c15,#eef4ef);--mut:light-dark(#4d5e54,#a9bcb0);--line:light-dark(#d5ded8,#2a3d31);--card:light-dark(#ffffff,#15231b);--soft:light-dark(#eef3ef,#1c2e23);--g:#24543a;--b:#1a5590;--r:#a8231b}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.1}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-#top{position:fixed;inset:0 0 auto 0;z-index:900;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;gap:8px;align-items:center;background:linear-gradient(var(--bg) 70%,transparent)}
-#brand{display:flex;align-items:center;gap:8px;font-weight:700;font-family:Outfit,sans-serif;font-size:18px;white-space:nowrap;overflow:hidden}
-#brand i{display:block;width:26px;height:18px;border-radius:3px;background:linear-gradient(var(--g) 0 33%,#fff 33% 66%,var(--r) 66%);box-shadow:inset 9px 0 0 -1px var(--b),0 0 0 1px var(--line)}
-#city{margin-inline-start:auto;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);padding:0 12px;font:500 15px Inter,sans-serif;color:var(--ink);max-width:48vw}
-#net{display:none;font-size:12px;padding:3px 8px;border-radius:10px;background:#e6efe8;color:var(--g);white-space:nowrap}
-#net.off{display:inline;background:#f8e3e1;color:var(--r)}
+#top{position:fixed;inset:0 0 auto 0;z-index:900;padding:calc(env(safe-area-inset-top) + 8px) 12px 6px;display:flex;gap:8px;align-items:center;background:var(--bg);border-bottom:1px solid var(--line)}
+#brand{display:flex;align-items:center;gap:8px;font:700 17px Outfit,sans-serif;white-space:nowrap;overflow:hidden;flex:none}
+#brand i{flex:none;width:26px;height:18px;border-radius:3px;background:linear-gradient(var(--g) 0 33%,#fff 33% 66%,var(--r) 66%);box-shadow:inset 9px 0 0 -1px var(--b),0 0 0 1px var(--line)}
+#city{margin-inline-start:auto;width:0;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);padding:0 8px;font-weight:600;font-size:15px;flex:1 1 auto;max-width:44vw}
+@media (max-width:370px){#brand span{display:none}}
+#menuB{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
+#menuB svg{width:22px;height:22px}
+#net{display:none;font-size:12px;font-weight:700;padding:3px 8px;border-radius:10px;background:#f8e3e1;color:var(--r)}
+#net.off{display:inline}
+#sum{position:fixed;z-index:899;top:calc(env(safe-area-inset-top) + 55px);left:0;right:0;background:var(--g);color:#fff;font-size:14px;font-weight:600;padding:7px 12px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+#chips{position:fixed;z-index:899;top:calc(env(safe-area-inset-top) + 90px);left:0;right:0;display:flex;gap:6px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+#chips button{flex:none;height:36px;padding:0 12px;border-radius:18px;background:var(--card);border:2px solid var(--line);font-size:14px;font-weight:600;display:flex;gap:6px;align-items:center;white-space:nowrap;box-shadow:0 2px 6px #0002}
+#chips button[aria-pressed=false]{opacity:.45;box-shadow:none}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
 #map{position:fixed;inset:0;z-index:1}
-#chips{position:fixed;z-index:900;top:calc(env(safe-area-inset-top) + 58px);left:0;right:0;display:flex;gap:6px;overflow-x:auto;padding:0 12px 6px;scrollbar-width:none}
-#chips button{flex:none;height:34px;padding:0 12px;border-radius:17px;background:var(--card);border:1px solid var(--line);font-size:14px;display:flex;gap:6px;align-items:center;white-space:nowrap}
-#chips button[aria-pressed=false]{opacity:.45}
-.dot{width:10px;height:10px;border-radius:50%;flex:none}
 </style>
 <header id="top">
-  <div id="brand"><i></i>EG Tiempo Real</div>
-  <span id="net">En línea</span>
+  <div id="brand"><i></i><span>EG Tiempo Real</span></div>
+  <span id="net" data-t="sinRed">Sin conexión</span>
   <select id="city" aria-label="Ciudad"></select>
+  <button id="menuB" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
-<div id="chips" role="toolbar" aria-label="Filtrar por tipo"></div>
-<div id="map" aria-label="Mapa de reportes"></div>
+<div id="sum" aria-live="polite"></div>
+<div id="chips" role="toolbar" aria-label="Filtros"></div>
+<div id="map" aria-label="Mapa"></div>
 
 <style>
-#bar{position:fixed;z-index:900;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:center}
-.round{width:56px;height:56px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 4px 14px #0002}
-.round svg{width:24px;height:24px}
-#go{height:64px;border-radius:32px;background:var(--g);color:#fff;font:700 20px Outfit,sans-serif;box-shadow:0 6px 20px #2f5d3f66;display:flex;gap:10px;align-items:center;justify-content:center}
-#go svg{width:26px;height:26px}
-#gps{position:fixed;z-index:900;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 8px;color:var(--mut)}
-#loc{position:fixed;z-index:900;right:12px;bottom:calc(env(safe-area-inset-bottom) + 124px)}
-#demo{position:fixed;z-index:900;left:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);font-size:12px;background:#fff6dc;color:#6b5200;border-radius:10px;padding:4px 8px;display:none}
+#bar{position:fixed;z-index:900;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);display:grid;grid-template-columns:58px minmax(0,1fr) 58px;gap:10px;align-items:center}
+.round{width:58px;height:58px;border-radius:50%;background:var(--card);border:2px solid var(--line);display:grid;place-items:center;box-shadow:0 4px 14px #0003}
+.round svg{width:26px;height:26px}
+#go{height:66px;border-radius:33px;background:var(--g);color:#fff;font:700 21px Outfit,sans-serif;box-shadow:0 6px 20px #24543a66;display:flex;gap:10px;align-items:center;justify-content:center}
+#go svg{width:28px;height:28px}
+#gps{position:fixed;z-index:900;right:12px;bottom:calc(env(safe-area-inset-bottom) + 94px);font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 8px}
+#loc{position:fixed;z-index:900;right:12px;bottom:calc(env(safe-area-inset-bottom) + 128px)}
+#demo{position:fixed;z-index:900;left:12px;bottom:calc(env(safe-area-inset-bottom) + 94px);font-size:12px;font-weight:600;background:#fff3cc;color:#5c4600;border-radius:10px;padding:4px 8px;display:none}
+#adj{position:fixed;z-index:950;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);background:var(--card);border:2px solid var(--b);border-radius:16px;padding:12px;display:none;box-shadow:0 8px 24px #0004}
+#adj.on{display:block}
+#adj p{margin:0 0 10px;font-weight:600}
+#adj div{display:flex;gap:8px}
 </style>
-<div id="demo">Modo demo · datos de ejemplo</div>
-<div id="gps">Buscando GPS…</div>
-<button id="loc" class="round" aria-label="Centrar en mi posición"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+<div id="demo" data-t="demo">Modo demo · datos de ejemplo</div>
+<div id="gps">GPS…</div>
+<button id="loc" class="round" aria-label="Mi posición"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+<div id="adj"><p data-t="ajusteAyuda">Arrastre el punto o toque el mapa donde ocurre el suceso.</p><div><button class="btn sec" id="adjNo" data-t="cancelar">Cancelar</button><button class="btn pri" id="adjOk" data-t="confirmarEnviar">Confirmar y enviar</button></div></div>
 <nav id="bar">
-  <button id="list" class="round" aria-label="Lista de reportes cercanos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
-  <button id="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Reportar</button>
-  <button id="sos" class="round" aria-label="Teléfonos de emergencia" style="color:var(--r)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></button>
+  <button id="list" class="round" aria-label="Cerca de mí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+  <button id="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span data-t="reportar">Reportar</span></button>
+  <button id="sos" class="round" aria-label="Emergencias" style="color:var(--r)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></button>
 </nav>
 
 <style>
-.sheet{position:fixed;z-index:1000;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:10px 16px calc(env(safe-area-inset-bottom) + 18px);box-shadow:0 -10px 40px #0004;transform:translateY(105%);transition:transform .22s ease}
-.sheet.open{transform:none}
-.sheet .grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
-.sheet h2{font-size:22px;margin-bottom:4px}
-.sheet p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
+.sheet{position:fixed;z-index:1000;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:10px 16px calc(env(safe-area-inset-bottom) + 18px);box-shadow:0 -10px 40px #0005;transform:translateY(105%);transition:transform .2s ease;visibility:hidden}
+.sheet.open{transform:none;visibility:visible}
+.grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h2{font-size:23px;margin-bottom:4px}
+.sheet h3{font-size:17px;margin:20px 0 8px}
+p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 #cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#cats button{min-height:104px;border-radius:16px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:14px;line-height:1.2;text-align:center;color:#fff}
-#cats svg{width:34px;height:34px}
-#note{width:100%;margin-top:14px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font-size:16px}
-#veil{position:fixed;inset:0;z-index:950;background:#0006;display:none}
+#cats button{min-height:108px;border-radius:18px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14px;line-height:1.2;text-align:center;color:#fff;text-shadow:0 1px 2px #0004}
+#cats button:active{transform:scale(.96)}
+#cats svg{width:36px;height:36px}
+#veil{position:fixed;inset:0;z-index:990;background:#0007;display:none}
 #veil.on{display:block}
+.btn{min-height:50px;padding:0 18px;border-radius:14px;font-weight:700;font-size:16px;flex:1}
+.pri{background:var(--g);color:#fff}.sec{background:var(--soft)}.dan{background:#f8e3e1;color:var(--r)}
+.inp{width:100%;height:50px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+#pHead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+#pIc{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;color:#fff;flex:none}
+#pIc svg{width:30px;height:30px}
+#pCount{font-size:14px;color:var(--mut);font-weight:600}
+#pBar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin:10px 0 4px}
+#pBar i{display:block;height:100%;background:var(--g);transition:width 1s linear}
+.grp{margin-top:12px}
+.grp b{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{min-height:46px;padding:0 16px;border-radius:23px;border:2px solid var(--line);font-weight:600;font-size:15px}
+.opts button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
 .row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.row .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.row .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
 .row .ic svg{width:22px;height:22px}
-.row b{display:block;font-weight:600}
+.row b{display:block;font-weight:700}
 .row small{color:var(--mut)}
-.row .d{margin-inline-start:auto;text-align:end;font-size:14px;white-space:nowrap}
-.tel{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:18px}
-.tel a{background:var(--r);color:#fff;text-decoration:none;padding:10px 18px;border-radius:22px;font-weight:600}
+.row .d{margin-inline-start:auto;text-align:end;font-size:14px;font-weight:600;white-space:nowrap}
+.tel{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:18px;font-weight:600}
+.tel a{background:var(--r);color:#fff;text-decoration:none;padding:12px 20px;border-radius:24px;font-weight:700}
 .empty{color:var(--mut);padding:20px 0;text-align:center}
+.lnk{display:block;padding:14px 0;border-bottom:1px solid var(--line);color:var(--b);font-weight:600;text-decoration:none}
+.bul{margin:0 0 16px;padding-inline-start:20px}.bul li{margin:6px 0}
 </style>
 <div id="veil"></div>
+
 <section id="sheetR" class="sheet" aria-label="Nuevo reporte">
   <div class="grip"></div>
-  <h2>¿Qué está pasando aquí?</h2>
-  <p class="s" id="where">Se enviará con su ubicación actual.</p>
+  <h2 data-t="queOcurre">¿Qué está pasando?</h2>
+  <p class="s" id="where"></p>
   <div id="cats"></div>
-  <input id="note" maxlength="140" placeholder="Detalle opcional (ej.: «cola larga», «calle del mercado»)">
 </section>
-<section id="sheetL" class="sheet" aria-label="Reportes cercanos">
+
+<section id="sheetP" class="sheet" aria-label="Confirmar reporte">
   <div class="grip"></div>
-  <h2>Cerca de usted</h2>
-  <p class="s">Reportes activos, del más cercano al más lejano.</p>
+  <div id="pHead"><div id="pIc"></div><div><h2 id="pName"></h2><div id="pCount"></div></div></div>
+  <div id="pBar"><i></i></div>
+  <div id="pOpts"></div>
+  <input id="note" class="inp" style="margin-top:14px" maxlength="140">
+  <div class="acts">
+    <button class="btn sec" id="pAdj" data-t="ajustar">Ajustar punto</button>
+    <button class="btn dan" id="pNo" data-t="cancelar">Cancelar</button>
+    <button class="btn pri" id="pYes" style="flex-basis:100%" data-t="enviarYa">Enviar ya</button>
+  </div>
+</section>
+
+<section id="sheetD" class="sheet" aria-label="Aviso de conducción">
+  <div class="grip"></div>
+  <h2 data-t="conduceT">¿Va conduciendo?</h2>
+  <p class="s" data-t="conduceS">Parece que se desplaza en un vehículo. Si conduce, no use el teléfono: detenga el vehículo o pida a un pasajero que reporte.</p>
+  <div class="acts"><button class="btn sec" id="dNo" data-t="cancelar">Cancelar</button><button class="btn pri" id="dYes" data-t="pasajero">Voy de pasajero</button></div>
+</section>
+
+<section id="sheetL" class="sheet" aria-label="Cerca de mí">
+  <div class="grip"></div>
+  <h2 data-t="cerca">Cerca de usted</h2>
+  <p class="s" data-t="cercaS">Reportes activos, del más cercano al más lejano.</p>
   <div id="rows"></div>
 </section>
+
 <section id="sheetS" class="sheet" aria-label="Emergencias">
   <div class="grip"></div>
-  <h2>Emergencias</h2>
-  <p class="s">En peligro inmediato, llame primero. Reportar en la app no avisa a la policía.</p>
+  <h2 data-t="emerg">Emergencias</h2>
+  <p class="s" data-t="emergS">En peligro inmediato, llame primero. Reportar en la app no avisa a la policía.</p>
   <div id="tels"></div>
+  <p class="s" style="margin-top:12px" data-t="emergV">Números de referencia: confírmelos con las autoridades.</p>
+</section>
+
+<section id="sheetM" class="sheet" aria-label="Menú">
+  <div class="grip"></div>
+  <h2 data-t="misLugares">Mis lugares</h2>
+  <p class="s" data-t="misLugaresS">Le avisamos de lo que pase cerca (1 km). Máximo 5.</p>
+  <div id="places"></div>
+  <div class="acts"><input id="plName" class="inp" maxlength="30"><button class="btn pri" id="plAdd" style="flex-basis:100%" data-t="guardarAqui">Guardar mi posición</button></div>
+  <h3 data-t="avisosDe">Avisarme de</h3>
+  <div class="opts" id="alertCats"></div>
+  <div class="acts"><button class="btn sec" id="pushB" data-t="activarAvisos">Activar notificaciones</button></div>
+  <p class="s" id="pushS" style="margin-top:8px"></p>
+  <h3 data-t="pendientes">Pendientes de envío</h3>
+  <p class="s" id="qInfo"></p>
+  <div class="acts" id="qActs"></div>
+  <h3 data-t="mapaOff">Mapa sin conexión</h3>
+  <p class="s" id="dlInfo"></p>
+  <div class="acts"><button class="btn sec" id="dlB" data-t="descargar">Descargar mapa de esta ciudad</button></div>
+  <h3 data-t="idioma">Idioma</h3>
+  <div class="opts"><button data-lang="es">Español</button><button data-lang="fr">Français</button></div>
+  <h3 data-t="mas">Más</h3>
+  <a class="lnk" href="datos.html" data-t="datosAbiertos">Datos abiertos y estadísticas</a>
+  <a class="lnk" href="privacidad.html" data-t="privacidad">Privacidad y condiciones de uso</a>
+  <p class="s" style="margin-top:14px" id="ver"></p>
+</section>
+
+<section id="sheetW" class="sheet" aria-label="Bienvenida">
+  <div class="grip"></div>
+  <h2>EG Tiempo Real</h2>
+  <ul class="bul">
+    <li data-t="w1">Toque «Reportar» y elija lo que ve. Se envía con su ubicación GPS.</li>
+    <li data-t="w2">Es anónimo: no pedimos nombre ni teléfono.</li>
+    <li data-t="w3">No use el teléfono mientras conduce.</li>
+    <li data-t="w4">En peligro, llame a emergencias: la app no avisa a la policía.</li>
+  </ul>
+  <div class="opts" style="margin-bottom:14px"><button data-lang="es">Español</button><button data-lang="fr">Français</button></div>
+  <button class="btn pri" id="wOk" style="width:100%" data-t="entendido">Entendido</button>
 </section>
 
 <style>
-#toast{position:fixed;z-index:1100;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);background:#13201a;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px #0005}
+#toast{position:fixed;z-index:1100;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);background:#0f1c15;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px #0006;font-weight:500}
 #toast.on{display:flex}
 #toast span{flex:1}
-#toast button{color:#9fd4ad;font-weight:700;padding:8px}
-.pin{width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px #0006}
-.pin svg{transform:rotate(45deg);width:18px;height:18px;color:#fff}
-.pin.old{opacity:.55}
-.me{width:18px;height:18px;border-radius:50%;background:var(--b);border:3px solid #fff;box-shadow:0 0 0 6px #1f5c9933}
-.pop b{font:600 16px Outfit,sans-serif}
+#toast button{color:#9fd8b0;font-weight:700;padding:8px;white-space:nowrap}
+.pin{position:relative;width:38px;height:38px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:3px solid #fff;box-shadow:0 2px 8px #0007}
+.pin svg{transform:rotate(45deg);width:19px;height:19px;color:#fff}
+.pin.old{opacity:.6}
+.pin .n{position:absolute;top:-10px;right:-10px;transform:rotate(45deg);background:#fff;color:#0f1c15;font:700 12px Inter,sans-serif;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;padding:0 4px;box-shadow:0 1px 4px #0006}
+.me{width:20px;height:20px;border-radius:50%;background:var(--b);border:3px solid #fff;box-shadow:0 0 0 7px #1a559033}
+.pop b{font:700 17px Outfit,sans-serif}
+.pop .ok{display:inline-block;background:#e3f0e6;color:#24543a;font-weight:700;font-size:12px;border-radius:8px;padding:2px 8px;margin:4px 0}
 .pop .v{display:flex;gap:8px;margin-top:10px}
-.pop .v button{flex:1;height:40px;border-radius:10px;font-weight:600;font-size:14px}
-.pop .y{background:#e6efe8;color:#2f5d3f}.pop .n{background:#f8e3e1;color:#b3261e}
-.leaflet-popup-content{margin:12px 14px;font:14px/1.4 Inter,sans-serif}
+.pop .v button{flex:1;height:44px;border-radius:10px;font-weight:700;font-size:14px}
+.pop .y{background:#e3f0e6;color:#24543a}.pop .n{background:#f8e3e1;color:#a8231b}
+.leaflet-popup-content{margin:12px 14px;font:14px/1.45 Inter,sans-serif;min-width:200px}
 </style>
-<div id="toast" role="status"><span id="tmsg"></span><button id="undo">Deshacer</button></div>
+<div id="toast" role="status"><span id="tmsg"></span><button id="tAct"></button></div>
 
 <script src="config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const $ = s => document.querySelector(s);
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-
-// Categorías: color, horas de vigencia, icono
-const CATS = {
-  policia:  {t:'Policía / control',        c:'#1f5c99', h:2,  i:P('<path d="M12 2 4 5v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V5z"/>')},
-  gas_si:   {t:'Gasolinera con combustible',c:'#2f7d4a', h:6,  i:P('<path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18M3 22h12M6 7h6M15 10h2a2 2 0 0 1 2 2v5a2 2 0 0 0 4 0V8l-3-3"/>')},
-  gas_no:   {t:'Gasolinera sin combustible',c:'#7a5c2e', h:6,  i:P('<path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18M3 22h12M2 2l20 20"/>')},
-  apagon:   {t:'Apagón',                    c:'#3b3f45', h:12, i:P('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/><path d="M2 2l20 20"/>')},
-  luz:      {t:'Volvió la luz',             c:'#b08a12', h:3,  i:P('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>')},
-  robo:     {t:'Robo / asalto',             c:'#b3261e', h:24, i:P('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>')},
-  accidente:{t:'Accidente',                 c:'#c9561a', h:3,  i:P('<path d="M5 17h14l-1.5-6h-11zM7 17v2M17 17v2M7 11l2-5h6l2 5"/>')},
-  via:      {t:'Vía cortada / inundación',  c:'#5b4a8a', h:12, i:P('<path d="M3 8h18v5H3zM6 13v7M18 13v7M7 8l4 5M13 8l4 5"/>')},
-  agua:     {t:'Corte de agua',             c:'#2a7fa3', h:12, i:P('<path d="M12 2s6 7 6 12a6 6 0 0 1-12 0c0-5 6-12 6-12z"/><path d="M3 3l18 18"/>')}
+const P = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const store = {
+  get(k,d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d }catch{ return d } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch{} }
 };
+const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p) }catch{} };
 
-// Ciudades (coordenadas aproximadas del centro)
+// ---------- Textos (ES / FR) ----------
+const TX = {
+ es:{sinRed:'Sin conexión',demo:'Modo demo · datos de ejemplo',reportar:'Reportar',queOcurre:'¿Qué está pasando?',ajustar:'Ajustar punto',cancelar:'Cancelar',enviarYa:'Enviar ya',
+  confirmarEnviar:'Confirmar y enviar',ajusteAyuda:'Arrastre el punto o toque el mapa donde ocurre el suceso.',conduceT:'¿Va conduciendo?',
+  conduceS:'Parece que se desplaza en un vehículo. Si conduce, no use el teléfono: detenga el vehículo o pida a un pasajero que reporte.',pasajero:'Voy de pasajero',
+  cerca:'Cerca de usted',cercaS:'Reportes activos, del más cercano al más lejano.',emerg:'Emergencias',emergS:'En peligro inmediato, llame primero. Reportar en la app no avisa a la policía.',
+  emergV:'Números de referencia: confírmelos con las autoridades.',misLugares:'Mis lugares',misLugaresS:'Le avisamos de lo que pase cerca (1 km). Máximo 5.',guardarAqui:'Guardar mi posición',
+  avisosDe:'Avisarme de',activarAvisos:'Activar notificaciones',pendientes:'Pendientes de envío',mapaOff:'Mapa sin conexión',descargar:'Descargar mapa de esta ciudad',idioma:'Idioma',mas:'Más',
+  datosAbiertos:'Datos abiertos y estadísticas',privacidad:'Privacidad y condiciones de uso',w1:'Toque «Reportar» y elija lo que ve. Se envía con su ubicación GPS.',
+  w2:'Es anónimo: no pedimos nombre ni teléfono.',w3:'No use el teléfono mientras conduce.',w4:'En peligro, llame a emergencias: la app no avisa a la policía.',entendido:'Entendido',
+  nota:'Detalle opcional (ej.: «frente al mercado»)',seEnvia:n=>`Se envía en ${n} s`,enPausa:'En pausa: pulse «Enviar ya»',ubic:(c,a)=>`Ubicación: ${c} · precisión ±${a} m`,
+  esperandoGps:'Esperando GPS… active la ubicación.',gps:a=>`GPS ±${a} m`,gpsNo:'Active la ubicación',gpsSin:'Sin señal GPS',gpsDebil:a=>`Señal GPS débil (±${a} m). Salga al exterior e inténtelo de nuevo.`,
+  enviado:c=>`Enviado: ${c}`,deshacer:'Deshacer',cancelado:'Reporte cancelado.',sinConex:'Sin conexión: se enviará al volver la red.',limite:'Ha enviado demasiados reportes. Espere un poco.',
+  bloqueado:'Este dispositivo no puede enviar reportes.',lejos:'El punto está a más de 2 km de usted.',gracias:'Confirmado. Gracias.',resuelto:'Marcado como resuelto.',
+  sigue:'Sigue ahí',yaNo:'Ya no',suyo:'Es su reporte.',votado:'Gracias por su voto.',confirmado:'Confirmado',reportes:n=>n===1?'1 reporte':`${n} reportes`,
+  votos:(c,d)=>`${c} confirman · ${d} dicen que ya no`,hace:m=>m<1?'ahora':m<60?`hace ${m} min`:`hace ${Math.round(m/60)} h`,ultimo:'último',
+  ahora:c=>`${c} ahora:`,nada:'sin incidencias reportadas',vacio:'No hay reportes activos con estos filtros.',
+  sinLugares:'Aún no ha guardado lugares.',nombreLugar:'Nombre (ej.: Casa, Trabajo)',quitar:'Quitar',lugarGuardado:'Lugar guardado.',maxLugares:'Máximo 5 lugares.',
+  cerca1:(c,p,d)=>`${c} a ${d} de «${p}»`,pushNo:'Este navegador no admite avisos.',pushOk:'Avisos activados.',pushLocal:'Avisos activos con la app abierta. Para recibirlos con la app cerrada, el administrador debe configurar la clave VAPID.',
+  pushDen:'Ha bloqueado las notificaciones: actívelas en los ajustes del navegador.',qNada:'No hay reportes pendientes.',qHay:n=>`${n} reporte(s) esperando conexión.`,
+  smsB:'Enviar por SMS',reintentar:'Reintentar ahora',smsHecho:'Abra su app de mensajes y pulse enviar.',dlNo:'Desactivado: el servidor de mapas público no permite descargas. El mapa ya visto queda guardado igualmente.',
+  dlSi:'Guarda el mapa de la ciudad elegida para usarlo sin datos (zoom 12–16).',dlProg:(a,b)=>`Descargando… ${a} de ${b}`,dlFin:n=>`Mapa guardado (${n} teselas).`,esperaGps:'Esperando su ubicación…',version:v=>`Versión ${v}`,llamar:'Llamar',pushOff:'Avisos en segundo plano desactivados. Pulse otra vez para activarlos.'},
+ fr:{sinRed:'Hors ligne',demo:'Mode démo · données d’exemple',reportar:'Signaler',queOcurre:'Que se passe-t-il ?',ajustar:'Ajuster le point',cancelar:'Annuler',enviarYa:'Envoyer',
+  confirmarEnviar:'Confirmer et envoyer',ajusteAyuda:'Déplacez le point ou touchez la carte à l’endroit de l’incident.',conduceT:'Vous conduisez ?',
+  conduceS:'Vous semblez être dans un véhicule. Si vous conduisez, n’utilisez pas le téléphone : arrêtez-vous ou demandez à un passager.',pasajero:'Je suis passager',
+  cerca:'Près de vous',cercaS:'Signalements actifs, du plus proche au plus lointain.',emerg:'Urgences',emergS:'En danger immédiat, appelez d’abord. Signaler dans l’app ne prévient pas la police.',
+  emergV:'Numéros indicatifs : vérifiez-les auprès des autorités.',misLugares:'Mes lieux',misLugaresS:'Nous vous prévenons de ce qui se passe à proximité (1 km). 5 au maximum.',guardarAqui:'Enregistrer ma position',
+  avisosDe:'Me prévenir pour',activarAvisos:'Activer les notifications',pendientes:'En attente d’envoi',mapaOff:'Carte hors ligne',descargar:'Télécharger la carte de cette ville',idioma:'Langue',mas:'Plus',
+  datosAbiertos:'Données ouvertes et statistiques',privacidad:'Confidentialité et conditions',w1:'Touchez « Signaler » et choisissez ce que vous voyez. L’envoi inclut votre position GPS.',
+  w2:'C’est anonyme : ni nom ni téléphone.',w3:'N’utilisez pas le téléphone en conduisant.',w4:'En danger, appelez les urgences : l’app ne prévient pas la police.',entendido:'Compris',
+  nota:'Détail facultatif (ex. : « devant le marché »)',seEnvia:n=>`Envoi dans ${n} s`,enPausa:'En pause : touchez « Envoyer »',ubic:(c,a)=>`Position : ${c} · précision ±${a} m`,
+  esperandoGps:'En attente du GPS… activez la localisation.',gps:a=>`GPS ±${a} m`,gpsNo:'Activez la localisation',gpsSin:'Pas de signal GPS',gpsDebil:a=>`Signal GPS faible (±${a} m). Sortez à l’extérieur et réessayez.`,
+  enviado:c=>`Envoyé : ${c}`,deshacer:'Annuler',cancelado:'Signalement annulé.',sinConex:'Hors ligne : envoi au retour du réseau.',limite:'Trop de signalements. Patientez un peu.',
+  bloqueado:'Cet appareil ne peut pas envoyer de signalements.',lejos:'Le point est à plus de 2 km de vous.',gracias:'Confirmé. Merci.',resuelto:'Marqué comme résolu.',
+  sigue:'Toujours là',yaNo:'Plus là',suyo:'C’est votre signalement.',votado:'Merci pour votre vote.',confirmado:'Confirmé',reportes:n=>n===1?'1 signalement':`${n} signalements`,
+  votos:(c,d)=>`${c} confirment · ${d} disent que non`,hace:m=>m<1?'maintenant':m<60?`il y a ${m} min`:`il y a ${Math.round(m/60)} h`,ultimo:'dernier',
+  ahora:c=>`${c} maintenant :`,nada:'aucun incident signalé',vacio:'Aucun signalement actif avec ces filtres.',
+  sinLugares:'Aucun lieu enregistré.',nombreLugar:'Nom (ex. : Maison, Travail)',quitar:'Retirer',lugarGuardado:'Lieu enregistré.',maxLugares:'5 lieux au maximum.',
+  cerca1:(c,p,d)=>`${c} à ${d} de « ${p} »`,pushNo:'Ce navigateur ne gère pas les notifications.',pushOk:'Notifications activées.',pushLocal:'Notifications actives quand l’app est ouverte. Pour les recevoir app fermée, l’administrateur doit configurer la clé VAPID.',
+  pushDen:'Notifications bloquées : activez-les dans les réglages du navigateur.',qNada:'Aucun signalement en attente.',qHay:n=>`${n} signalement(s) en attente de réseau.`,
+  smsB:'Envoyer par SMS',reintentar:'Réessayer',smsHecho:'Ouvrez vos messages et touchez envoyer.',dlNo:'Désactivé : le serveur de cartes public n’autorise pas les téléchargements. La carte déjà vue reste en mémoire.',
+  dlSi:'Enregistre la carte de la ville choisie pour l’utiliser sans données (zoom 12–16).',dlProg:(a,b)=>`Téléchargement… ${a} sur ${b}`,dlFin:n=>`Carte enregistrée (${n} tuiles).`,esperaGps:'En attente de votre position…',version:v=>`Version ${v}`,llamar:'Appeler',pushOff:'Notifications en arrière-plan désactivées. Touchez à nouveau pour les activer.'}
+};
+let lang = store.get('egtr_lang', (navigator.language||'es').startsWith('fr') ? 'fr' : 'es');
+const t = (k,...a) => { const v = (TX[lang]||TX.es)[k] ?? TX.es[k]; return typeof v === 'function' ? v(...a) : v; };
+
+// ---------- Categorías ----------
+const CATS = {
+  policia:  {es:'Control en vía',fr:'Contrôle routier',s:['Controles','Contrôles'],c:'#1a5590',h:2,i:P('<path d="M12 2 4 5v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V5z"/>')},
+  gas_si:   {es:'Gasolinera con combustible',fr:'Station avec carburant',s:['Con combustible','Avec carburant'],c:'#1f7040',h:6,i:P('<path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18M3 22h12M6 7h6M15 10h2a2 2 0 0 1 2 2v5a2 2 0 0 0 4 0V8l-3-3"/>')},
+  gas_no:   {es:'Gasolinera sin combustible',fr:'Station sans carburant',s:['Sin combustible','Sans carburant'],c:'#6e4f1f',h:6,i:P('<path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18M3 22h12M2 2l20 20"/>')},
+  apagon:   {es:'Apagón',fr:'Coupure d’électricité',s:['Apagones','Coupures'],c:'#2e3238',h:12,i:P('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/><path d="M2 2l20 20"/>')},
+  luz:      {es:'Volvió la luz',fr:'Électricité revenue',s:['Volvió la luz','Courant revenu'],c:'#94700a',h:3,i:P('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>')},
+  robo:     {es:'Robo / asalto',fr:'Vol / agression',s:['Robos','Vols'],c:'#a8231b',h:24,i:P('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>')},
+  accidente:{es:'Accidente',fr:'Accident',s:['Accidentes','Accidents'],c:'#b84a12',h:3,i:P('<path d="M5 17h14l-1.5-6h-11zM7 17v2M17 17v2M7 11l2-5h6l2 5"/>')},
+  via:      {es:'Vía cortada / inundación',fr:'Route coupée / inondation',s:['Vías cortadas','Routes coupées'],c:'#4f3f80',h:12,i:P('<path d="M3 8h18v5H3zM6 13v7M18 13v7M7 8l4 5M13 8l4 5"/>')},
+  agua:     {es:'Corte de agua',fr:'Coupure d’eau',s:['Sin agua','Sans eau'],c:'#1d6f93',h:12,i:P('<path d="M12 2s6 7 6 12a6 6 0 0 1-12 0c0-5 6-12 6-12z"/><path d="M3 3l18 18"/>')}
+};
+const cn = k => CATS[k][lang] || CATS[k].es;
+const cs = k => CATS[k].s[lang==='fr'?1:0];
+// Segundo toque opcional: [clave, [[valor, ES, FR], ...]]
+const DET = {
+  policia:  [['tipo',[['control','Control de documentos','Contrôle de papiers'],['patrulla','Patrulla','Patrouille']]]],
+  gas_si:   [['comb',[['gasolina','Gasolina','Essence'],['gasoil','Gasoil','Gazole'],['ambos','Ambos','Les deux']]],['cola',[['corta','Cola corta','File courte'],['larga','Cola larga','File longue']]]],
+  gas_no:   [['comb',[['gasolina','Sin gasolina','Pas d’essence'],['gasoil','Sin gasoil','Pas de gazole'],['nada','Nada','Rien']]]],
+  apagon:   [['zona',[['toda','Toda la zona','Tout le quartier'],['calle','Solo mi calle','Ma rue seulement']]]],
+  luz:      [],
+  robo:     [['violencia',[['si','Con violencia','Avec violence'],['no','Sin violencia','Sans violence']]]],
+  accidente:[['heridos',[['si','Hay heridos','Il y a des blessés'],['no','Sin heridos','Pas de blessés']]]],
+  via:      [['causa',[['inundacion','Inundación','Inondation'],['obras','Obras','Travaux'],['otro','Otro','Autre']]]],
+  agua:     [['zona',[['toda','Toda la zona','Tout le quartier'],['calle','Solo mi calle','Ma rue seulement']]]]
+};
+const detLabel = (cat, k, v) => { const g = (DET[cat]||[]).find(x=>x[0]===k); const o = g && g[1].find(x=>x[0]===v); return o ? o[lang==='fr'?2:1] : ''; };
+
 const CITIES = [
   ['Malabo',3.7504,8.7832],['Bata',1.8639,9.7658],['Ebebiyin',2.1511,11.3353],['Mongomo',1.6274,11.3164],
   ['Evinayong',1.4367,10.5672],['Ciudad de la Paz',1.5940,10.8200],['Luba',3.4568,8.5547],['Riaba',3.3870,8.7680],
   ['Baney',3.7040,8.9100],['Rebola',3.7180,8.8360],['Aconibe',1.2970,10.9370],['Añisok',1.8650,10.7660],
   ['Niefang',1.8430,10.2330],['Micomeseng',2.1360,10.6130],['Nsork',1.1330,11.2560],['Mbini',1.5740,9.6200],
-  ['Cogo',1.0850,9.6950],['Mikomeseng',2.1360,10.6130],['San Antonio de Palé',-1.4070,5.6320]
-].filter((c,i,a)=>a.findIndex(x=>x[1]===c[1])===i);
+  ['Cogo',1.0850,9.6950],['San Antonio de Palé',-1.4070,5.6320]
+];
 
 const CFG = window.EGTR_CONFIG || {};
 const DEMO = !(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
 const sb = DEMO ? null : window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
-
-const store = {
-  get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch{ return d } },
-  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch{} }
-};
 let device = store.get('egtr_dev');
-if(!device){ device = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random()); store.set('egtr_dev', device); }
+if(!device){ device = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)); store.set('egtr_dev', device); }
 
-// Distancia en metros
 const dist = (a,b,c,d) => { const R=6371e3, r=Math.PI/180, x=(c-a)*r, y=(d-b)*r;
   const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
 const nearestCity = (la,lo) => CITIES.reduce((m,c)=>{ const d=dist(la,lo,c[1],c[2]); return d<m.d?{n:c[0],d}:m },{n:'',d:1e12}).n;
-const ago = t => { const m=Math.round((Date.now()-new Date(t))/60000);
-  return m<1?'ahora':m<60?`hace ${m} min`:`hace ${Math.round(m/60)} h`; };
+const ago = ts => t('hace', Math.round((Date.now()-new Date(ts))/60000));
 const fmtD = m => m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(1)} km`;
 
-// ---- Mapa ----
-const map = L.map('map',{zoomControl:false, attributionControl:true}).setView([3.7504,8.7832],14);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+// ---------- Idioma ----------
+function applyLang(){
+  document.documentElement.lang = lang;
+  $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
+  $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
+  $('#ver').textContent = t('version', CFG.VERSION||'2');
+  buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
+  lang = b.dataset.lang; store.set('egtr_lang', lang); applyLang(); savePush(); });
+
+// ---------- Mapa ----------
+const map = L.map('map',{zoomControl:false}).setView([3.7504,8.7832],14);
+L.tileLayer(CFG.TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:CFG.TILE_ATRIBUCION||'© OpenStreetMap'}).addTo(map);
 const layer = L.layerGroup().addTo(map);
 let meMarker = null, me = null;
-
 $('#city').innerHTML = CITIES.map(c=>`<option>${esc(c[0])}</option>`).join('');
-$('#city').onchange = e => { const c = CITIES.find(x=>x[0]===e.target.value); map.setView([c[1],c[2]],14); };
+$('#city').onchange = e => { const c = CITIES.find(x=>x[0]===e.target.value); map.setView([c[1],c[2]],14); summary(); renderDl(); };
 
-// ---- Filtros ----
-const on = store.get('egtr_filters', Object.fromEntries(Object.keys(CATS).map(k=>[k,true])));
-$('#chips').innerHTML = Object.entries(CATS).map(([k,c])=>
-  `<button data-k="${k}" aria-pressed="${on[k]!==false}"><span class="dot" style="background:${c.c}"></span>${esc(c.t)}</button>`).join('');
+// ---------- Filtros ----------
+const on = store.get('egtr_filters', {});
+function buildChips(){
+  $('#chips').innerHTML = Object.entries(CATS).map(([k,c])=>
+    `<button data-k="${k}" aria-pressed="${on[k]!==false}"><span class="dot" style="background:${c.c}"></span>${esc(cn(k))}</button>`).join('');
+}
 $('#chips').onclick = e => { const b=e.target.closest('button'); if(!b) return;
-  const k=b.dataset.k; on[k] = !(on[k]!==false); b.setAttribute('aria-pressed', on[k]); store.set('egtr_filters',on); draw(); };
+  const k=b.dataset.k; on[k] = on[k]===false; b.setAttribute('aria-pressed', on[k]!==false); store.set('egtr_filters',on); draw(); };
 
-// ---- GPS ----
+// ---------- GPS ----------
 const gpsEl = $('#gps');
+let gpsWaiters = [];
 function onPos(p){
   const first = !me;
-  me = {lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy)};
-  gpsEl.textContent = `GPS ±${me.acc} m`;
+  me = {lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy), speed:p.coords.speed||0};
+  gpsEl.textContent = t('gps', me.acc);
   gpsEl.style.color = me.acc>150 ? 'var(--r)' : 'var(--g)';
-  const icon = L.divIcon({className:'', html:'<div class="me"></div>', iconSize:[18,18]});
+  const icon = L.divIcon({className:'', html:'<div class="me"></div>', iconSize:[20,20]});
   meMarker ? meMarker.setLatLng([me.lat,me.lng]) : (meMarker = L.marker([me.lat,me.lng],{icon, interactive:false, zIndexOffset:1000}).addTo(map));
-  if(first){ map.setView([me.lat,me.lng],15); $('#city').value = nearestCity(me.lat,me.lng); }
+  if(first){ map.setView([me.lat,me.lng],15); $('#city').value = nearestCity(me.lat,me.lng); summary(); renderDl(); }
+  const w = gpsWaiters; gpsWaiters = []; w.forEach(f=>f());
 }
 if('geolocation' in navigator){
   navigator.geolocation.watchPosition(onPos, err => {
-    gpsEl.textContent = err.code===1 ? 'Active la ubicación para reportar' : 'Sin señal GPS';
-    gpsEl.style.color = 'var(--r)';
-  }, {enableHighAccuracy:true, maximumAge:15000, timeout:20000});
-} else gpsEl.textContent = 'Este dispositivo no tiene GPS';
+    gpsEl.textContent = err.code===1 ? t('gpsNo') : t('gpsSin'); gpsEl.style.color = 'var(--r)';
+  }, {enableHighAccuracy:true, maximumAge:10000, timeout:20000});
+} else gpsEl.textContent = t('gpsSin');
 $('#loc').onclick = () => me && map.setView([me.lat,me.lng],16);
 
-// ---- Datos ----
+// ---------- Datos ----------
 let reports = [];
 const voted = store.get('egtr_votes',{});
+const mine = new Set(store.get('egtr_mine',[]));
+const saveMine = () => store.set('egtr_mine',[...mine].slice(-200));
 
 function seedDemo(){
   const now = Date.now(), m = 60000;
-  const s = [['policia',3.7525,8.7810,'Control en la rotonda',25],['gas_si',3.7470,8.7760,'Sin cola',40],
-    ['apagon',3.7440,8.7920,'Todo el barrio',90],['robo',3.7560,8.7740,'Robo de móvil',300],
-    ['gas_no',1.8660,9.7700,'',60],['apagon',1.8590,9.7600,'',120],['policia',1.8700,9.7690,'',15]];
-  return s.map((r,i)=>({id:'demo'+i, category:r[0], lat:r[1], lng:r[2], note:r[3], city:nearestCity(r[1],r[2]),
-    created_at:new Date(now-r[4]*m).toISOString(), expires_at:new Date(now-r[4]*m+CATS[r[0]].h*3600e3).toISOString(), confirms:i%3, denies:0}));
+  const s = [['policia',3.7525,8.7810,'Rotonda',25,3,{tipo:'control'}],['gas_si',3.7470,8.7760,'',40,4,{comb:'gasoil',cola:'corta'}],
+    ['apagon',3.7440,8.7920,'Todo el barrio',90,6,{zona:'toda'}],['robo',3.7560,8.7740,'Robo de móvil',300,1,{violencia:'no'}],
+    ['agua',3.7490,8.7870,'',200,2,{}],['gas_no',1.8660,9.7700,'',60,2,{comb:'nada'}],['apagon',1.8590,9.7600,'',120,3,{}],['policia',1.8700,9.7690,'',15,1,{}]];
+  return s.map((r,i)=>({id:'demo'+i, category:r[0], lat:r[1], lng:r[2], note:r[3], city:nearestCity(r[1],r[2]), extra:r[6],
+    n_reportes:r[5], created_at:new Date(now-r[4]*m).toISOString(), last_at:new Date(now-5*m).toISOString(),
+    expires_at:new Date(now-r[4]*m+CATS[r[0]].h*3600e3).toISOString(), confirms:i%3, denies:0}));
 }
-async function load(){
+let loadT;
+const load = () => { clearTimeout(loadT); loadT = setTimeout(doLoad, 250); };
+async function doLoad(){
   if(DEMO){
-    let d = store.get('egtr_demo'); if(!d){ d = seedDemo(); store.set('egtr_demo', d); }
-    reports = d.filter(r => new Date(r.expires_at) > Date.now());
+    let d = store.get('egtr_demo2'); if(!d){ d = seedDemo(); store.set('egtr_demo2', d); }
+    reports = d.filter(r => new Date(r.expires_at) > Date.now() && (r.denies|0) < (r.confirms|0) + (r.n_reportes||1) + 2);
   } else {
-    const { data, error } = await sb.from('reports_activos').select('*').limit(1000);
-    if(!error) { reports = data; store.set('egtr_cache', data); }
-    else reports = store.get('egtr_cache', []);
+    const { data, error } = await sb.from('reports_activos').select('*').limit(2000);
+    if(!error){ reports = data; store.set('egtr_cache', data); } else reports = store.get('egtr_cache', []);
   }
-  draw();
+  draw(); summary();
 }
 
 function draw(){
   layer.clearLayers();
   for(const r of reports){
     const c = CATS[r.category]; if(!c || on[r.category]===false) continue;
-    const old = (Date.now()-new Date(r.created_at)) > c.h*3600e3/2;
-    const icon = L.divIcon({className:'', iconSize:[36,36], iconAnchor:[18,36], popupAnchor:[0,-34],
-      html:`<div class="pin${old?' old':''}" style="background:${c.c}">${c.i}</div>`});
-    L.marker([r.lat,r.lng],{icon}).bindPopup(()=>popup(r)).addTo(layer);
+    const old = (Date.now()-new Date(r.last_at||r.created_at)) > c.h*3600e3/2;
+    const n = r.n_reportes||1;
+    const icon = L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,38], popupAnchor:[0,-36],
+      html:`<div class="pin${old?' old':''}" style="background:${c.c}">${c.i}${n>1?`<span class="n">${n}</span>`:''}</div>`});
+    L.marker([r.lat,r.lng],{icon, title:cn(r.category)}).bindPopup(()=>popup(r)).addTo(layer);
   }
   if($('#sheetL').classList.contains('open')) rows();
 }
+const detText = r => Object.entries(r.extra||{}).map(([k,v])=>detLabel(r.category,k,v)).filter(Boolean).join(' · ');
+const placeText = r => [r.lugar_nombre, r.barrio, r.city].filter(Boolean).join(', ');
 function popup(r){
-  const c = CATS[r.category], v = voted[r.id];
+  const n = r.n_reportes||1, conf = n + (r.confirms|0) >= 3, v = voted[r.id], own = mine.has(r.id);
   const el = document.createElement('div'); el.className='pop';
-  el.innerHTML = `<b>${esc(c.t)}</b><br>${esc(r.city)} · ${esc(ago(r.created_at))}
-    ${r.note?`<br>«${esc(r.note)}»`:''}<br><small>${r.confirms|0} confirman · ${r.denies|0} dicen que ya no</small>
-    <div class="v">${v?`<small>Gracias por confirmar.</small>`:
-    `<button class="y" data-v="1">Sigue ahí</button><button class="n" data-v="-1">Ya no</button>`}</div>`;
-  el.onclick = async e => { const b=e.target.closest('button[data-v]'); if(!b) return;
-    await vote(r, +b.dataset.v); map.closePopup(); };
+  el.innerHTML = `<b>${esc(cn(r.category))}</b><br>${conf?`<span class="ok">${esc(t('confirmado'))}</span> `:''}${esc(t('reportes',n))}
+    <br>${esc(placeText(r))}<br>${esc(ago(r.created_at))}${n>1?` · ${esc(t('ultimo'))} ${esc(ago(r.last_at))}`:''}
+    ${detText(r)?`<br><strong>${esc(detText(r))}</strong>`:''}${r.note?`<br>«${esc(r.note)}»`:''}
+    <br><small>${esc(t('votos', r.confirms|0, r.denies|0))}</small>
+    <div class="v">${own?`<small>${esc(t('suyo'))}</small>`:v?`<small>${esc(t('votado'))}</small>`:
+    `<button class="y" data-v="1">${esc(t('sigue'))}</button><button class="n" data-v="-1">${esc(t('yaNo'))}</button>`}</div>`;
+  el.onclick = async e => { const b=e.target.closest('button[data-v]'); if(!b) return; await vote(r, +b.dataset.v); map.closePopup(); };
   return el;
 }
 async function vote(r, v){
-  voted[r.id] = v; store.set('egtr_votes', voted);
-  if(v>0) r.confirms=(r.confirms|0)+1; else r.denies=(r.denies|0)+1;
-  if(DEMO){ const d=store.get('egtr_demo',[]); const x=d.find(y=>y.id===r.id); if(x){x.confirms=r.confirms;x.denies=r.denies;store.set('egtr_demo',d);} }
-  else await sb.rpc('votar_reporte',{p_report:r.id, p_device:device, p_vote:v});
-  toast(v>0?'Confirmado. Gracias.':'Marcado como resuelto.', false); load();
+  voted[r.id] = v; store.set('egtr_votes', voted); buzz(20);
+  if(DEMO){ const d=store.get('egtr_demo2',[]); const x=d.find(y=>y.id===r.id); if(x){ v>0?x.confirms=(x.confirms|0)+1:x.denies=(x.denies|0)+1; store.set('egtr_demo2',d);} }
+  else { try{ await sb.rpc('votar_reporte',{p_report:r.id, p_device:device, p_vote:v}); }catch{} }
+  toast(v>0?t('gracias'):t('resuelto')); load();
 }
 
-// ---- Hojas ----
-const veil = $('#veil');
-function openSheet(id){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); $(id).classList.add('open'); veil.classList.add('on'); }
-function closeSheets(){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); veil.classList.remove('on'); }
-veil.onclick = closeSheets;
-document.addEventListener('keydown', e => e.key==='Escape' && closeSheets());
+// ---------- Resumen por ciudad ----------
+function summary(){
+  const city = $('#city').value;
+  const cnt = {};
+  for(const r of reports) if(r.city===city && CATS[r.category]) cnt[r.category]=(cnt[r.category]||0)+1;
+  const parts = Object.keys(CATS).filter(k=>cnt[k]).map(k=>`${cs(k)}: ${cnt[k]}`);
+  $('#sum').textContent = `${t('ahora',city)} ${parts.length?parts.join(' · '):t('nada')}`;
+}
 
-$('#cats').innerHTML = Object.entries(CATS).map(([k,c])=>
-  `<button data-k="${k}" style="background:${c.c}">${c.i}<span>${esc(c.t)}</span></button>`).join('');
+// ---------- Hojas ----------
+const veil = $('#veil');
+function openSheet(id){ $$('.sheet').forEach(s=>s.classList.remove('open')); $(id).classList.add('open'); veil.classList.add('on'); }
+function closeSheets(){ $$('.sheet').forEach(s=>s.classList.remove('open')); veil.classList.remove('on'); }
+veil.onclick = () => { if($('#sheetP').classList.contains('open')) return pauseP(); if($('#sheetW').classList.contains('open')) return; closeSheets(); };
+document.addEventListener('keydown', e => { if(e.key==='Escape' && !$('#sheetP').classList.contains('open')) closeSheets(); });
+
+// ---------- Reportar ----------
+function buildCats(){
+  $('#cats').innerHTML = Object.entries(CATS).map(([k,c])=>
+    `<button data-k="${k}" style="background:${c.c}">${c.i}<span>${esc(cn(k))}</span></button>`).join('');
+}
 $('#go').onclick = () => {
-  $('#where').textContent = me ? `Ubicación: ${nearestCity(me.lat,me.lng)} · precisión ±${me.acc} m` : 'Esperando señal GPS… active la ubicación.';
+  $('#where').textContent = me ? t('ubic', nearestCity(me.lat,me.lng), me.acc) : t('esperandoGps');
   openSheet('#sheetR');
 };
-$('#cats').onclick = e => { const b=e.target.closest('button'); if(!b) return;
-  if(!me){ toast('Necesitamos su ubicación. Active el GPS e inténtelo de nuevo.', false); return; }
-  if(me.acc>500){ toast(`La señal GPS es débil (±${me.acc} m). Muévase al exterior e inténtelo de nuevo.`, false); return; }
-  submit(b.dataset.k, $('#note').value.trim()); $('#note').value=''; closeSheets();
+$('#cats').onclick = e => { const b=e.target.closest('button'); if(b) startReport(b.dataset.k); };
+
+function startReport(cat){
+  if(!me){ toast(t('esperaGps')); gpsWaiters.push(()=>startReport(cat)); return; }
+  if(me.acc>500){ closeSheets(); toast(t('gpsDebil', me.acc)); return; }
+  if(me.speed > 5.5){ openSheet('#sheetD'); $('#dYes').onclick = () => openPending(cat); return; }
+  openPending(cat);
+}
+$('#dNo').onclick = closeSheets;
+
+// Confirmación con cuenta atrás: si no toca nada, se envía solo
+let pend = null;
+function openPending(cat){
+  buzz(15);
+  pend = {cat, extra:{}, lat:me.lat, lng:me.lng, left:6, total:6, paused:false};
+  const c = CATS[cat];
+  $('#pIc').style.background = c.c; $('#pIc').innerHTML = c.i; $('#pName').textContent = cn(cat);
+  $('#pOpts').innerHTML = (DET[cat]||[]).map(([k,opts])=>`<div class="grp"><div class="opts" data-g="${k}">${
+    opts.map(o=>`<button data-v="${o[0]}" aria-pressed="false">${esc(o[lang==='fr'?2:1])}</button>`).join('')}</div></div>`).join('');
+  $('#note').value = '';
+  openSheet('#sheetP'); tickP();
+  clearInterval(pend.iv); pend.iv = setInterval(()=>{ if(!pend || pend.paused) return; pend.left--; tickP(); if(pend.left<=0) sendPending(); }, 1000);
+}
+function tickP(){
+  if(!pend) return;
+  $('#pCount').textContent = pend.paused ? t('enPausa') : t('seEnvia', Math.max(pend.left,0));
+  $('#pBar i').style.width = (pend.paused?100:100*pend.left/pend.total)+'%';
+}
+function pauseP(){ if(pend){ pend.paused = true; tickP(); } }
+$('#pOpts').onclick = e => { const b=e.target.closest('button'); if(!b||!pend) return;
+  const g = b.closest('[data-g]').dataset.g, was = b.getAttribute('aria-pressed')==='true';
+  b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  if(was) delete pend.extra[g]; else { pend.extra[g]=b.dataset.v; b.setAttribute('aria-pressed','true'); }
+  buzz(10); if(!pend.paused){ pend.left = Math.max(pend.left,4); tickP(); } };
+$('#note').addEventListener('focus', pauseP);
+$('#pNo').onclick = () => { if(pend) clearInterval(pend.iv); pend=null; closeSheets(); toast(t('cancelado')); };
+$('#pYes').onclick = () => sendPending();
+
+// Ajustar el punto del suceso
+let adjMarker = null;
+$('#pAdj').onclick = () => {
+  if(!pend) return; pend.paused = true; closeSheets(); $('#adj').classList.add('on');
+  const c = CATS[pend.cat];
+  const icon = L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,38], html:`<div class="pin" style="background:${c.c}">${c.i}</div>`});
+  adjMarker = L.marker([pend.lat,pend.lng],{icon, draggable:true, zIndexOffset:2000}).addTo(map);
+  map.setView([pend.lat,pend.lng], Math.max(map.getZoom(),17));
+};
+map.on('click', e => { if(adjMarker) adjMarker.setLatLng(e.latlng); });
+function endAdj(){ if(adjMarker){ map.removeLayer(adjMarker); adjMarker=null; } $('#adj').classList.remove('on'); }
+$('#adjNo').onclick = () => { endAdj(); openSheet('#sheetP'); };
+$('#adjOk').onclick = () => {
+  const p = adjMarker.getLatLng();
+  if(dist(me.lat,me.lng,p.lat,p.lng) > 2000){ toast(t('lejos')); return; }
+  pend.lat = p.lat; pend.lng = p.lng; endAdj(); sendPending();
 };
 
-// Envío con 5 s para deshacer y cola sin conexión
-let pending = null;
-function submit(cat, note){
-  const r = {category:cat, lat:+me.lat.toFixed(6), lng:+me.lng.toFixed(6), accuracy_m:me.acc,
-    city:nearestCity(me.lat,me.lng), note, created_at:new Date().toISOString()};
-  const tmp = {...r, id:'tmp'+Date.now(), expires_at:new Date(Date.now()+CATS[cat].h*3600e3).toISOString(), confirms:0, denies:0};
-  reports.push(tmp); draw();
-  pending = { tmp, timer: setTimeout(()=>{ send(r); pending=null; }, 5000) };
-  toast(`Reporte enviado: ${CATS[cat].t}`, true);
+function sendPending(){
+  if(!pend) return; clearInterval(pend.iv);
+  const p = pend; pend = null; closeSheets();
+  const r = {category:p.cat, lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6), lat_inf:+me.lat.toFixed(6), lng_inf:+me.lng.toFixed(6),
+    accuracy_m:me.acc, city:nearestCity(p.lat,p.lng), note:$('#note').value.trim(), extra:p.extra, created_at:new Date().toISOString()};
+  buzz([30,40,30]);
+  const tmp = {...r, id:'tmp'+Date.now(), n_reportes:1, last_at:r.created_at, expires_at:new Date(Date.now()+CATS[r.category].h*3600e3).toISOString(), confirms:0, denies:0};
+  reports.push(tmp); draw(); summary();
+  const timer = setTimeout(()=>send(r), 5000);
+  toast(t('enviado', cn(r.category)), t('deshacer'), () => { clearTimeout(timer); reports = reports.filter(x=>x!==tmp); draw(); summary(); toast(t('cancelado')); });
 }
-$('#undo').onclick = () => { if(!pending) return; clearTimeout(pending.timer);
-  reports = reports.filter(x=>x!==pending.tmp); pending=null; draw(); toast('Reporte cancelado.', false); };
 
+// ---------- Envío, modo demo y cola sin conexión ----------
+function demoSubmit(r){
+  const d = store.get('egtr_demo2',[]), now = Date.now(), h = CATS[r.category].h*3600e3;
+  const rad = {policia:250,accidente:200,gas_si:150,gas_no:150,robo:300}[r.category]||400;
+  if(r.category==='robo'){ r.lat += (Math.random()-.5)*.0018; r.lng += (Math.random()-.5)*.0018; }
+  const ex = d.find(x=>x.category===r.category && new Date(x.expires_at)>now && dist(r.lat,r.lng,x.lat,x.lng)<=rad);
+  let id;
+  if(ex){ ex.n_reportes=(ex.n_reportes||1)+1; ex.last_at=new Date().toISOString(); ex.extra={...ex.extra,...r.extra};
+    ex.expires_at=new Date(Math.max(new Date(ex.expires_at), now+h)).toISOString(); id=ex.id; }
+  else { id='d'+now; d.push({...r, id, n_reportes:1, last_at:r.created_at, expires_at:new Date(now+h).toISOString(), confirms:0, denies:0}); }
+  const close = r.category==='luz' ? ['apagon',600] : r.category==='gas_si' ? ['gas_no',150] : r.category==='gas_no' ? ['gas_si',150] : null;
+  if(close) d.forEach(x=>{ if(x.category===close[0] && dist(r.lat,r.lng,x.lat,x.lng)<=close[1]) x.expires_at=new Date().toISOString(); });
+  store.set('egtr_demo2', d); return id;
+}
 async function send(r){
-  if(DEMO){ const d=store.get('egtr_demo',[]); d.push({...r, id:'d'+Date.now(), expires_at:new Date(Date.now()+CATS[r.category].h*3600e3).toISOString(), confirms:0, denies:0}); store.set('egtr_demo',d); return load(); }
+  if(DEMO){ mine.add(demoSubmit({...r})); saveMine(); return load(); }
   try{
-    const { error } = await sb.rpc('enviar_reporte',{p_category:r.category, p_lat:r.lat, p_lng:r.lng, p_accuracy:r.accuracy_m, p_city:r.city, p_note:r.note||null, p_device:device, p_created:r.created_at});
-    if(error) throw error; load();
+    if(!navigator.onLine) throw new Error('offline');
+    const { data, error } = await sb.rpc('enviar_reporte',{p_category:r.category, p_lat:r.lat, p_lng:r.lng, p_lat_inf:r.lat_inf, p_lng_inf:r.lng_inf,
+      p_accuracy:r.accuracy_m, p_city:r.city, p_note:r.note||null, p_device:device, p_created:r.created_at, p_extra:r.extra||{}, p_canal:'app'});
+    if(error) throw error;
+    if(data){ mine.add(data); saveMine(); }
+    load();
   }catch(err){
-    if(String(err.message||'').includes('LIMITE')){ toast('Ha enviado demasiados reportes. Espere un poco.', false); return; }
-    const q = store.get('egtr_queue',[]); q.push(r); store.set('egtr_queue',q);
-    toast('Sin conexión: se enviará cuando vuelva la red.', false);
+    const m = String(err.message||'');
+    if(m.includes('LIMITE')) return toast(t('limite'));
+    if(m.includes('BLOQUEADO')) return toast(t('bloqueado'));
+    if(m.includes('2 km')) return toast(t('lejos'));
+    const q = store.get('egtr_queue',[]); q.push(r); store.set('egtr_queue',q); renderQueue();
+    toast(t('sinConex'), CFG.SMS_NUMERO ? t('smsB') : null, () => smsQueue());
   }
 }
 async function flush(){
   if(DEMO || !navigator.onLine) return;
   const q = store.get('egtr_queue',[]); if(!q.length) return;
-  store.set('egtr_queue',[]);
-  for(const r of q) await send(r);
+  store.set('egtr_queue',[]); for(const r of q) await send(r); renderQueue();
 }
+function smsQueue(){
+  const q = store.get('egtr_queue',[]); if(!q.length || !CFG.SMS_NUMERO) return;
+  const body = q.map(r=>['EGTR', r.category, r.lat.toFixed(5), r.lng.toFixed(5), ...Object.entries(r.extra||{}).map(([k,v])=>`${k}=${v}`)].join(' ')).join('\n');
+  const sep = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?';
+  location.href = `sms:${CFG.SMS_NUMERO.replace(/\s/g,'')}${sep}body=${encodeURIComponent(body)}`;
+  store.set('egtr_queue',[]); renderQueue(); toast(t('smsHecho'));
+}
+function renderQueue(){
+  const n = store.get('egtr_queue',[]).length;
+  $('#qInfo').textContent = n ? t('qHay',n) : t('qNada');
+  $('#qActs').innerHTML = n ? `<button class="btn sec" id="qRetry">${esc(t('reintentar'))}</button>${CFG.SMS_NUMERO?`<button class="btn pri" id="qSms">${esc(t('smsB'))}</button>`:''}` : '';
+}
+$('#qActs').onclick = e => { if(e.target.id==='qRetry') flush(); if(e.target.id==='qSms') smsQueue(); };
 
-// Lista
+// ---------- Lista ----------
 function rows(){
   const ref = me || {lat:map.getCenter().lat, lng:map.getCenter().lng};
   const list = reports.filter(r=>CATS[r.category] && on[r.category]!==false)
     .map(r=>({...r, d:dist(ref.lat,ref.lng,r.lat,r.lng)})).sort((a,b)=>a.d-b.d).slice(0,60);
-  $('#rows').innerHTML = list.length ? list.map(r=>{ const c=CATS[r.category];
+  $('#rows').innerHTML = list.length ? list.map(r=>{ const c=CATS[r.category], n=r.n_reportes||1;
     return `<div class="row" data-id="${esc(r.id)}"><div class="ic" style="background:${c.c}">${c.i}</div>
-      <div><b>${esc(c.t)}</b><small>${esc(r.city)} · ${esc(ago(r.created_at))}${r.note?' · '+esc(r.note):''}</small></div>
-      <div class="d">${fmtD(r.d)}</div></div>`; }).join('') : '<div class="empty">No hay reportes activos con estos filtros.</div>';
+      <div><b>${esc(cn(r.category))}${n>1?` · ${n}`:''}</b><small>${esc(placeText(r))} · ${esc(ago(r.created_at))}${detText(r)?' · '+esc(detText(r)):''}</small></div>
+      <div class="d">${fmtD(r.d)}</div></div>`; }).join('') : `<div class="empty">${esc(t('vacio'))}</div>`;
 }
 $('#rows').onclick = e => { const row=e.target.closest('.row'); if(!row) return;
   const r = reports.find(x=>String(x.id)===row.dataset.id); if(r){ closeSheets(); map.setView([r.lat,r.lng],17); } };
 $('#list').onclick = () => { rows(); openSheet('#sheetL'); };
 
-// Emergencias
+// ---------- Emergencias ----------
 $('#tels').innerHTML = (CFG.EMERGENCIAS||[]).map(x=>
-  `<div class="tel"><span>${esc(x.n)}<br><small style="color:var(--mut)">${esc(x.t)}</small></span><a href="tel:${esc(x.t.replace(/\s/g,''))}">Llamar</a></div>`).join('')
-  + '<p class="s" style="margin-top:12px">Números de referencia; confírmelos con las autoridades.</p>';
+  `<div class="tel"><span>${esc(x.n)}<br><small style="color:var(--mut)">${esc(x.t)}</small></span><a href="tel:${esc(String(x.t).replace(/\s/g,''))}">${esc(t('llamar'))}</a></div>`).join('');
 $('#sos').onclick = () => openSheet('#sheetS');
 
-// Aviso
-let tt;
-function toast(msg, undo){ $('#tmsg').textContent = msg; $('#undo').style.display = undo?'':'none';
-  $('#toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>$('#toast').classList.remove('on'), undo?5200:3500); }
+// ---------- Mis lugares y avisos ----------
+let places = store.get('egtr_places', []);
+let alertCats = store.get('egtr_alertcats', ['apagon','gas_si','robo','agua','via']);
+function renderPlaces(){
+  $('#places').innerHTML = places.length ? places.map((p,i)=>`<div class="row"><div><b>${esc(p.nombre)}</b><small>${p.lat.toFixed(4)}, ${p.lng.toFixed(4)} · 1 km</small></div>
+    <button class="btn dan" style="flex:none" data-del="${i}">${esc(t('quitar'))}</button></div>`).join('') : `<p class="s">${esc(t('sinLugares'))}</p>`;
+}
+$('#places').onclick = e => { const b=e.target.closest('[data-del]'); if(!b) return; places.splice(+b.dataset.del,1); store.set('egtr_places',places); renderPlaces(); savePush(); };
+$('#plAdd').onclick = () => {
+  if(!me) return toast(t('esperaGps'));
+  if(places.length>=5) return toast(t('maxLugares'));
+  const nombre = $('#plName').value.trim() || `${t('misLugares')} ${places.length+1}`;
+  places.push({nombre, lat:+me.lat.toFixed(5), lng:+me.lng.toFixed(5), radio:1000});
+  store.set('egtr_places',places); $('#plName').value=''; renderPlaces(); toast(t('lugarGuardado')); savePush();
+};
+function buildAlertCats(){
+  $('#alertCats').innerHTML = Object.keys(CATS).map(k=>`<button data-a="${k}" aria-pressed="${alertCats.includes(k)}">${esc(cn(k))}</button>`).join('');
+}
+$('#alertCats').onclick = e => { const b=e.target.closest('[data-a]'); if(!b) return; const k=b.dataset.a;
+  alertCats = alertCats.includes(k) ? alertCats.filter(x=>x!==k) : [...alertCats,k];
+  store.set('egtr_alertcats',alertCats); b.setAttribute('aria-pressed', alertCats.includes(k)); savePush(); };
 
-// Red
-function net(){ const o=navigator.onLine; $('#net').textContent=o?'En línea':'Sin conexión'; $('#net').classList.toggle('off',!o); if(o) flush(); }
-addEventListener('online', net); addEventListener('offline', net); net();
+const notified = new Set();
+async function checkAlert(r){
+  if(!r || !CATS[r.category] || !alertCats.includes(r.category) || mine.has(r.id) || notified.has(r.id+'|'+(r.n_reportes||1))) return;
+  if(r.oculto || new Date(r.expires_at) < Date.now()) return;
+  const hit = places.map(p=>({p, d:dist(p.lat,p.lng,r.lat,r.lng)})).filter(x=>x.d<=(x.p.radio||1000)).sort((a,b)=>a.d-b.d)[0];
+  if(!hit) return;
+  notified.add(r.id+'|'+(r.n_reportes||1));
+  const msg = t('cerca1', cn(r.category), hit.p.nombre, fmtD(hit.d));
+  buzz([60,60,60]); toast(msg, lang==='fr'?'Voir':'Ver', () => map.setView([r.lat,r.lng],17));
+  if(document.hidden && 'Notification' in window && Notification.permission==='granted'){
+    try{ const reg = await navigator.serviceWorker?.getRegistration(); reg ? reg.showNotification('EG Tiempo Real',{body:msg, icon:'icon-192.png', tag:r.id}) : new Notification('EG Tiempo Real',{body:msg}); }catch{}
+  }
+}
 
-// Tiempo real
-if(DEMO){ $('#demo').style.display='block'; }
-else sb.channel('reports').on('postgres_changes',{event:'*',schema:'public',table:'reports'}, ()=>load()).subscribe();
+// Avisos en segundo plano (push)
+const b64 = s => { const p='='.repeat((4-s.length%4)%4); const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); };
+async function savePush(){
+  if(DEMO || !CFG.VAPID_PUBLIC_KEY || !('serviceWorker' in navigator)) return;
+  try{ const reg = await navigator.serviceWorker.getRegistration(); const s = reg && await reg.pushManager.getSubscription(); if(!s) return;
+    const j = s.toJSON();
+    await sb.rpc('guardar_suscripcion',{p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth, p_lugares:places, p_categorias:alertCats, p_idioma:lang});
+  }catch{}
+}
+$('#pushB').onclick = async () => {
+  if(!('Notification' in window)) return $('#pushS').textContent = t('pushNo');
+  try{ const reg = await navigator.serviceWorker?.getRegistration(); const sub = reg && await reg.pushManager?.getSubscription();
+    if(sub){ const ep = sub.endpoint; await sub.unsubscribe(); if(sb) await sb.rpc('borrar_suscripcion',{p_endpoint:ep});
+      $('#pushS').textContent = t('pushOff'); return; } }catch{}
+  const perm = await Notification.requestPermission();
+  if(perm!=='granted') return $('#pushS').textContent = t('pushDen');
+  if(DEMO || !CFG.VAPID_PUBLIC_KEY || !('PushManager' in window)) return $('#pushS').textContent = t('pushLocal');
+  try{ const reg = await navigator.serviceWorker.ready;
+    await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64(CFG.VAPID_PUBLIC_KEY)});
+    await savePush(); $('#pushS').textContent = t('pushOk');
+  }catch{ $('#pushS').textContent = t('pushLocal'); }
+};
+
+// ---------- Mapa sin conexión ----------
+function renderDl(){ $('#dlInfo').textContent = CFG.DESCARGA_MAPAS ? t('dlSi') : t('dlNo'); $('#dlB').disabled = !CFG.DESCARGA_MAPAS; $('#dlB').style.opacity = CFG.DESCARGA_MAPAS?1:.5; }
+$('#dlB').onclick = async () => {
+  if(!CFG.DESCARGA_MAPAS) return;
+  const c = CITIES.find(x=>x[0]===$('#city').value), d = .035, urls = [];
+  const tx = (lng,z)=>Math.floor((lng+180)/360*2**z), ty = (lat,z)=>Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*2**z);
+  for(let z=12; z<=16; z++) for(let x=tx(c[2]-d,z); x<=tx(c[2]+d,z); x++) for(let y=ty(c[1]+d,z); y<=ty(c[1]-d,z); y++)
+    urls.push(CFG.TILE_URL.replace('{s}','a').replace('{z}',z).replace('{x}',x).replace('{y}',y));
+  let done = 0; $('#dlB').disabled = true;
+  const work = async () => { while(urls.length){ const u = urls.pop(); try{ await fetch(u,{mode:'cors'}); }catch{} done++; if(done%10===0) $('#dlInfo').textContent = t('dlProg', done, done+urls.length); } };
+  await Promise.all([work(),work(),work(),work()]);
+  $('#dlInfo').textContent = t('dlFin', done); $('#dlB').disabled = false;
+};
+
+$('#menuB').onclick = () => { renderPlaces(); renderQueue(); renderDl(); openSheet('#sheetM'); };
+
+// ---------- Aviso breve ----------
+let tt, tFn;
+function toast(msg, act, fn){
+  $('#tmsg').textContent = msg; tFn = fn;
+  $('#tAct').textContent = act || ''; $('#tAct').style.display = act ? '' : 'none';
+  $('#toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>$('#toast').classList.remove('on'), act?5200:3800);
+}
+$('#tAct').onclick = () => { $('#toast').classList.remove('on'); tFn && tFn(); };
+
+// ---------- Red y tiempo real ----------
+function net(){ const o=navigator.onLine; $('#net').classList.toggle('off',!o); if(o) flush(); }
+addEventListener('online', net); addEventListener('offline', net);
+
+if(DEMO) $('#demo').style.display='block';
+else sb.channel('reports').on('postgres_changes',{event:'*',schema:'public',table:'reports'}, p => { checkAlert(p.new); load(); }).subscribe();
 setInterval(load, 60000);
-load();
+
+// ---------- Inicio ----------
+applyLang(); net(); load();
+if(!store.get('egtr_bienvenida')){ openSheet('#sheetW'); }
+$('#wOk').onclick = () => { store.set('egtr_bienvenida', 1); closeSheets(); startShortcut(); };
+// Accesos directos del icono: index.html?r=apagon
+function startShortcut(){
+  const r = new URLSearchParams(location.search).get('r');
+  if(r && CATS[r]){ history.replaceState(null,'',location.pathname); startReport(r); }
+}
+if(store.get('egtr_bienvenida')) startShortcut();
 
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
