@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>EG Tiempo Real</title>
+<meta name="description" content="Reportes ciudadanos en tiempo real en Guinea Ecuatorial: policía, combustible, apagones, robos.">
+<meta name="theme-color" content="#2f5d3f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a14);--ink:light-dark(#13201a,#e8efe9);--mut:light-dark(#5a6b61,#9fb2a6);--line:light-dark(#dfe6e1,#25362c);--card:light-dark(#ffffff,#16241c);--g:#2f5d3f;--b:#1f5c99;--r:#b3261e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{position:fixed;inset:0 0 auto 0;z-index:900;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;gap:8px;align-items:center;background:linear-gradient(var(--bg) 70%,transparent)}
+#brand{display:flex;align-items:center;gap:8px;font-weight:700;font-family:Outfit,sans-serif;font-size:18px;white-space:nowrap;overflow:hidden}
+#brand i{display:block;width:26px;height:18px;border-radius:3px;background:linear-gradient(var(--g) 0 33%,#fff 33% 66%,var(--r) 66%);box-shadow:inset 9px 0 0 -1px var(--b),0 0 0 1px var(--line)}
+#city{margin-inline-start:auto;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);padding:0 12px;font:500 15px Inter,sans-serif;color:var(--ink);max-width:48vw}
+#net{display:none;font-size:12px;padding:3px 8px;border-radius:10px;background:#e6efe8;color:var(--g);white-space:nowrap}
+#net.off{display:inline;background:#f8e3e1;color:var(--r)}
+#map{position:fixed;inset:0;z-index:1}
+#chips{position:fixed;z-index:900;top:calc(env(safe-area-inset-top) + 58px);left:0;right:0;display:flex;gap:6px;overflow-x:auto;padding:0 12px 6px;scrollbar-width:none}
+#chips button{flex:none;height:34px;padding:0 12px;border-radius:17px;background:var(--card);border:1px solid var(--line);font-size:14px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+#chips button[aria-pressed=false]{opacity:.45}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+</style>
+<header id="top">
+  <div id="brand"><i></i>EG Tiempo Real</div>
+  <span id="net">En línea</span>
+  <select id="city" aria-label="Ciudad"></select>
+</header>
+<div id="chips" role="toolbar" aria-label="Filtrar por tipo"></div>
+<div id="map" aria-label="Mapa de reportes"></div>
+
+<style>
+#bar{position:fixed;z-index:900;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:10px;align-items:center}
+.round{width:56px;height:56px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 4px 14px #0002}
+.round svg{width:24px;height:24px}
+#go{height:64px;border-radius:32px;background:var(--g);color:#fff;font:700 20px Outfit,sans-serif;box-shadow:0 6px 20px #2f5d3f66;display:flex;gap:10px;align-items:center;justify-content:center}
+#go svg{width:26px;height:26px}
+#gps{position:fixed;z-index:900;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 8px;color:var(--mut)}
+#loc{position:fixed;z-index:900;right:12px;bottom:calc(env(safe-area-inset-bottom) + 124px)}
+#demo{position:fixed;z-index:900;left:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);font-size:12px;background:#fff6dc;color:#6b5200;border-radius:10px;padding:4px 8px;display:none}
+</style>
+<div id="demo">Modo demo · datos de ejemplo</div>
+<div id="gps">Buscando GPS…</div>
+<button id="loc" class="round" aria-label="Centrar en mi posición"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+<nav id="bar">
+  <button id="list" class="round" aria-label="Lista de reportes cercanos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+  <button id="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>Reportar</button>
+  <button id="sos" class="round" aria-label="Teléfonos de emergencia" style="color:var(--r)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></button>
+</nav>
+
+<style>
+.sheet{position:fixed;z-index:1000;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:10px 16px calc(env(safe-area-inset-bottom) + 18px);box-shadow:0 -10px 40px #0004;transform:translateY(105%);transition:transform .22s ease}
+.sheet.open{transform:none}
+.sheet .grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h2{font-size:22px;margin-bottom:4px}
+.sheet p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
+#cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#cats button{min-height:104px;border-radius:16px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:14px;line-height:1.2;text-align:center;color:#fff}
+#cats svg{width:34px;height:34px}
+#note{width:100%;margin-top:14px;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;font-size:16px}
+#veil{position:fixed;inset:0;z-index:950;background:#0006;display:none}
+#veil.on{display:block}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none}
+.row .ic svg{width:22px;height:22px}
+.row b{display:block;font-weight:600}
+.row small{color:var(--mut)}
+.row .d{margin-inline-start:auto;text-align:end;font-size:14px;white-space:nowrap}
+.tel{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:18px}
+.tel a{background:var(--r);color:#fff;text-decoration:none;padding:10px 18px;border-radius:22px;font-weight:600}
+.empty{color:var(--mut);padding:20px 0;text-align:center}
+</style>
+<div id="veil"></div>
+<section id="sheetR" class="sheet" aria-label="Nuevo reporte">
+  <div class="grip"></div>
+  <h2>¿Qué está pasando aquí?</h2>
+  <p class="s" id="where">Se enviará con su ubicación actual.</p>
+  <div id="cats"></div>
+  <input id="note" maxlength="140" placeholder="Detalle opcional (ej.: «cola larga», «calle del mercado»)">
+</section>
+<section id="sheetL" class="sheet" aria-label="Reportes cercanos">
+  <div class="grip"></div>
+  <h2>Cerca de usted</h2>
+  <p class="s">Reportes activos, del más cercano al más lejano.</p>
+  <div id="rows"></div>
+</section>
+<section id="sheetS" class="sheet" aria-label="Emergencias">
+  <div class="grip"></div>
+  <h2>Emergencias</h2>
+  <p class="s">En peligro inmediato, llame primero. Reportar en la app no avisa a la policía.</p>
+  <div id="tels"></div>
+</section>
+
+<style>
+#toast{position:fixed;z-index:1100;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);background:#13201a;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px #0005}
+#toast.on{display:flex}
+#toast span{flex:1}
+#toast button{color:#9fd4ad;font-weight:700;padding:8px}
+.pin{width:36px;height:36px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px #0006}
+.pin svg{transform:rotate(45deg);width:18px;height:18px;color:#fff}
+.pin.old{opacity:.55}
+.me{width:18px;height:18px;border-radius:50%;background:var(--b);border:3px solid #fff;box-shadow:0 0 0 6px #1f5c9933}
+.pop b{font:600 16px Outfit,sans-serif}
+.pop .v{display:flex;gap:8px;margin-top:10px}
+.pop .v button{flex:1;height:40px;border-radius:10px;font-weight:600;font-size:14px}
+.pop .y{background:#e6efe8;color:#2f5d3f}.pop .n{background:#f8e3e1;color:#b3261e}
+.leaflet-popup-content{margin:12px 14px;font:14px/1.4 Inter,sans-serif}
+</style>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo">Deshacer</button></div>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const P = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+
+// Categorías: color, horas de vigencia, icono
+const CATS = {
+  policia:  {t:'Policía / control',        c:'#1f5c99', h:2,  i:P('<path d="M12 2 4 5v6c0 5 3.5 9.5 8 11 4.5-1.5 8-6 8-11V5z"/>')},
+  gas_si:   {t:'Gasolinera con combustible',c:'#2f7d4a', h:6,  i:P('<path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18M3 22h12M6 7h6M15 10h2a2 2 0 0 1 2 2v5a2 2 0 0 0 4 0V8l-3-3"/>')},
+  gas_no:   {t:'Gasolinera sin combustible',c:'#7a5c2e', h:6,  i:P('<path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18M3 22h12M2 2l20 20"/>')},
+  apagon:   {t:'Apagón',                    c:'#3b3f45', h:12, i:P('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/><path d="M2 2l20 20"/>')},
+  luz:      {t:'Volvió la luz',             c:'#b08a12', h:3,  i:P('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>')},
+  robo:     {t:'Robo / asalto',             c:'#b3261e', h:24, i:P('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>')},
+  accidente:{t:'Accidente',                 c:'#c9561a', h:3,  i:P('<path d="M5 17h14l-1.5-6h-11zM7 17v2M17 17v2M7 11l2-5h6l2 5"/>')},
+  via:      {t:'Vía cortada / inundación',  c:'#5b4a8a', h:12, i:P('<path d="M3 8h18v5H3zM6 13v7M18 13v7M7 8l4 5M13 8l4 5"/>')},
+  agua:     {t:'Corte de agua',             c:'#2a7fa3', h:12, i:P('<path d="M12 2s6 7 6 12a6 6 0 0 1-12 0c0-5 6-12 6-12z"/><path d="M3 3l18 18"/>')}
+};
+
+// Ciudades (coordenadas aproximadas del centro)
+const CITIES = [
+  ['Malabo',3.7504,8.7832],['Bata',1.8639,9.7658],['Ebebiyin',2.1511,11.3353],['Mongomo',1.6274,11.3164],
+  ['Evinayong',1.4367,10.5672],['Ciudad de la Paz',1.5940,10.8200],['Luba',3.4568,8.5547],['Riaba',3.3870,8.7680],
+  ['Baney',3.7040,8.9100],['Rebola',3.7180,8.8360],['Aconibe',1.2970,10.9370],['Añisok',1.8650,10.7660],
+  ['Niefang',1.8430,10.2330],['Micomeseng',2.1360,10.6130],['Nsork',1.1330,11.2560],['Mbini',1.5740,9.6200],
+  ['Cogo',1.0850,9.6950],['Mikomeseng',2.1360,10.6130],['San Antonio de Palé',-1.4070,5.6320]
+].filter((c,i,a)=>a.findIndex(x=>x[1]===c[1])===i);
+
+const CFG = window.EGTR_CONFIG || {};
+const DEMO = !(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
+const sb = DEMO ? null : window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+
+const store = {
+  get(k,d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d }catch{ return d } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch{} }
+};
+let device = store.get('egtr_dev');
+if(!device){ device = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())+Math.random()); store.set('egtr_dev', device); }
+
+// Distancia en metros
+const dist = (a,b,c,d) => { const R=6371e3, r=Math.PI/180, x=(c-a)*r, y=(d-b)*r;
+  const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
+const nearestCity = (la,lo) => CITIES.reduce((m,c)=>{ const d=dist(la,lo,c[1],c[2]); return d<m.d?{n:c[0],d}:m },{n:'',d:1e12}).n;
+const ago = t => { const m=Math.round((Date.now()-new Date(t))/60000);
+  return m<1?'ahora':m<60?`hace ${m} min`:`hace ${Math.round(m/60)} h`; };
+const fmtD = m => m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(1)} km`;
+
+// ---- Mapa ----
+const map = L.map('map',{zoomControl:false, attributionControl:true}).setView([3.7504,8.7832],14);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19, attribution:'© OpenStreetMap'}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+let meMarker = null, me = null;
+
+$('#city').innerHTML = CITIES.map(c=>`<option>${esc(c[0])}</option>`).join('');
+$('#city').onchange = e => { const c = CITIES.find(x=>x[0]===e.target.value); map.setView([c[1],c[2]],14); };
+
+// ---- Filtros ----
+const on = store.get('egtr_filters', Object.fromEntries(Object.keys(CATS).map(k=>[k,true])));
+$('#chips').innerHTML = Object.entries(CATS).map(([k,c])=>
+  `<button data-k="${k}" aria-pressed="${on[k]!==false}"><span class="dot" style="background:${c.c}"></span>${esc(c.t)}</button>`).join('');
+$('#chips').onclick = e => { const b=e.target.closest('button'); if(!b) return;
+  const k=b.dataset.k; on[k] = !(on[k]!==false); b.setAttribute('aria-pressed', on[k]); store.set('egtr_filters',on); draw(); };
+
+// ---- GPS ----
+const gpsEl = $('#gps');
+function onPos(p){
+  const first = !me;
+  me = {lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy)};
+  gpsEl.textContent = `GPS ±${me.acc} m`;
+  gpsEl.style.color = me.acc>150 ? 'var(--r)' : 'var(--g)';
+  const icon = L.divIcon({className:'', html:'<div class="me"></div>', iconSize:[18,18]});
+  meMarker ? meMarker.setLatLng([me.lat,me.lng]) : (meMarker = L.marker([me.lat,me.lng],{icon, interactive:false, zIndexOffset:1000}).addTo(map));
+  if(first){ map.setView([me.lat,me.lng],15); $('#city').value = nearestCity(me.lat,me.lng); }
+}
+if('geolocation' in navigator){
+  navigator.geolocation.watchPosition(onPos, err => {
+    gpsEl.textContent = err.code===1 ? 'Active la ubicación para reportar' : 'Sin señal GPS';
+    gpsEl.style.color = 'var(--r)';
+  }, {enableHighAccuracy:true, maximumAge:15000, timeout:20000});
+} else gpsEl.textContent = 'Este dispositivo no tiene GPS';
+$('#loc').onclick = () => me && map.setView([me.lat,me.lng],16);
+
+// ---- Datos ----
+let reports = [];
+const voted = store.get('egtr_votes',{});
+
+function seedDemo(){
+  const now = Date.now(), m = 60000;
+  const s = [['policia',3.7525,8.7810,'Control en la rotonda',25],['gas_si',3.7470,8.7760,'Sin cola',40],
+    ['apagon',3.7440,8.7920,'Todo el barrio',90],['robo',3.7560,8.7740,'Robo de móvil',300],
+    ['gas_no',1.8660,9.7700,'',60],['apagon',1.8590,9.7600,'',120],['policia',1.8700,9.7690,'',15]];
+  return s.map((r,i)=>({id:'demo'+i, category:r[0], lat:r[1], lng:r[2], note:r[3], city:nearestCity(r[1],r[2]),
+    created_at:new Date(now-r[4]*m).toISOString(), expires_at:new Date(now-r[4]*m+CATS[r[0]].h*3600e3).toISOString(), confirms:i%3, denies:0}));
+}
+async function load(){
+  if(DEMO){
+    let d = store.get('egtr_demo'); if(!d){ d = seedDemo(); store.set('egtr_demo', d); }
+    reports = d.filter(r => new Date(r.expires_at) > Date.now());
+  } else {
+    const { data, error } = await sb.from('reports_activos').select('*').limit(1000);
+    if(!error) { reports = data; store.set('egtr_cache', data); }
+    else reports = store.get('egtr_cache', []);
+  }
+  draw();
+}
+
+function draw(){
+  layer.clearLayers();
+  for(const r of reports){
+    const c = CATS[r.category]; if(!c || on[r.category]===false) continue;
+    const old = (Date.now()-new Date(r.created_at)) > c.h*3600e3/2;
+    const icon = L.divIcon({className:'', iconSize:[36,36], iconAnchor:[18,36], popupAnchor:[0,-34],
+      html:`<div class="pin${old?' old':''}" style="background:${c.c}">${c.i}</div>`});
+    L.marker([r.lat,r.lng],{icon}).bindPopup(()=>popup(r)).addTo(layer);
+  }
+  if($('#sheetL').classList.contains('open')) rows();
+}
+function popup(r){
+  const c = CATS[r.category], v = voted[r.id];
+  const el = document.createElement('div'); el.className='pop';
+  el.innerHTML = `<b>${esc(c.t)}</b><br>${esc(r.city)} · ${esc(ago(r.created_at))}
+    ${r.note?`<br>«${esc(r.note)}»`:''}<br><small>${r.confirms|0} confirman · ${r.denies|0} dicen que ya no</small>
+    <div class="v">${v?`<small>Gracias por confirmar.</small>`:
+    `<button class="y" data-v="1">Sigue ahí</button><button class="n" data-v="-1">Ya no</button>`}</div>`;
+  el.onclick = async e => { const b=e.target.closest('button[data-v]'); if(!b) return;
+    await vote(r, +b.dataset.v); map.closePopup(); };
+  return el;
+}
+async function vote(r, v){
+  voted[r.id] = v; store.set('egtr_votes', voted);
+  if(v>0) r.confirms=(r.confirms|0)+1; else r.denies=(r.denies|0)+1;
+  if(DEMO){ const d=store.get('egtr_demo',[]); const x=d.find(y=>y.id===r.id); if(x){x.confirms=r.confirms;x.denies=r.denies;store.set('egtr_demo',d);} }
+  else await sb.rpc('votar_reporte',{p_report:r.id, p_device:device, p_vote:v});
+  toast(v>0?'Confirmado. Gracias.':'Marcado como resuelto.', false); load();
+}
+
+// ---- Hojas ----
+const veil = $('#veil');
+function openSheet(id){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); $(id).classList.add('open'); veil.classList.add('on'); }
+function closeSheets(){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); veil.classList.remove('on'); }
+veil.onclick = closeSheets;
+document.addEventListener('keydown', e => e.key==='Escape' && closeSheets());
+
+$('#cats').innerHTML = Object.entries(CATS).map(([k,c])=>
+  `<button data-k="${k}" style="background:${c.c}">${c.i}<span>${esc(c.t)}</span></button>`).join('');
+$('#go').onclick = () => {
+  $('#where').textContent = me ? `Ubicación: ${nearestCity(me.lat,me.lng)} · precisión ±${me.acc} m` : 'Esperando señal GPS… active la ubicación.';
+  openSheet('#sheetR');
+};
+$('#cats').onclick = e => { const b=e.target.closest('button'); if(!b) return;
+  if(!me){ toast('Necesitamos su ubicación. Active el GPS e inténtelo de nuevo.', false); return; }
+  if(me.acc>500){ toast(`La señal GPS es débil (±${me.acc} m). Muévase al exterior e inténtelo de nuevo.`, false); return; }
+  submit(b.dataset.k, $('#note').value.trim()); $('#note').value=''; closeSheets();
+};
+
+// Envío con 5 s para deshacer y cola sin conexión
+let pending = null;
+function submit(cat, note){
+  const r = {category:cat, lat:+me.lat.toFixed(6), lng:+me.lng.toFixed(6), accuracy_m:me.acc,
+    city:nearestCity(me.lat,me.lng), note, created_at:new Date().toISOString()};
+  const tmp = {...r, id:'tmp'+Date.now(), expires_at:new Date(Date.now()+CATS[cat].h*3600e3).toISOString(), confirms:0, denies:0};
+  reports.push(tmp); draw();
+  pending = { tmp, timer: setTimeout(()=>{ send(r); pending=null; }, 5000) };
+  toast(`Reporte enviado: ${CATS[cat].t}`, true);
+}
+$('#undo').onclick = () => { if(!pending) return; clearTimeout(pending.timer);
+  reports = reports.filter(x=>x!==pending.tmp); pending=null; draw(); toast('Reporte cancelado.', false); };
+
+async function send(r){
+  if(DEMO){ const d=store.get('egtr_demo',[]); d.push({...r, id:'d'+Date.now(), expires_at:new Date(Date.now()+CATS[r.category].h*3600e3).toISOString(), confirms:0, denies:0}); store.set('egtr_demo',d); return load(); }
+  try{
+    const { error } = await sb.rpc('enviar_reporte',{p_category:r.category, p_lat:r.lat, p_lng:r.lng, p_accuracy:r.accuracy_m, p_city:r.city, p_note:r.note||null, p_device:device, p_created:r.created_at});
+    if(error) throw error; load();
+  }catch(err){
+    if(String(err.message||'').includes('LIMITE')){ toast('Ha enviado demasiados reportes. Espere un poco.', false); return; }
+    const q = store.get('egtr_queue',[]); q.push(r); store.set('egtr_queue',q);
+    toast('Sin conexión: se enviará cuando vuelva la red.', false);
+  }
+}
+async function flush(){
+  if(DEMO || !navigator.onLine) return;
+  const q = store.get('egtr_queue',[]); if(!q.length) return;
+  store.set('egtr_queue',[]);
+  for(const r of q) await send(r);
+}
+
+// Lista
+function rows(){
+  const ref = me || {lat:map.getCenter().lat, lng:map.getCenter().lng};
+  const list = reports.filter(r=>CATS[r.category] && on[r.category]!==false)
+    .map(r=>({...r, d:dist(ref.lat,ref.lng,r.lat,r.lng)})).sort((a,b)=>a.d-b.d).slice(0,60);
+  $('#rows').innerHTML = list.length ? list.map(r=>{ const c=CATS[r.category];
+    return `<div class="row" data-id="${esc(r.id)}"><div class="ic" style="background:${c.c}">${c.i}</div>
+      <div><b>${esc(c.t)}</b><small>${esc(r.city)} · ${esc(ago(r.created_at))}${r.note?' · '+esc(r.note):''}</small></div>
+      <div class="d">${fmtD(r.d)}</div></div>`; }).join('') : '<div class="empty">No hay reportes activos con estos filtros.</div>';
+}
+$('#rows').onclick = e => { const row=e.target.closest('.row'); if(!row) return;
+  const r = reports.find(x=>String(x.id)===row.dataset.id); if(r){ closeSheets(); map.setView([r.lat,r.lng],17); } };
+$('#list').onclick = () => { rows(); openSheet('#sheetL'); };
+
+// Emergencias
+$('#tels').innerHTML = (CFG.EMERGENCIAS||[]).map(x=>
+  `<div class="tel"><span>${esc(x.n)}<br><small style="color:var(--mut)">${esc(x.t)}</small></span><a href="tel:${esc(x.t.replace(/\s/g,''))}">Llamar</a></div>`).join('')
+  + '<p class="s" style="margin-top:12px">Números de referencia; confírmelos con las autoridades.</p>';
+$('#sos').onclick = () => openSheet('#sheetS');
+
+// Aviso
+let tt;
+function toast(msg, undo){ $('#tmsg').textContent = msg; $('#undo').style.display = undo?'':'none';
+  $('#toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>$('#toast').classList.remove('on'), undo?5200:3500); }
+
+// Red
+function net(){ const o=navigator.onLine; $('#net').textContent=o?'En línea':'Sin conexión'; $('#net').classList.toggle('off',!o); if(o) flush(); }
+addEventListener('online', net); addEventListener('offline', net); net();
+
+// Tiempo real
+if(DEMO){ $('#demo').style.display='block'; }
+else sb.channel('reports').on('postgres_changes',{event:'*',schema:'public',table:'reports'}, ()=>load()).subscribe();
+setInterval(load, 60000);
+load();
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
