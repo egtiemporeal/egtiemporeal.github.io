@@ -104,6 +104,36 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from admins where user_id = auth.uid())
 $$;
 
+-- ---------- 6 bis. Perfiles de usuario (v2.4: registro obligatorio) ----------
+-- Solo el propio usuario y los moderadores ven estos datos. Los reportes se publican sin nombre.
+create table if not exists public.profiles (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  nombre     text not null default '' check (char_length(nombre) <= 60),
+  apellidos  text not null default '' check (char_length(apellidos) <= 80),
+  telefono   text not null default '' check (char_length(telefono) <= 20),
+  ciudad     text not null default '' check (char_length(ciudad) <= 60),
+  created_at timestamptz not null default now()
+);
+alter table public.profiles add column if not exists telefono_norm text
+  generated always as (right(regexp_replace(telefono, '\D', '', 'g'), 9)) stored;
+create index if not exists profiles_tel_idx on public.profiles (telefono_norm);
+
+-- Crear el perfil automáticamente al registrarse, con los datos del formulario
+create or replace function public.crear_perfil() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (user_id, nombre, apellidos, telefono, ciudad)
+  values (new.id,
+          left(coalesce(new.raw_user_meta_data->>'nombre',''), 60),
+          left(coalesce(new.raw_user_meta_data->>'apellidos',''), 80),
+          left(coalesce(nullif(new.raw_user_meta_data->>'telefono',''), new.phone, ''), 20),
+          left(coalesce(new.raw_user_meta_data->>'ciudad',''), 60))
+  on conflict (user_id) do nothing;
+  return new;
+end $$;
+drop trigger if exists al_registrarse on auth.users;
+create trigger al_registrarse after insert on auth.users for each row execute function public.crear_perfil();
+
 -- ---------- 7. Suscripciones a avisos en segundo plano (push) ----------
 create table if not exists public.push_subs (
   endpoint   text primary key,
@@ -123,10 +153,12 @@ alter table public.devices        enable row level security;
 alter table public.lugares        enable row level security;
 alter table public.admins         enable row level security;
 alter table public.push_subs      enable row level security;
+alter table public.profiles       enable row level security;
 
 drop policy if exists "leer reportes" on public.reports;
+-- v2.3: todo lo reportado es visible al instante para todos (los robos conservan el desplazamiento de ~100 m)
 create policy "leer reportes" on public.reports for select to anon, authenticated
-  using (not oculto and (category <> 'robo' or created_at < now() - interval '10 minutes'));
+  using (not oculto);   -- v2.5: cualquiera puede consultar; reportar y votar exige cuenta
 drop policy if exists "admin reportes" on public.reports;
 create policy "admin reportes" on public.reports for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
@@ -143,6 +175,11 @@ create policy "admin dispositivos" on public.devices for all to authenticated
 
 drop policy if exists "admin ve admins" on public.admins;
 create policy "admin ve admins" on public.admins for select to authenticated using (user_id = auth.uid());
+drop policy if exists "mi perfil" on public.profiles;
+create policy "mi perfil" on public.profiles for select to authenticated using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "editar mi perfil" on public.profiles;
+create policy "editar mi perfil" on public.profiles for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 -- report_authors, votes, push_subs: sin políticas => inaccesibles salvo funciones
 
 -- ---------- 9. Vista de reportes activos ----------
@@ -167,6 +204,17 @@ create view public.estadisticas as
    where not oculto and created_at > now() - interval '180 days'
    group by 1, 2, 3, 4;
 
+-- ---------- 10 bis. Informes: una fila por incidencia, sin coordenadas ni datos del informante ----------
+drop view if exists public.informe_reportes;
+create view public.informe_reportes as
+  select id, category, city, barrio, lugar_nombre, extra, n_reportes, confirms, denies,
+         created_at, last_at, expires_at,
+         expires_at < created_at + make_interval(hours => case category when 'policia' then 2 when 'gas_si' then 6
+           when 'gas_no' then 6 when 'apagon' then 12 when 'luz' then 3 when 'robo' then 24 when 'accidente' then 3
+           else 12 end) as cerrado_antes
+    from public.reports
+   where not oculto and created_at > now() - interval '400 days';
+
 -- ---------- 11. Enviar reporte ----------
 drop function if exists public.enviar_reporte(text,double precision,double precision,integer,text,text,uuid,timestamptz);
 
@@ -180,19 +228,21 @@ create or replace function public.enviar_reporte(
 declare
   v_id uuid; v_hours int; v_n int; v_created timestamptz; v_radio int;
   v_lat double precision := p_lat; v_lng double precision := p_lng;
+  v_dev uuid := coalesce(auth.uid(), p_device);
   v_lugar lugares%rowtype; v_barrio text; v_score int; v_bloq boolean; v_oculto boolean := false;
 begin
   if p_category not in ('policia','gas_si','gas_no','apagon','luz','robo','accidente','via','agua') then
     raise exception 'Categoría no válida';
   end if;
 
-  insert into devices (device_id) values (p_device) on conflict do nothing;
-  select score, bloqueado into v_score, v_bloq from devices where device_id = p_device;
+  if v_dev is null then raise exception 'NO_AUTH: inicie sesión'; end if;
+  insert into devices (device_id) values (v_dev) on conflict do nothing;
+  select score, bloqueado into v_score, v_bloq from devices where device_id = v_dev;
   if v_bloq then raise exception 'BLOQUEADO'; end if;
   if v_score <= -5 then v_oculto := true; end if;          -- baja reputación: queda en revisión
 
   select count(*) into v_n from report_authors
-   where device_id = p_device and created_at > now() - interval '1 hour';
+   where device_id = v_dev and created_at > now() - interval '1 hour';
   if v_n >= 10 then raise exception 'LIMITE: demasiados reportes'; end if;
 
   if p_accuracy is not null and p_accuracy > 500 then raise exception 'GPS impreciso'; end if;
@@ -240,7 +290,7 @@ begin
    order by dist_m(v_lat, v_lng, lat, lng) limit 1;
 
   if v_id is not null then
-    if exists (select 1 from report_authors where report_id = v_id and device_id = p_device) then
+    if exists (select 1 from report_authors where report_id = v_id and device_id = v_dev) then
       return v_id;                                         -- el mismo dispositivo no cuenta dos veces
     end if;
     update reports set n_reportes = n_reportes + 1, last_at = now(),
@@ -258,7 +308,7 @@ begin
   end if;
 
   insert into report_authors (report_id, device_id, lat_inf, lng_inf, accuracy, canal)
-  values (v_id, p_device, p_lat_inf, p_lng_inf, p_accuracy, coalesce(p_canal, 'app'));
+  values (v_id, v_dev, p_lat_inf, p_lng_inf, p_accuracy, coalesce(p_canal, 'app'));
 
   -- Cierres automáticos
   if p_category = 'luz' then
@@ -280,12 +330,14 @@ end $$;
 drop function if exists public.votar_reporte(uuid, uuid, smallint);
 create or replace function public.votar_reporte(p_report uuid, p_device uuid, p_vote integer)
 returns void language plpgsql security definer set search_path = public as $$
+declare v_dev uuid := coalesce(auth.uid(), p_device);
 begin
   if p_vote not in (-1, 1) then raise exception 'Voto no válido'; end if;
-  if exists (select 1 from report_authors where report_id = p_report and device_id = p_device) then
+  if auth.uid() is null then raise exception 'NO_AUTH: inicie sesión'; end if;
+  if exists (select 1 from report_authors where report_id = p_report and device_id = v_dev) then
     return;                                                -- nadie vota su propio reporte
   end if;
-  insert into votes (report_id, device_id, vote) values (p_report, p_device, p_vote) on conflict do nothing;
+  insert into votes (report_id, device_id, vote) values (p_report, v_dev, p_vote) on conflict do nothing;
   if not found then return; end if;
 
   if p_vote = 1 then
@@ -334,47 +386,423 @@ create or replace function public.admin_reportes(p_horas integer default 48)
 returns table (id uuid, category text, city text, barrio text, lugar_nombre text, note text,
                n_reportes int, confirms int, denies int, oculto boolean, created_at timestamptz,
                expires_at timestamptz, lat double precision, lng double precision,
-               score_min int, bloqueados int, canales text)
+               score_min int, bloqueados int, canales text, informantes text)
 language plpgsql security definer set search_path = public as $$
 begin
   if not is_admin() then raise exception 'No autorizado'; end if;
   return query
   select r.id, r.category, r.city, r.barrio, r.lugar_nombre, r.note, r.n_reportes, r.confirms, r.denies,
          r.oculto, r.created_at, r.expires_at, r.lat, r.lng,
-         min(d.score)::int, count(*) filter (where d.bloqueado)::int, string_agg(distinct a.canal, ',')
+         min(d.score)::int, count(*) filter (where d.bloqueado)::int, string_agg(distinct a.canal, ','),
+         string_agg(distinct nullif(trim(p.nombre || ' ' || p.apellidos || coalesce(' · ' || nullif(p.telefono,''), '')), ''), '; ')
     from reports r
     left join report_authors a on a.report_id = r.id
     left join devices d on d.device_id = a.device_id
+    left join profiles p on p.user_id = a.device_id
    where r.created_at > now() - make_interval(hours => p_horas)
    group by r.id
    order by r.created_at desc
    limit 500;
 end $$;
 
--- ---------- 15. Permisos ----------
-revoke all on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text) from public;
-revoke all on function public.votar_reporte(uuid,uuid,integer) from public;
-revoke all on function public.guardar_suscripcion(text,text,text,jsonb,jsonb,text) from public;
-revoke all on function public.borrar_suscripcion(text) from public;
-revoke all on function public.admin_bloquear(uuid,boolean) from public;
-revoke all on function public.admin_reportes(integer) from public;
+create or replace function public.admin_usuarios()
+returns table (user_id uuid, nombre text, apellidos text, telefono text, ciudad text, email text,
+               registrado timestamptz, confirmado boolean, reportes bigint, score int, bloqueado boolean)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  return query
+  select p.user_id, p.nombre, p.apellidos, p.telefono, p.ciudad, u.email::text, p.created_at,
+         u.email_confirmed_at is not null,
+         (select count(*) from report_authors a where a.device_id = p.user_id),
+         coalesce(d.score, 0), coalesce(d.bloqueado, false)
+    from profiles p join auth.users u on u.id = p.user_id
+    left join devices d on d.device_id = p.user_id
+   order by p.created_at desc limit 2000;
+end $$;
 
-grant execute on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text) to anon, authenticated;
-grant execute on function public.votar_reporte(uuid,uuid,integer) to anon, authenticated;
-grant execute on function public.guardar_suscripcion(text,text,text,jsonb,jsonb,text) to anon, authenticated;
-grant execute on function public.borrar_suscripcion(text) to anon, authenticated;
+create or replace function public.admin_bloquear_usuario(p_user uuid, p_bloquear boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  insert into devices (device_id, bloqueado) values (p_user, p_bloquear)
+  on conflict (device_id) do update set bloqueado = excluded.bloqueado;
+end $$;
+
+-- Para el canal SMS: usuario registrado con ese teléfono (solo lo usa la función del servidor)
+create or replace function public.usuario_por_telefono(p_tel text) returns uuid
+language sql stable security definer set search_path = public as $$
+  select user_id from profiles where telefono_norm = right(regexp_replace(p_tel, '\D', '', 'g'), 9)
+   order by created_at limit 1
+$$;
+
+-- ---------- 15. Permisos ----------
+revoke all on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text) from public, anon;
+revoke all on function public.votar_reporte(uuid,uuid,integer) from public, anon;
+revoke all on function public.guardar_suscripcion(text,text,text,jsonb,jsonb,text) from public, anon;
+revoke all on function public.borrar_suscripcion(text) from public, anon;
+revoke all on function public.admin_bloquear(uuid,boolean) from public, anon;
+revoke all on function public.admin_reportes(integer) from public, anon;
+revoke all on function public.admin_usuarios() from public, anon;
+revoke all on function public.admin_bloquear_usuario(uuid,boolean) from public, anon;
+revoke all on function public.usuario_por_telefono(text) from public, anon, authenticated;
+
+-- v2.4: todo exige sesión iniciada (rol authenticated)
+grant execute on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text) to authenticated;
+grant execute on function public.votar_reporte(uuid,uuid,integer) to authenticated;
+grant execute on function public.guardar_suscripcion(text,text,text,jsonb,jsonb,text) to authenticated;
+grant execute on function public.borrar_suscripcion(text) to authenticated;
 grant execute on function public.admin_bloquear(uuid,boolean) to authenticated;
 grant execute on function public.admin_reportes(integer) to authenticated;
+grant execute on function public.admin_usuarios() to authenticated;
+grant execute on function public.admin_bloquear_usuario(uuid,boolean) to authenticated;
+-- canal SMS (función del servidor con la clave de servicio)
+grant execute on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text) to service_role;
+grant execute on function public.usuario_por_telefono(text) to service_role;
 
-grant select on public.reports, public.reports_activos, public.lugares, public.estadisticas to anon, authenticated;
+revoke all on public.profiles, public.devices from anon;
+grant select on public.reports, public.reports_activos, public.lugares, public.estadisticas, public.informe_reportes to anon, authenticated;
+grant select, update on public.profiles to authenticated;
 grant insert, update, delete on public.lugares to authenticated;
 grant update on public.reports to authenticated;
 grant select, update on public.devices to authenticated;
 grant select on public.admins to authenticated;
 
+
+-- =====================================================================
+-- v2.5 · Organismos oficiales, avisos, respuestas, notificaciones,
+--        gasolineras, denuncias, reputación e indicadores
+-- =====================================================================
+
+-- ---------- Gasolineras: horario y teléfono ----------
+alter table public.lugares add column if not exists horario  text check (char_length(horario) <= 80);
+alter table public.lugares add column if not exists telefono text check (char_length(telefono) <= 20);
+
+-- ---------- Organismos verificados (SEGESA, Policía, Protección Civil, distribuidoras…) ----------
+create table if not exists public.organismos (
+  id         uuid primary key default gen_random_uuid(),
+  nombre     text not null check (char_length(nombre) between 2 and 80),
+  tipo       text not null default 'otro' check (tipo in ('electricidad','policia','proteccion_civil','combustible','agua','ayuntamiento','otro')),
+  verificado boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.organismo_miembros (
+  user_id      uuid primary key references auth.users(id) on delete cascade,
+  organismo_id uuid not null references public.organismos(id) on delete cascade
+);
+create or replace function public.mi_organismo() returns uuid
+language sql stable security definer set search_path = public as $$
+  select m.organismo_id from organismo_miembros m join organismos o on o.id = m.organismo_id
+   where m.user_id = auth.uid() and o.verificado
+$$;
+
+-- ---------- Avisos oficiales ----------
+create table if not exists public.avisos (
+  id           uuid primary key default gen_random_uuid(),
+  organismo_id uuid not null references public.organismos(id) on delete cascade,
+  categoria    text not null default 'general' check (categoria in ('general','policia','gas_si','gas_no','apagon','luz','robo','accidente','via','agua')),
+  titulo       text not null check (char_length(titulo) between 3 and 100),
+  texto        text not null default '' check (char_length(texto) <= 500),
+  ciudad       text,
+  lat          double precision,
+  lng          double precision,
+  radio_m      integer check (radio_m between 100 and 50000),
+  inicio       timestamptz not null default now(),
+  fin          timestamptz not null,
+  created_by   uuid,
+  created_at   timestamptz not null default now()
+);
+create index if not exists avisos_fin_idx on public.avisos (fin);
+
+-- ---------- Respuestas oficiales a reportes ----------
+create table if not exists public.respuestas (
+  id           uuid primary key default gen_random_uuid(),
+  report_id    uuid not null references public.reports(id) on delete cascade,
+  organismo_id uuid not null references public.organismos(id) on delete cascade,
+  estado       text not null check (estado in ('recibido','en_curso','resuelto')),
+  texto        text not null default '' check (char_length(texto) <= 280),
+  created_at   timestamptz not null default now()
+);
+create index if not exists respuestas_rep_idx on public.respuestas (report_id, created_at desc);
+
+-- ---------- Notificaciones al ciudadano ----------
+create table if not exists public.notificaciones (
+  id         bigserial primary key,
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  texto      text not null,
+  report_id  uuid,
+  leida      boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists notificaciones_user_idx on public.notificaciones (user_id, created_at desc);
+
+-- ---------- Denuncias de reportes falsos ----------
+create table if not exists public.denuncias (
+  report_id  uuid not null references public.reports(id) on delete cascade,
+  user_id    uuid not null,
+  motivo     text not null default '' check (char_length(motivo) <= 200),
+  estado     text not null default 'pendiente' check (estado in ('pendiente','revisada')),
+  created_at timestamptz not null default now(),
+  primary key (report_id, user_id)
+);
+
+-- ---------- Seguridad ----------
+alter table public.organismos         enable row level security;
+alter table public.organismo_miembros enable row level security;
+alter table public.avisos             enable row level security;
+alter table public.respuestas         enable row level security;
+alter table public.notificaciones     enable row level security;
+alter table public.denuncias          enable row level security;
+
+drop policy if exists "leer organismos" on public.organismos;
+create policy "leer organismos" on public.organismos for select to anon, authenticated using (verificado or public.is_admin());
+drop policy if exists "admin organismos" on public.organismos;
+create policy "admin organismos" on public.organismos for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin miembros" on public.organismo_miembros;
+create policy "admin miembros" on public.organismo_miembros for all to authenticated using (public.is_admin() or user_id = auth.uid()) with check (public.is_admin());
+drop policy if exists "leer avisos" on public.avisos;
+create policy "leer avisos" on public.avisos for select to anon, authenticated using (true);
+drop policy if exists "borrar avisos propios" on public.avisos;
+create policy "borrar avisos propios" on public.avisos for delete to authenticated using (organismo_id = public.mi_organismo() or public.is_admin());
+drop policy if exists "leer respuestas" on public.respuestas;
+create policy "leer respuestas" on public.respuestas for select to anon, authenticated using (true);
+drop policy if exists "mis notificaciones" on public.notificaciones;
+create policy "mis notificaciones" on public.notificaciones for select to authenticated using (user_id = auth.uid());
+drop policy if exists "leer mis notificaciones" on public.notificaciones;
+create policy "leer mis notificaciones" on public.notificaciones for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "admin denuncias" on public.denuncias;
+create policy "admin denuncias" on public.denuncias for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- ---------- Reportes activos con la última respuesta oficial ----------
+drop view if exists public.reports_activos;
+create view public.reports_activos with (security_invoker = true) as
+  select r.id, r.category, r.lat, r.lng, r.accuracy_m, r.city, r.barrio, r.lugar_id, r.lugar_nombre, r.note, r.extra,
+         r.n_reportes, r.confirms, r.denies, r.created_at, r.last_at, r.expires_at,
+         x.estado as resp_estado, x.texto as resp_texto, x.created_at as resp_at, o.nombre as resp_org
+    from public.reports r
+    left join lateral (select * from public.respuestas q where q.report_id = r.id order by q.created_at desc limit 1) x on true
+    left join public.organismos o on o.id = x.organismo_id
+   where r.expires_at > now()
+     and r.denies < r.confirms + r.n_reportes + 2;
+
+-- ---------- Avisos vigentes (con el nombre del organismo) ----------
+drop view if exists public.avisos_vigentes;
+create view public.avisos_vigentes with (security_invoker = true) as
+  select a.*, o.nombre as organismo, o.tipo as organismo_tipo
+    from public.avisos a join public.organismos o on o.id = a.organismo_id
+   where o.verificado and a.fin > now() and a.inicio < now() + interval '7 days';
+
+-- ---------- Fichas de gasolinera: estado según los reportes activos ----------
+drop view if exists public.estaciones;
+create view public.estaciones with (security_invoker = true) as
+  select l.id, l.nombre, l.ciudad, l.lat, l.lng, l.horario, l.telefono,
+         g.category as estado, g.extra, g.n_reportes, g.confirms, g.last_at
+    from public.lugares l
+    left join lateral (select * from public.reports r
+                        where r.lugar_id = l.id and r.category in ('gas_si','gas_no') and not r.oculto and r.expires_at > now()
+                        order by r.last_at desc limit 1) g on true
+   where l.tipo = 'gasolinera' and l.activo;
+
+-- ---------- Avisar a quienes reportaron ----------
+create or replace function public.notificar_autores(p_report uuid, p_texto text) returns void
+language sql security definer set search_path = public as $$
+  insert into notificaciones (user_id, texto, report_id)
+  select distinct a.device_id, p_texto, p_report from report_authors a
+   where a.report_id = p_report and exists (select 1 from auth.users u where u.id = a.device_id)
+$$;
+
+create or replace function public.al_confirmarse() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n_old int := old.n_reportes + old.confirms; n_new int := new.n_reportes + new.confirms; nom text;
+begin
+  nom := case new.category when 'policia' then 'control en vía' when 'gas_si' then 'gasolinera con combustible'
+    when 'gas_no' then 'gasolinera sin combustible' when 'apagon' then 'apagón' when 'luz' then 'vuelta de la luz'
+    when 'robo' then 'robo' when 'accidente' then 'accidente' when 'via' then 'vía cortada' else 'corte de agua' end;
+  if (n_old < 3 and n_new >= 3) or (n_old < 10 and n_new >= 10) then
+    perform notificar_autores(new.id, format('Su reporte de %s en %s ya lo confirman %s personas. Gracias por avisar.', nom, coalesce(new.city,'su ciudad'), n_new));
+  end if;
+  return new;
+end $$;
+drop trigger if exists al_confirmarse on public.reports;
+create trigger al_confirmarse after update of n_reportes, confirms on public.reports
+  for each row execute function public.al_confirmarse();
+
+-- ---------- Funciones para organismos ----------
+create or replace function public.publicar_aviso(p_categoria text, p_titulo text, p_texto text, p_ciudad text,
+  p_lat double precision, p_lng double precision, p_radio integer, p_inicio timestamptz, p_horas integer)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_org uuid := mi_organismo(); v_id uuid;
+begin
+  if v_org is null then raise exception 'NO_OFICIAL: su cuenta no pertenece a un organismo verificado'; end if;
+  if p_horas is null or p_horas < 1 or p_horas > 720 then raise exception 'Duración no válida (1 a 720 horas)'; end if;
+  insert into avisos (organismo_id, categoria, titulo, texto, ciudad, lat, lng, radio_m, inicio, fin, created_by)
+  values (v_org, coalesce(p_categoria,'general'), p_titulo, coalesce(p_texto,''), p_ciudad, p_lat, p_lng,
+          case when p_lat is null then null else coalesce(p_radio, 1000) end,
+          coalesce(p_inicio, now()), coalesce(p_inicio, now()) + make_interval(hours => p_horas), auth.uid())
+  returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.responder_reporte(p_report uuid, p_estado text, p_texto text)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_org uuid := mi_organismo(); v_nom text; v_cat text;
+begin
+  if v_org is null then raise exception 'NO_OFICIAL: su cuenta no pertenece a un organismo verificado'; end if;
+  insert into respuestas (report_id, organismo_id, estado, texto) values (p_report, v_org, p_estado, coalesce(p_texto,''));
+  select nombre into v_nom from organismos where id = v_org;
+  select category into v_cat from reports where id = p_report;
+  if p_estado = 'resuelto' then update reports set expires_at = now() where id = p_report; end if;
+  perform notificar_autores(p_report, format('%s ha respondido a su reporte: %s%s', v_nom,
+    case p_estado when 'recibido' then 'recibido' when 'en_curso' then 'en curso' else 'resuelto' end,
+    case when coalesce(p_texto,'') = '' then '.' else ' — ' || p_texto end));
+end $$;
+
+-- ---------- Denunciar un reporte falso (5 denuncias lo ocultan hasta revisión) ----------
+create or replace function public.denunciar_reporte(p_report uuid, p_motivo text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'NO_AUTH: inicie sesión'; end if;
+  insert into denuncias (report_id, user_id, motivo) values (p_report, auth.uid(), left(coalesce(p_motivo,''),200))
+  on conflict do nothing;
+  if (select count(*) from denuncias where report_id = p_report and estado = 'pendiente') >= 5 then
+    update reports set oculto = true where id = p_report;
+  end if;
+end $$;
+
+-- ---------- Mi reputación ----------
+create or replace function public.mi_reputacion()
+returns table (score int, reportes bigint, confirmaciones bigint, oficial text)
+language sql stable security definer set search_path = public as $$
+  select coalesce((select d.score from devices d where d.device_id = auth.uid()), 0),
+         (select count(*) from report_authors a where a.device_id = auth.uid()),
+         (select coalesce(sum(r.confirms + r.n_reportes - 1), 0) from reports r
+            where r.id in (select a.report_id from report_authors a where a.device_id = auth.uid())),
+         (select o.nombre from organismos o where o.id = mi_organismo())
+$$;
+
+-- ---------- Moderación ----------
+create or replace function public.admin_denuncias()
+returns table (report_id uuid, category text, city text, note text, oculto boolean, n int, motivos text, ultima timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  return query
+  select d.report_id, r.category, r.city, r.note, r.oculto, count(*)::int, string_agg(nullif(d.motivo,''), ' | '), max(d.created_at)
+    from denuncias d join reports r on r.id = d.report_id
+   where d.estado = 'pendiente' group by d.report_id, r.category, r.city, r.note, r.oculto order by max(d.created_at) desc;
+end $$;
+
+create or replace function public.admin_resolver_denuncias(p_report uuid, p_ocultar boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  update denuncias set estado = 'revisada' where report_id = p_report;
+  update reports set oculto = p_ocultar where id = p_report;
+end $$;
+
+create or replace function public.admin_asignar_miembro(p_email text, p_organismo uuid)
+returns text language plpgsql security definer set search_path = public as $$
+declare v_user uuid;
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  select id into v_user from auth.users where lower(email) = lower(trim(p_email));
+  if v_user is null then raise exception 'No existe ningún usuario registrado con ese correo'; end if;
+  if p_organismo is null then delete from organismo_miembros where user_id = v_user; return 'quitado'; end if;
+  insert into organismo_miembros (user_id, organismo_id) values (v_user, p_organismo)
+  on conflict (user_id) do update set organismo_id = excluded.organismo_id;
+  return 'asignado';
+end $$;
+
+create or replace function public.admin_miembros()
+returns table (organismo_id uuid, organismo text, email text, nombre text)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  return query select o.id, o.nombre, u.email::text, trim(coalesce(p.nombre,'') || ' ' || coalesce(p.apellidos,''))
+    from organismo_miembros m join organismos o on o.id = m.organismo_id join auth.users u on u.id = m.user_id
+    left join profiles p on p.user_id = m.user_id order by o.nombre;
+end $$;
+
+-- Indicadores del servicio (piloto y seguimiento)
+create or replace function public.admin_kpis()
+returns table (usuarios bigint, nuevos_7d bigint, activos_7d bigint, reportes_hoy bigint, reportes_7d bigint,
+               incidencias_7d bigint, min_primera_confirmacion numeric, pct_falsos_30d numeric,
+               denuncias_pendientes bigint, avisos_vigentes bigint, respuestas_7d bigint)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  return query select
+    (select count(*) from profiles),
+    (select count(*) from profiles where created_at > now() - interval '7 days'),
+    (select count(distinct device_id) from report_authors where created_at > now() - interval '7 days'),
+    (select count(*) from report_authors where created_at > date_trunc('day', now() at time zone 'Africa/Malabo') at time zone 'Africa/Malabo'),
+    (select count(*) from report_authors where created_at > now() - interval '7 days'),
+    (select count(*) from reports where created_at > now() - interval '7 days'),
+    (select round((percentile_cont(0.5) within group (order by extract(epoch from (c.primera - r.created_at)) / 60))::numeric, 1)
+       from reports r join lateral (
+         select least(
+           (select min(v.created_at) from votes v where v.report_id = r.id and v.vote = 1),
+           (select min(a.created_at) from report_authors a where a.report_id = r.id
+             and a.created_at > (select min(a2.created_at) from report_authors a2 where a2.report_id = r.id))) as primera) c on true
+      where r.created_at > now() - interval '30 days' and c.primera is not null),
+    (select round(100.0 * count(*) filter (where oculto or denies >= confirms + n_reportes + 2) / nullif(count(*),0), 1)
+       from reports where created_at > now() - interval '30 days'),
+    (select count(distinct report_id) from denuncias where estado = 'pendiente'),
+    (select count(*) from avisos where fin > now()),
+    (select count(*) from respuestas where created_at > now() - interval '7 days');
+end $$;
+
+-- ---------- Canal USSD / SMS: consulta por ciudad (función del servidor) ----------
+create or replace function public.resumen_ciudad(p_ciudad text)
+returns table (category text, n bigint)
+language sql stable security definer set search_path = public as $$
+  select category, count(*) from reports
+   where not oculto and expires_at > now() and city = p_ciudad
+     and denies < confirms + n_reportes + 2
+   group by category order by 2 desc
+$$;
+
+-- ---------- Permisos v2.5 ----------
+revoke all on function public.publicar_aviso(text,text,text,text,double precision,double precision,integer,timestamptz,integer) from public, anon;
+revoke all on function public.responder_reporte(uuid,text,text) from public, anon;
+revoke all on function public.denunciar_reporte(uuid,text) from public, anon;
+revoke all on function public.mi_reputacion() from public, anon;
+revoke all on function public.admin_denuncias() from public, anon;
+revoke all on function public.admin_resolver_denuncias(uuid,boolean) from public, anon;
+revoke all on function public.admin_asignar_miembro(text,uuid) from public, anon;
+revoke all on function public.admin_miembros() from public, anon;
+revoke all on function public.admin_kpis() from public, anon;
+revoke all on function public.notificar_autores(uuid,text) from public, anon, authenticated;
+revoke all on function public.resumen_ciudad(text) from public, anon, authenticated;
+grant execute on function public.publicar_aviso(text,text,text,text,double precision,double precision,integer,timestamptz,integer) to authenticated;
+grant execute on function public.responder_reporte(uuid,text,text) to authenticated;
+grant execute on function public.denunciar_reporte(uuid,text) to authenticated;
+grant execute on function public.mi_reputacion() to authenticated;
+grant execute on function public.admin_denuncias() to authenticated;
+grant execute on function public.admin_resolver_denuncias(uuid,boolean) to authenticated;
+grant execute on function public.admin_asignar_miembro(text,uuid) to authenticated;
+grant execute on function public.admin_miembros() to authenticated;
+grant execute on function public.admin_kpis() to authenticated;
+grant execute on function public.resumen_ciudad(text) to service_role;
+grant select on public.reports_activos, public.avisos_vigentes, public.estaciones, public.avisos, public.respuestas, public.organismos to anon, authenticated;
+grant select, update on public.notificaciones to authenticated;
+grant select, insert, update, delete on public.organismos, public.organismo_miembros to authenticated;
+grant delete on public.avisos to authenticated;
+grant select, update on public.denuncias to authenticated;
+grant usage, select on sequence public.notificaciones_id_seq to authenticated;
+
 -- ---------- 16. Tiempo real ----------
 do $$ begin
   alter publication supabase_realtime add table public.reports;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.avisos;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.respuestas;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.notificaciones;
 exception when duplicate_object then null; end $$;
 
 -- ---------- 17. Mantenimiento: borra la ubicación del informante a los 30 días y los reportes al año ----------

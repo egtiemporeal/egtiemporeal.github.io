@@ -1,0 +1,18 @@
+AYUDA POR VOZ EN LENGUAS LOCALES (fang y bubi)
+
+Grabe frases cortas (2-4 segundos) con una persona hablante nativa, en MP3, y guárdelas con estos nombres
+en audio/fang/ y en audio/bubi/:
+
+  reportar.mp3   «Mantenga pulsado un icono para escuchar qué significa. Tóquelo para reportarlo.»
+  policia.mp3    «Control de policía en la vía»
+  gas_si.mp3     «Gasolinera con combustible»
+  gas_no.mp3     «Gasolinera sin combustible»
+  apagon.mp3     «Apagón: no hay luz»
+  luz.mp3        «Ha vuelto la luz»
+  robo.mp3       «Robo o asalto»
+  accidente.mp3  «Accidente»
+  via.mp3        «Vía cortada o inundada»
+  agua.mp3       «Corte de agua»
+
+Mientras falte un archivo, la app muestra «Audio no disponible todavía en esa lengua».
+Después de añadir audios, suba la versión en sw.js y publique (git add . / git commit / git push).

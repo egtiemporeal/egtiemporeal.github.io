@@ -36,7 +36,7 @@ tr.oc td{opacity:.5}
 </style>
 </head>
 <body>
-<header><h1>EG Tiempo Real · Moderación</h1><span id="who"></span></header>
+<header><h1>EG Tiempo Real · Moderación</h1><a href="cartel.html" target="_blank" style="color:#fff;font-weight:600">Cartel con código QR</a><span id="who"></span></header>
 <main>
   <section class="card" id="login">
     <h2>Acceso de moderadores</h2>
@@ -53,7 +53,11 @@ tr.oc td{opacity:.5}
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="rep" aria-selected="true">Reportes</button>
       <button role="tab" data-tab="lug" aria-selected="false">Gasolineras y barrios</button>
-      <button role="tab" data-tab="dev" aria-selected="false">Dispositivos</button>
+      <button role="tab" data-tab="kpi" aria-selected="false">Indicadores</button>
+      <button role="tab" data-tab="den" aria-selected="false">Denuncias <span id="denN"></span></button>
+      <button role="tab" data-tab="org" aria-selected="false">Organismos oficiales</button>
+      <button role="tab" data-tab="usr" aria-selected="false">Usuarios</button>
+      <button role="tab" data-tab="dev" aria-selected="false">Reputación</button>
       <button class="btn" id="out" style="margin-inline-start:auto">Salir</button>
     </div>
 
@@ -66,7 +70,7 @@ tr.oc td{opacity:.5}
         <button class="btn" id="rl">Actualizar</button>
       </div>
       <p class="msg">«Sospechoso»: más desmentidos que confirmaciones, o informante con reputación negativa.</p>
-      <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Hora</th><th>Tipo</th><th>Lugar</th><th>Detalle</th><th>Rep./Conf./No</th><th>Reputación</th><th>Canal</th><th>Acciones</th></tr></thead><tbody id="rt"></tbody></table></div>
+      <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Hora</th><th>Tipo</th><th>Lugar</th><th>Detalle</th><th>Rep./Conf./No</th><th>Informantes</th><th>Reputación</th><th>Canal</th><th>Acciones</th></tr></thead><tbody id="rt"></tbody></table></div>
     </div>
 
     <div class="card" data-pane="lug" hidden>
@@ -77,11 +81,42 @@ tr.oc td{opacity:.5}
         <label>Ciudad<select id="lc"></select></label>
         <label>Latitud<input id="lla" required inputmode="decimal"></label>
         <label>Longitud<input id="llo" required inputmode="decimal"></label>
+        <label>Horario (gasolineras)<input id="lho" maxlength="80" placeholder="6:00–22:00"></label>
+        <label>Teléfono (opcional)<input id="lte" maxlength="20"></label>
         <button type="button" class="btn" id="gpsB">Usar mi ubicación</button>
         <button class="btn pri">Añadir</button>
       </form>
       <p class="msg" id="lgm"></p>
       <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Tipo</th><th>Nombre</th><th>Ciudad</th><th>Coordenadas</th><th></th></tr></thead><tbody id="lgt"></tbody></table></div>
+    </div>
+
+    <div class="card" data-pane="kpi" hidden>
+      <p class="msg" style="margin:0 0 12px">Indicadores para el piloto y el seguimiento semanal. Objetivo orientativo del piloto: 200 usuarios activos, primera confirmación en menos de 15 minutos y menos del 10 % de reportes falsos.</p>
+      <div id="kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px"></div>
+      <button class="btn" id="kpiR" style="margin-top:12px">Actualizar</button>
+    </div>
+
+    <div class="card" data-pane="den" hidden>
+      <p class="msg" style="margin:0 0 12px">Reportes denunciados por los usuarios. Con 5 denuncias se ocultan solos hasta que usted decida. Compromiso público: revisar en menos de 24 horas.</p>
+      <div class="scroll"><table><thead><tr><th>Última</th><th>Tipo</th><th>Ciudad</th><th>Nota</th><th>Denuncias</th><th>Motivos</th><th>Estado</th><th>Decisión</th></tr></thead><tbody id="dnt"></tbody></table></div>
+    </div>
+
+    <div class="card" data-pane="org" hidden>
+      <p class="msg" style="margin:0 0 12px">Organismos verificados (SEGESA, Policía, Protección Civil, distribuidoras…). Sus miembros pueden publicar avisos oficiales y responder a los reportes desde la app. El miembro debe registrarse antes en la app.</p>
+      <form id="ogf" class="f"><label>Nombre<input id="ogn" required maxlength="80"></label>
+        <label>Tipo<select id="ogt"><option value="electricidad">Electricidad</option><option value="policia">Policía</option><option value="proteccion_civil">Protección Civil</option><option value="combustible">Combustible</option><option value="agua">Agua</option><option value="ayuntamiento">Ayuntamiento</option><option value="otro">Otro</option></select></label>
+        <button class="btn pri">Crear organismo</button></form>
+      <div class="scroll" style="margin-top:12px"><table><thead><tr><th>Organismo</th><th>Tipo</th><th>Verificado</th><th></th></tr></thead><tbody id="ogtb"></tbody></table></div>
+      <h2 style="font-size:18px;margin:18px 0 8px">Miembros</h2>
+      <form id="omf" class="f"><label>Correo del usuario<input id="ome" type="email" required></label><label>Organismo<select id="omo"></select></label><button class="btn pri">Asignar</button></form>
+      <p class="msg" id="omm"></p>
+      <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Organismo</th><th>Usuario</th><th>Correo</th><th></th></tr></thead><tbody id="omt"></tbody></table></div>
+    </div>
+
+    <div class="card" data-pane="usr" hidden>
+      <div class="f"><label>Buscar<input id="us" placeholder="Nombre, correo, teléfono o ciudad"></label><label>Estado<select id="uf"><option value="">Todos</option><option value="b">Bloqueados</option><option value="n">Sin confirmar correo</option></select></label></div>
+      <p class="msg" id="un"></p>
+      <div class="scroll" style="margin-top:10px"><table><thead><tr><th>Nombre</th><th>Contacto</th><th>Ciudad</th><th>Alta</th><th>Reportes</th><th>Reputación</th><th>Estado</th><th></th></tr></thead><tbody id="ut"></tbody></table></div>
     </div>
 
     <div class="card" data-pane="dev" hidden>
@@ -115,7 +150,7 @@ async function start(){
   const { data:adm } = await sb.from('admins').select('user_id').eq('user_id', session.user.id);
   if(!adm || !adm.length){ $('#lmsg').textContent = 'Este usuario no es moderador.'; await sb.auth.signOut(); return; }
   $('#who').textContent = session.user.email; $('#login').hidden = true; $('#app').hidden = false;
-  loadRep(); loadLug(); loadDev();
+  loadRep(); loadLug(); loadDev(); loadUsr(); loadKpi(); loadDen(); loadOrg();
 }
 $('#lf').onsubmit = async e => { e.preventDefault(); if(!sb) return;
   const { error } = await sb.auth.signInWithPassword({ email:$('#em').value, password:$('#pw').value });
@@ -138,9 +173,9 @@ function drawRep(){
   $('#rt').innerHTML = list.map(r => { const n = NAMES[r.category]||[r.category,'#555'];
     return `<tr class="${r.oculto?'oc':''}"><td>${fdt(r.created_at)}</td><td><span class="tag" style="background:${n[1]}">${esc(n[0])}</span></td>
     <td>${esc([r.lugar_nombre,r.barrio,r.city].filter(Boolean).join(', '))}<br><a href="https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=18/${r.lat}/${r.lng}" target="_blank" rel="noopener">Ver en mapa</a></td>
-    <td>${esc(r.note||'')}</td><td>${r.n_reportes} / ${r.confirms} / ${r.denies}</td><td>${r.score_min ?? 0}${r.bloqueados?' · bloqueado':''}</td><td>${esc(r.canales||'')}</td>
+    <td>${esc(r.note||'')}</td><td>${r.n_reportes} / ${r.confirms} / ${r.denies}</td><td>${esc(r.informantes||'—')}</td><td>${r.score_min ?? 0}${r.bloqueados?' · bloqueado':''}</td><td>${esc(r.canales||'')}</td>
     <td><button class="btn" data-hide="${r.id}" data-v="${!r.oculto}">${r.oculto?'Mostrar':'Ocultar'}</button>
-    <button class="btn dan" data-ban="${r.id}">Bloquear informante</button></td></tr>`; }).join('') || '<tr><td colspan="8">Sin reportes.</td></tr>';
+    <button class="btn dan" data-ban="${r.id}">Bloquear informante</button></td></tr>`; }).join('') || '<tr><td colspan="9">Sin reportes.</td></tr>';
 }
 ['#fc','#ft','#fe'].forEach(s=>$(s).onchange = drawRep); $('#hrs').onchange = loadRep; $('#rl').onclick = loadRep;
 $('#rt').onclick = async e => {
@@ -153,17 +188,72 @@ $('#rt').onclick = async e => {
 async function loadLug(){
   const { data } = await sb.from('lugares').select('*').order('ciudad').order('tipo').order('nombre');
   $('#lgt').innerHTML = (data||[]).map(l=>`<tr><td>${esc(l.tipo)}</td><td>${esc(l.nombre)}</td><td>${esc(l.ciudad||'')}</td>
-    <td>${(+l.lat).toFixed(5)}, ${(+l.lng).toFixed(5)}</td><td><button class="btn dan" data-del="${l.id}">Eliminar</button></td></tr>`).join('') || '<tr><td colspan="5">Aún no hay lugares.</td></tr>';
+    <td>${(+l.lat).toFixed(5)}, ${(+l.lng).toFixed(5)}${l.horario?'<br>'+esc(l.horario):''}</td><td><button class="btn dan" data-del="${l.id}">Eliminar</button></td></tr>`).join('') || '<tr><td colspan="5">Aún no hay lugares.</td></tr>';
 }
 $('#gpsB').onclick = () => navigator.geolocation.getCurrentPosition(p => { $('#lla').value = p.coords.latitude.toFixed(6); $('#llo').value = p.coords.longitude.toFixed(6);
   $('#lgm').textContent = `Precisión ±${Math.round(p.coords.accuracy)} m`; }, () => $('#lgm').textContent = 'No se pudo obtener la ubicación.', {enableHighAccuracy:true});
 $('#lgf').onsubmit = async e => { e.preventDefault();
   const lat = parseFloat($('#lla').value.replace(',','.')), lng = parseFloat($('#llo').value.replace(',','.'));
   if(!(lat>-1.7 && lat<4 && lng>5.4 && lng<11.4)){ $('#lgm').textContent = 'Coordenadas fuera de Guinea Ecuatorial.'; return; }
-  const { error } = await sb.from('lugares').insert({ tipo:$('#lt').value, nombre:$('#ln').value.trim(), ciudad:$('#lc').value, lat, lng });
+  const { error } = await sb.from('lugares').insert({ tipo:$('#lt').value, nombre:$('#ln').value.trim(), ciudad:$('#lc').value, lat, lng, horario:$('#lho').value.trim()||null, telefono:$('#lte').value.trim()||null });
   $('#lgm').textContent = error ? 'Error: '+error.message : 'Añadido.'; if(!error){ $('#ln').value=''; loadLug(); } };
 $('#lgt').onclick = async e => { const b = e.target.closest('[data-del]'); if(!b) return;
   if(!b.dataset.ok){ b.textContent='¿Seguro?'; b.dataset.ok=1; return; } await sb.from('lugares').delete().eq('id', b.dataset.del); loadLug(); };
+
+// Indicadores
+async function loadKpi(){
+  const { data } = await sb.rpc('admin_kpis'); const k = (data||[])[0] || {};
+  const box = (v,l,warn) => `<div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px"><b style="font:700 26px Outfit,sans-serif;${warn?'color:var(--r)':''}">${v ?? '—'}</b><br><span class="msg" style="margin:0">${l}</span></div>`;
+  $('#kpis').innerHTML = [box(k.usuarios,'usuarios registrados'), box(k.nuevos_7d,'nuevos en 7 días'), box(k.activos_7d,'activos en 7 días (han reportado)'),
+    box(k.reportes_hoy,'reportes hoy'), box(k.reportes_7d,'reportes en 7 días'), box(k.incidencias_7d,'incidencias en 7 días'),
+    box(k.min_primera_confirmacion==null?null:k.min_primera_confirmacion+' min','mediana hasta la 1.ª confirmación (30 días)', +k.min_primera_confirmacion>15),
+    box(k.pct_falsos_30d==null?null:k.pct_falsos_30d+' %','reportes falsos u ocultos (30 días)', +k.pct_falsos_30d>10),
+    box(k.denuncias_pendientes,'denuncias pendientes', +k.denuncias_pendientes>0), box(k.avisos_vigentes,'avisos oficiales vigentes'), box(k.respuestas_7d,'respuestas oficiales en 7 días')].join('');
+}
+$('#kpiR').onclick = loadKpi;
+
+// Denuncias
+async function loadDen(){
+  const { data } = await sb.rpc('admin_denuncias'); const l = data || [];
+  $('#denN').textContent = l.length ? `(${l.length})` : '';
+  $('#dnt').innerHTML = l.map(d=>{ const n = NAMES[d.category]||[d.category,'#555'];
+    return `<tr><td>${fdt(d.ultima)}</td><td><span class="tag" style="background:${n[1]}">${esc(n[0])}</span></td><td>${esc(d.city||'')}</td><td>${esc(d.note||'')}</td><td>${d.n}</td><td>${esc(d.motivos||'')}</td>
+    <td>${d.oculto?'Oculto':'Visible'}</td><td><button class="btn" data-dn="${d.report_id}" data-o="false">Mantener</button> <button class="btn dan" data-dn="${d.report_id}" data-o="true">Ocultar</button></td></tr>`; }).join('') || '<tr><td colspan="8">No hay denuncias pendientes.</td></tr>';
+}
+$('#dnt').onclick = async e => { const b = e.target.closest('[data-dn]'); if(!b) return;
+  await sb.rpc('admin_resolver_denuncias',{ p_report:b.dataset.dn, p_ocultar: b.dataset.o==='true' }); loadDen(); loadRep(); loadKpi(); };
+
+// Organismos oficiales
+async function loadOrg(){
+  const { data:o } = await sb.from('organismos').select('*').order('nombre');
+  $('#ogtb').innerHTML = (o||[]).map(x=>`<tr><td>${esc(x.nombre)}</td><td>${esc(x.tipo)}</td><td>${x.verificado?'Sí':'No'}</td>
+    <td><button class="btn" data-og="${x.id}" data-v="${!x.verificado}">${x.verificado?'Retirar verificación':'Verificar'}</button></td></tr>`).join('') || '<tr><td colspan="4">Aún no hay organismos.</td></tr>';
+  $('#omo').innerHTML = (o||[]).map(x=>`<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
+  const { data:m } = await sb.rpc('admin_miembros');
+  $('#omt').innerHTML = (m||[]).map(x=>`<tr><td>${esc(x.organismo)}</td><td>${esc(x.nombre)}</td><td>${esc(x.email)}</td><td><button class="btn dan" data-qm="${esc(x.email)}">Quitar</button></td></tr>`).join('') || '<tr><td colspan="4">Sin miembros.</td></tr>';
+}
+$('#ogf').onsubmit = async e => { e.preventDefault(); const { error } = await sb.from('organismos').insert({ nombre:$('#ogn').value.trim(), tipo:$('#ogt').value });
+  if(!error){ $('#ogn').value=''; loadOrg(); } else alertMsg(error.message); };
+$('#ogtb').onclick = async e => { const b = e.target.closest('[data-og]'); if(!b) return; await sb.from('organismos').update({ verificado: b.dataset.v==='true' }).eq('id', b.dataset.og); loadOrg(); };
+$('#omf').onsubmit = async e => { e.preventDefault(); const { error } = await sb.rpc('admin_asignar_miembro',{ p_email:$('#ome').value, p_organismo:$('#omo').value });
+  $('#omm').textContent = error ? error.message : 'Miembro asignado. Al volver a abrir la app verá «Publicar aviso oficial» en su menú.'; if(!error){ $('#ome').value=''; loadOrg(); } };
+$('#omt').onclick = async e => { const b = e.target.closest('[data-qm]'); if(!b) return; await sb.rpc('admin_asignar_miembro',{ p_email:b.dataset.qm, p_organismo:null }); loadOrg(); };
+const alertMsg = m => { $('#omm').textContent = m; };
+
+// Usuarios registrados
+let usr = [];
+async function loadUsr(){ const { data } = await sb.rpc('admin_usuarios'); usr = data || []; drawUsr(); }
+function drawUsr(){
+  const q = $('#us').value.trim().toLowerCase(), f = $('#uf').value;
+  const list = usr.filter(u => (!q || [u.nombre,u.apellidos,u.email,u.telefono,u.ciudad].join(' ').toLowerCase().includes(q)) && (!f || (f==='b' ? u.bloqueado : !u.confirmado)));
+  $('#un').textContent = `${usr.length} usuarios registrados · ${usr.filter(u=>u.confirmado).length} con correo confirmado · ${usr.filter(u=>u.bloqueado).length} bloqueados`;
+  $('#ut').innerHTML = list.map(u=>`<tr><td>${esc(u.nombre)} ${esc(u.apellidos)}</td><td>${esc(u.email)}<br>${esc(u.telefono)}</td><td>${esc(u.ciudad)}</td><td>${fdt(u.registrado)}</td>
+    <td>${u.reportes}</td><td>${u.score}</td><td>${u.bloqueado?'Bloqueado':u.confirmado?'Activo':'Sin confirmar'}</td>
+    <td><button class="btn ${u.bloqueado?'':'dan'}" data-usr="${u.user_id}" data-v="${!u.bloqueado}">${u.bloqueado?'Desbloquear':'Bloquear'}</button></td></tr>`).join('') || '<tr><td colspan="8">Sin resultados.</td></tr>';
+}
+$('#us').oninput = drawUsr; $('#uf').onchange = drawUsr;
+$('#ut').onclick = async e => { const b = e.target.closest('[data-usr]'); if(!b) return;
+  await sb.rpc('admin_bloquear_usuario',{ p_user:b.dataset.usr, p_bloquear: b.dataset.v==='true' }); loadUsr(); loadDev(); };
 
 // Dispositivos
 async function loadDev(){

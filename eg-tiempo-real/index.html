@@ -22,9 +22,96 @@ button,input,select{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
+
+<style>
+#auth{position:fixed;inset:0;z-index:3000;background:var(--bg);overflow:auto;display:none}
+#auth.on{display:block}
+#auth .top{background:var(--g);color:#fff;padding:calc(env(safe-area-inset-top) + 28px) 20px 26px}
+#auth .top h1{font-size:30px;display:flex;gap:10px;align-items:center}
+#auth .top h1 i{width:34px;height:24px;border-radius:4px;background:linear-gradient(var(--g) 0 33%,#fff 33% 66%,var(--r) 66%);box-shadow:inset 12px 0 0 -1px var(--b),0 0 0 2px #fff}
+#auth .top p{margin:8px 0 0;opacity:.9;max-width:44ch}
+#auth .box{max-width:480px;margin:0 auto;padding:18px 20px calc(env(safe-area-inset-bottom) + 32px)}
+#auth .tb{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:16px}
+#auth .tb button{min-height:46px;border-radius:11px;font-weight:700}
+#auth .tb button[aria-selected=true]{background:var(--card);box-shadow:0 1px 4px #0002}
+#auth form{display:grid;gap:12px}
+#auth label{display:grid;gap:5px;font-size:14px;font-weight:600}
+#auth .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+#auth .chk{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+#auth .chk input{width:22px;height:22px;flex:none;margin-top:2px}
+#auth .lk{color:var(--b);font-weight:600;background:none;padding:8px 0;text-align:center}
+#aMsg{min-height:22px;font-weight:600;margin:12px 0 0}
+#aMsg.err{color:var(--r)}#aMsg.ok{color:var(--g)}
+#auth select.inp{appearance:auto}
+#aClose{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:14px;color:#fff;background:#ffffff26;border-radius:20px;padding:8px 14px;font-weight:700;font-size:14px}
+#auth .top{position:relative;padding-top:calc(env(safe-area-inset-top) + 64px)}
+.anon{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px;font-weight:500}
+.anon svg{width:22px;height:22px;flex:none;color:var(--g)}
+#auth .tb{grid-template-columns:repeat(var(--nt,2),1fr)}
+#auth .seg{display:flex;gap:8px}
+#auth .seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:2px solid var(--line);border-radius:12px;font-weight:700}
+#auth .seg input{width:18px;height:18px}
+#tCode{font-size:24px;letter-spacing:8px;text-align:center}
+</style>
+<section id="auth" aria-label="Acceso">
+  <div class="top"><button type="button" id="aClose" data-a="sinCuenta">Seguir sin cuenta</button><h1><i></i>EG Tiempo Real</h1><p data-a="lema">Reportes ciudadanos en tiempo real en Guinea Ecuatorial.</p></div>
+  <div class="box">
+    <p class="anon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span data-a="anonimo">Su nombre nunca se muestra en los reportes. Solo los moderadores pueden verlo, para evitar abusos.</span></p>
+    <div class="tb" role="tablist"><button data-av="tel" aria-selected="false" data-a="conTelefono" id="tabTel">Con mi teléfono</button><button data-av="login" aria-selected="true" data-a="entrar">Entrar</button><button data-av="reg" aria-selected="false" data-a="registrarse">Registrarse</button></div>
+    <form id="fTel" data-v="tel" hidden novalidate>
+      <div id="telStep1" style="display:grid;gap:12px">
+        <label><span data-a="telefono">Teléfono</span><input class="inp" type="tel" id="tTe" autocomplete="tel" placeholder="+240 222 000 000" maxlength="20"></label>
+        <label><span data-a="nombrePrimera">Nombre y apellidos (solo la primera vez)</span><input class="inp" id="tNo" autocomplete="name" maxlength="100"></label>
+        <div class="seg" role="radiogroup"><label><input type="radio" name="tCanal" value="sms" checked>SMS</label><label><input type="radio" name="tCanal" value="whatsapp">WhatsApp</label></div>
+        <label class="chk"><input type="checkbox" id="tOk"><span><span data-a="acepto">He leído y acepto la</span> <a href="privacidad.html" target="_blank" data-a="politica">política de privacidad y condiciones de uso</a>.</span></label>
+        <button class="btn pri" data-a="enviarCodigo">Recibir código</button>
+      </div>
+      <div id="telStep2" hidden style="display:grid;gap:12px">
+        <p class="s" id="tSent"></p>
+        <label><span data-a="codigo">Código de 6 cifras</span><input class="inp" id="tCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+        <button class="btn pri" data-a="verificar">Verificar y entrar</button>
+        <button type="button" class="lk" id="tBack" data-a="otroNumero">Cambiar de número</button>
+      </div>
+    </form>
+    <form id="fLogin" data-v="login" novalidate>
+      <label><span data-a="correo">Correo electrónico</span><input class="inp" type="email" id="lEm" autocomplete="username" required></label>
+      <label><span data-a="clave">Contraseña</span><input class="inp" type="password" id="lPw" autocomplete="current-password" required></label>
+      <button class="btn pri" data-a="entrar">Entrar</button>
+      <button type="button" class="lk" data-go="forgot" data-a="olvido">¿Olvidó su contraseña?</button>
+    </form>
+    <form id="fReg" data-v="reg" hidden novalidate>
+      <div class="two">
+        <label><span data-a="nombre">Nombre</span><input class="inp" id="rNo" autocomplete="given-name" maxlength="60" required></label>
+        <label><span data-a="apellidosOpc">Apellidos (opcional)</span><input class="inp" id="rAp" autocomplete="family-name" maxlength="80"></label>
+      </div>
+      <label><span data-a="telefono">Teléfono</span><input class="inp" type="tel" id="rTe" autocomplete="tel" placeholder="+240 222 000 000" maxlength="20" required></label>
+      <label><span data-a="correo">Correo electrónico</span><input class="inp" type="email" id="rEm" autocomplete="email" required></label>
+      <label><span data-a="claveN">Contraseña (mínimo 8 caracteres)</span><input class="inp" type="password" id="rPw" autocomplete="new-password" minlength="8" required></label>
+      <label><span data-a="claveR">Repita la contraseña</span><input class="inp" type="password" id="rPw2" autocomplete="new-password" required></label>
+      <label class="chk"><input type="checkbox" id="rOk"><span><span data-a="acepto">He leído y acepto la</span> <a href="privacidad.html" target="_blank" data-a="politica">política de privacidad y condiciones de uso</a>.</span></label>
+      <button class="btn pri" data-a="crear">Crear cuenta</button>
+    </form>
+    <form id="fForgot" data-v="forgot" hidden novalidate>
+      <p class="s" data-a="olvidoS">Le enviaremos un enlace a su correo para crear una contraseña nueva.</p>
+      <label><span data-a="correo">Correo electrónico</span><input class="inp" type="email" id="fEm" autocomplete="email" required></label>
+      <button class="btn pri" data-a="enviarEnlace">Enviar enlace</button>
+      <button type="button" class="lk" data-go="login" data-a="volver">Volver a entrar</button>
+    </form>
+    <form id="fNew" data-v="new" hidden novalidate>
+      <p class="s" data-a="nuevaS">Escriba su nueva contraseña.</p>
+      <label><span data-a="claveN">Contraseña (mínimo 8 caracteres)</span><input class="inp" type="password" id="nPw" autocomplete="new-password" minlength="8" required></label>
+      <label><span data-a="claveR">Repita la contraseña</span><input class="inp" type="password" id="nPw2" autocomplete="new-password" required></label>
+      <button class="btn pri" data-a="guardarClave">Guardar contraseña</button>
+    </form>
+    <p id="aMsg" role="status"></p>
+    <p class="s" id="aDemo" hidden data-a="demoAuth">Modo demo: la cuenta se guarda solo en este dispositivo. Con Supabase configurado, el registro es real y se confirma por correo.</p>
+    <div class="opts" style="justify-content:center;margin-top:10px"><button data-lang="es">Español</button><button data-lang="fr">Français</button></div>
+  </div>
+</section>
 
 <style>
 #top{position:fixed;inset:0 0 auto 0;z-index:900;padding:calc(env(safe-area-inset-top) + 8px) 12px 6px;display:flex;gap:8px;align-items:center;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -32,6 +119,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 #brand i{flex:none;width:26px;height:18px;border-radius:3px;background:linear-gradient(var(--g) 0 33%,#fff 33% 66%,var(--r) 66%);box-shadow:inset 9px 0 0 -1px var(--b),0 0 0 1px var(--line)}
 #city{margin-inline-start:auto;width:0;height:40px;border-radius:20px;border:1px solid var(--line);background:var(--card);padding:0 8px;font-weight:600;font-size:15px;flex:1 1 auto;max-width:44vw}
 @media (max-width:370px){#brand span{display:none}}
+#bellB{flex:none;position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
+#bellB svg{width:22px;height:22px}
+#bellN{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;border-radius:10px;background:var(--r);color:#fff;font:700 11px Inter,sans-serif;display:grid;place-items:center;padding:0 4px}
 #menuB{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft)}
 #menuB svg{width:22px;height:22px}
 #net{display:none;font-size:12px;font-weight:700;padding:3px 8px;border-radius:10px;background:#f8e3e1;color:var(--r)}
@@ -47,6 +137,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
   <div id="brand"><i></i><span>EG Tiempo Real</span></div>
   <span id="net" data-t="sinRed">Sin conexión</span>
   <select id="city" aria-label="Ciudad"></select>
+  <button id="bellB" aria-label="Notificaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span id="bellN" hidden></span></button>
   <button id="menuB" aria-label="Menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
 <div id="sum" aria-live="polite"></div>
@@ -167,6 +258,45 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
   <div id="rows"></div>
 </section>
 
+<section id="sheetN" class="sheet" aria-label="Notificaciones">
+  <div class="grip"></div>
+  <h2 data-n="notifT">Notificaciones</h2>
+  <p class="s" data-n="notifS">Respuestas a sus reportes y avisos.</p>
+  <div id="nList"></div>
+</section>
+
+<section id="sheetG" class="sheet" aria-label="Gasolinera">
+  <div class="grip"></div>
+  <div id="gHead" style="display:flex;gap:12px;align-items:center"><div id="gIc" class="ic" style="width:54px;height:54px;border-radius:16px;display:grid;place-items:center;color:#fff;flex:none"></div><div><h2 id="gName"></h2><div class="s" id="gCity" style="margin:0"></div></div></div>
+  <p id="gState" style="font:700 20px Outfit,sans-serif;margin:16px 0 4px"></p>
+  <p class="s" id="gInfo"></p>
+  <div class="acts">
+    <button class="btn pri" id="gSi" style="flex-basis:100%" data-n="hayComb">Hay combustible</button>
+    <button class="btn sec" id="gNo" style="flex-basis:100%;background:#efe6d8;color:#6e4f1f" data-n="noHayComb">No hay combustible</button>
+    <a class="btn sec" id="gGo" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;flex-basis:100%;color:var(--ink)" data-n="comoLlegar">Cómo llegar</a>
+  </div>
+</section>
+
+<section id="sheetO" class="sheet" aria-label="Panel oficial">
+  <div class="grip"></div>
+  <h2 data-n="panelOf">Publicar aviso oficial</h2>
+  <p class="s" id="oOrg"></p>
+  <form id="fAv" style="display:grid;gap:10px">
+    <select class="inp" id="oCat" aria-label="Tipo"></select>
+    <input class="inp" id="oTit" maxlength="100" required>
+    <textarea class="inp" id="oTxt" maxlength="500" rows="3" style="height:auto;padding:10px 14px"></textarea>
+    <select class="inp" id="oCi" aria-label="Ciudad"></select>
+    <select class="inp" id="oZona" aria-label="Zona"></select>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
+      <label class="s" style="margin:0"><span data-n="desde">Desde</span><input class="inp" type="datetime-local" id="oIni"></label>
+      <label class="s" style="margin:0"><span data-n="duracion">Duración</span><select class="inp" id="oDur"></select></label>
+    </div>
+    <button class="btn pri" data-n="publicar">Publicar aviso</button>
+  </form>
+  <h3 data-n="misAvisos">Avisos vigentes de mi organismo</h3>
+  <div id="oList"></div>
+</section>
+
 <section id="sheetS" class="sheet" aria-label="Emergencias">
   <div class="grip"></div>
   <h2 data-t="emerg">Emergencias</h2>
@@ -177,7 +307,23 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 
 <section id="sheetM" class="sheet" aria-label="Menú">
   <div class="grip"></div>
-  <h2 data-t="misLugares">Mis lugares</h2>
+  <h2 data-a="miCuenta">Mi cuenta</h2>
+  <div id="accOut"><p class="s" data-n="sinSesion">Puede consultar el mapa sin cuenta. Para reportar, votar y recibir respuestas, entre con su teléfono o su correo.</p>
+    <button class="btn pri" id="loginB" style="width:100%" data-n="entrarReg">Entrar o registrarse</button></div>
+  <div id="accIn">
+  <div id="rep" style="display:flex;gap:12px;align-items:center;background:var(--soft);border-radius:14px;padding:12px;margin-bottom:12px"></div>
+  <p class="s" id="accEm"></p>
+  <button class="btn pri" id="ofB" hidden style="width:100%;margin-bottom:12px" data-n="panelOf">Publicar aviso oficial</button>
+  <form id="fAcc" style="display:grid;gap:10px">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
+      <input class="inp" id="aNo" maxlength="60" aria-label="Nombre"><input class="inp" id="aAp" maxlength="80" aria-label="Apellidos">
+    </div>
+    <input class="inp" id="aTe" type="tel" maxlength="20" aria-label="Teléfono">
+    <select class="inp" id="aCi" aria-label="Ciudad de residencia"></select>
+    <div class="acts" style="margin-top:0"><button class="btn sec" data-a="guardarDatos">Guardar mis datos</button><button type="button" class="btn dan" id="outB" data-a="salir">Cerrar sesión</button></div>
+  </form>
+  </div>
+  <h3 data-t="misLugares">Mis lugares</h3>
   <p class="s" data-t="misLugaresS">Le avisamos de lo que pase cerca (1 km). Máximo 5.</p>
   <div id="places"></div>
   <div class="acts"><input id="plName" class="inp" maxlength="30"><button class="btn pri" id="plAdd" style="flex-basis:100%" data-t="guardarAqui">Guardar mi posición</button></div>
@@ -193,8 +339,13 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
   <div class="acts"><button class="btn sec" id="dlB" data-t="descargar">Descargar mapa de esta ciudad</button></div>
   <h3 data-t="idioma">Idioma</h3>
   <div class="opts"><button data-lang="es">Español</button><button data-lang="fr">Français</button></div>
+  <h3 data-n="voz">Ayuda por voz</h3>
+  <p class="s" data-n="vozS">Escuche en su lengua qué significa cada botón: mantenga pulsado un icono al reportar.</p>
+  <div class="opts" id="vozOpts"><button data-voz="">—</button><button data-voz="fang">Fang</button><button data-voz="bubi">Bubi</button></div>
   <h3 data-t="mas">Más</h3>
-  <a class="lnk" href="datos.html" data-t="datosAbiertos">Datos abiertos y estadísticas</a>
+  <button class="lnk" id="invB" style="width:100%;text-align:start;background:none" data-n="invitar">Invitar por WhatsApp</button>
+  <a class="lnk" href="acerca.html" data-n="acerca">Quiénes somos y compromiso de moderación</a>
+  <a class="lnk" href="datos.html" data-t="datosAbiertos">Informes en tiempo real</a>
   <a class="lnk" href="privacidad.html" data-t="privacidad">Privacidad y condiciones de uso</a>
   <p class="s" style="margin-top:14px" id="ver"></p>
 </section>
@@ -221,6 +372,19 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 .pin svg{transform:rotate(45deg);width:19px;height:19px;color:#fff}
 .pin.old{opacity:.6}
 .pin .n{position:absolute;top:-10px;right:-10px;transform:rotate(45deg);background:#fff;color:#0f1c15;font:700 12px Inter,sans-serif;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;padding:0 4px;box-shadow:0 1px 4px #0006}
+.av{width:36px;height:36px;border-radius:10px;background:#fff;border:3px solid var(--b);display:grid;place-items:center;box-shadow:0 2px 8px #0007;color:var(--b)}
+.av svg{width:20px;height:20px}
+.gs{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 5px #0006;color:#fff}
+.gs svg{width:16px;height:16px}
+.of{display:block;background:#e6eef8;color:#163f6b;border-radius:10px;padding:8px 10px;margin:8px 0 0;font-size:13px}
+.of b{font:700 13px Inter,sans-serif}
+.pop .x{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pop .x button,.pop .x a{flex:1;min-height:40px;border-radius:10px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.pop .wa{background:#e3f5e9;color:#0f6b34}.pop .dn{background:#f4f4f4;color:#555}.pop .rs{background:#e6eef8;color:#163f6b}
+.badge{display:inline-block;border-radius:10px;padding:3px 10px;font-weight:700;font-size:13px;color:#fff}
+.nrow{padding:12px 0;border-bottom:1px solid var(--line)}
+.nrow.new b{color:var(--g)}
+.nrow small{color:var(--mut)}
 .me{width:20px;height:20px;border-radius:50%;background:var(--b);border:3px solid #fff;box-shadow:0 0 0 7px #1a559033}
 .pop b{font:700 17px Outfit,sans-serif}
 .pop .ok{display:inline-block;background:#e3f0e6;color:#24543a;font-weight:700;font-size:12px;border-radius:8px;padding:2px 8px;margin:4px 0}
@@ -253,7 +417,7 @@ const TX = {
   cerca:'Cerca de usted',cercaS:'Reportes activos, del más cercano al más lejano.',emerg:'Emergencias',emergS:'En peligro inmediato, llame primero. Reportar en la app no avisa a la policía.',
   emergV:'Números de referencia: confírmelos con las autoridades.',misLugares:'Mis lugares',misLugaresS:'Le avisamos de lo que pase cerca (1 km). Máximo 5.',guardarAqui:'Guardar mi posición',
   avisosDe:'Avisarme de',activarAvisos:'Activar notificaciones',pendientes:'Pendientes de envío',mapaOff:'Mapa sin conexión',descargar:'Descargar mapa de esta ciudad',idioma:'Idioma',mas:'Más',
-  datosAbiertos:'Datos abiertos y estadísticas',privacidad:'Privacidad y condiciones de uso',w1:'Toque «Reportar» y elija lo que ve. Se envía con su ubicación GPS.',
+  datosAbiertos:'Informes en tiempo real',privacidad:'Privacidad y condiciones de uso',w1:'Toque «Reportar» y elija lo que ve. Se envía con su ubicación GPS.',
   w2:'Es anónimo: no pedimos nombre ni teléfono.',w3:'No use el teléfono mientras conduce.',w4:'En peligro, llame a emergencias: la app no avisa a la policía.',entendido:'Entendido',
   nota:'Detalle opcional (ej.: «frente al mercado»)',seEnvia:n=>`Se envía en ${n} s`,enPausa:'En pausa: pulse «Enviar ya»',ubic:(c,a)=>`Ubicación: ${c} · precisión ±${a} m`,
   esperandoGps:'Esperando GPS… active la ubicación.',gps:a=>`GPS ±${a} m`,gpsNo:'Active la ubicación',gpsSin:'Sin señal GPS',gpsDebil:a=>`Señal GPS débil (±${a} m). Salga al exterior e inténtelo de nuevo.`,
@@ -266,14 +430,14 @@ const TX = {
   cerca1:(c,p,d)=>`${c} a ${d} de «${p}»`,pushNo:'Este navegador no admite avisos.',pushOk:'Avisos activados.',pushLocal:'Avisos activos con la app abierta. Para recibirlos con la app cerrada, el administrador debe configurar la clave VAPID.',
   pushDen:'Ha bloqueado las notificaciones: actívelas en los ajustes del navegador.',qNada:'No hay reportes pendientes.',qHay:n=>`${n} reporte(s) esperando conexión.`,
   smsB:'Enviar por SMS',reintentar:'Reintentar ahora',smsHecho:'Abra su app de mensajes y pulse enviar.',dlNo:'Desactivado: el servidor de mapas público no permite descargas. El mapa ya visto queda guardado igualmente.',
-  dlSi:'Guarda el mapa de la ciudad elegida para usarlo sin datos (zoom 12–16).',dlProg:(a,b)=>`Descargando… ${a} de ${b}`,dlFin:n=>`Mapa guardado (${n} teselas).`,esperaGps:'Esperando su ubicación…',version:v=>`Versión ${v}`,queCiudad:'¿En qué ciudad está?',cambiar:'Cambiar ciudad',aqui:'Usted está aquí',ciudadLejos:(c,n)=>`Su GPS le sitúa en ${n}, lejos de ${c}. Solo puede reportar lo que ocurre donde usted está.`,llamar:'Llamar',pushOff:'Avisos en segundo plano desactivados. Pulse otra vez para activarlos.'},
+  dlSi:'Guarda el mapa de la ciudad elegida para usarlo sin datos (zoom 12–16).',dlProg:(a,b)=>`Descargando… ${a} de ${b}`,dlFin:n=>`Mapa guardado (${n} teselas).`,esperaGps:'Esperando su ubicación…',version:v=>`Versión ${v}`,queCiudad:'¿En qué ciudad está?',cambiar:'Cambiar ciudad',aqui:'Usted está aquí',ciudadLejos:(c,n)=>`Su GPS le sitúa en ${n}, lejos de ${c}. Solo puede reportar lo que ocurre donde usted está.`,llamar:'Llamar',avisosOf:'Avisos oficiales',gasolineras:'Gasolineras',pushOff:'Avisos en segundo plano desactivados. Pulse otra vez para activarlos.'},
  fr:{sinRed:'Hors ligne',demo:'Mode démo · données d’exemple',reportar:'Signaler',queOcurre:'Que se passe-t-il ?',ajustar:'Ajuster le point',cancelar:'Annuler',enviarYa:'Envoyer',
   confirmarEnviar:'Confirmer et envoyer',ajusteAyuda:'Déplacez le point ou touchez la carte à l’endroit de l’incident.',conduceT:'Vous conduisez ?',
   conduceS:'Vous semblez être dans un véhicule. Si vous conduisez, n’utilisez pas le téléphone : arrêtez-vous ou demandez à un passager.',pasajero:'Je suis passager',
   cerca:'Près de vous',cercaS:'Signalements actifs, du plus proche au plus lointain.',emerg:'Urgences',emergS:'En danger immédiat, appelez d’abord. Signaler dans l’app ne prévient pas la police.',
   emergV:'Numéros indicatifs : vérifiez-les auprès des autorités.',misLugares:'Mes lieux',misLugaresS:'Nous vous prévenons de ce qui se passe à proximité (1 km). 5 au maximum.',guardarAqui:'Enregistrer ma position',
   avisosDe:'Me prévenir pour',activarAvisos:'Activer les notifications',pendientes:'En attente d’envoi',mapaOff:'Carte hors ligne',descargar:'Télécharger la carte de cette ville',idioma:'Langue',mas:'Plus',
-  datosAbiertos:'Données ouvertes et statistiques',privacidad:'Confidentialité et conditions',w1:'Touchez « Signaler » et choisissez ce que vous voyez. L’envoi inclut votre position GPS.',
+  datosAbiertos:'Rapports en temps réel',privacidad:'Confidentialité et conditions',w1:'Touchez « Signaler » et choisissez ce que vous voyez. L’envoi inclut votre position GPS.',
   w2:'C’est anonyme : ni nom ni téléphone.',w3:'N’utilisez pas le téléphone en conduisant.',w4:'En danger, appelez les urgences : l’app ne prévient pas la police.',entendido:'Compris',
   nota:'Détail facultatif (ex. : « devant le marché »)',seEnvia:n=>`Envoi dans ${n} s`,enPausa:'En pause : touchez « Envoyer »',ubic:(c,a)=>`Position : ${c} · précision ±${a} m`,
   esperandoGps:'En attente du GPS… activez la localisation.',gps:a=>`GPS ±${a} m`,gpsNo:'Activez la localisation',gpsSin:'Pas de signal GPS',gpsDebil:a=>`Signal GPS faible (±${a} m). Sortez à l’extérieur et réessayez.`,
@@ -286,7 +450,7 @@ const TX = {
   cerca1:(c,p,d)=>`${c} à ${d} de « ${p} »`,pushNo:'Ce navigateur ne gère pas les notifications.',pushOk:'Notifications activées.',pushLocal:'Notifications actives quand l’app est ouverte. Pour les recevoir app fermée, l’administrateur doit configurer la clé VAPID.',
   pushDen:'Notifications bloquées : activez-les dans les réglages du navigateur.',qNada:'Aucun signalement en attente.',qHay:n=>`${n} signalement(s) en attente de réseau.`,
   smsB:'Envoyer par SMS',reintentar:'Réessayer',smsHecho:'Ouvrez vos messages et touchez envoyer.',dlNo:'Désactivé : le serveur de cartes public n’autorise pas les téléchargements. La carte déjà vue reste en mémoire.',
-  dlSi:'Enregistre la carte de la ville choisie pour l’utiliser sans données (zoom 12–16).',dlProg:(a,b)=>`Téléchargement… ${a} sur ${b}`,dlFin:n=>`Carte enregistrée (${n} tuiles).`,esperaGps:'En attente de votre position…',version:v=>`Version ${v}`,queCiudad:'Dans quelle ville êtes-vous ?',cambiar:'Changer de ville',aqui:'Vous êtes ici',ciudadLejos:(c,n)=>`Votre GPS vous situe à ${n}, loin de ${c}. Vous ne pouvez signaler que ce qui se passe là où vous êtes.`,llamar:'Appeler',pushOff:'Notifications en arrière-plan désactivées. Touchez à nouveau pour les activer.'}
+  dlSi:'Enregistre la carte de la ville choisie pour l’utiliser sans données (zoom 12–16).',dlProg:(a,b)=>`Téléchargement… ${a} sur ${b}`,dlFin:n=>`Carte enregistrée (${n} tuiles).`,esperaGps:'En attente de votre position…',version:v=>`Version ${v}`,queCiudad:'Dans quelle ville êtes-vous ?',cambiar:'Changer de ville',aqui:'Vous êtes ici',ciudadLejos:(c,n)=>`Votre GPS vous situe à ${n}, loin de ${c}. Vous ne pouvez signaler que ce qui se passe là où vous êtes.`,llamar:'Appeler',avisosOf:'Avis officiels',gasolineras:'Stations',pushOff:'Notifications en arrière-plan désactivées. Touchez à nouveau pour les activer.'}
 };
 let lang = store.get('egtr_lang', (navigator.language||'es').startsWith('fr') ? 'fr' : 'es');
 const t = (k,...a) => { const v = (TX[lang]||TX.es)[k] ?? TX.es[k]; return typeof v === 'function' ? v(...a) : v; };
@@ -345,7 +509,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '2.2');
+  $('#ver').textContent = t('version', '2.5');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -358,6 +522,8 @@ const ATTR = CFG.TILE_ATRIBUCION || (CFG.TILE_URL ? '' : CFG.CARTO_KEY ? '© <a 
 L.tileLayer(TILE,{maxZoom:19, attribution:ATTR, crossOrigin:true, referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map);
 if(!CFG.TILE_URL && !CFG.CARTO_KEY && /^(localhost|127\.)/.test(location.hostname)) setTimeout(()=>toast(lang==='fr'?'Carte : ajoutez une clé CARTO dans config.js (OpenStreetMap bloque localhost).':'Mapa: ponga una clave CARTO en config.js (OpenStreetMap bloquea localhost).'), 1500);
 const layer = L.layerGroup().addTo(map);
+const avLayer = L.layerGroup().addTo(map), gasLayer = L.layerGroup().addTo(map);
+const markers = {};
 let meMarker = null, me = null;
 $('#city').innerHTML = CITIES.map(c=>`<option>${esc(c[0])}</option>`).join('');
 $('#city').onchange = e => { const c = CITIES.find(x=>x[0]===e.target.value); map.setView([c[1],c[2]],14); summary(); renderDl(); };
@@ -365,7 +531,9 @@ $('#city').onchange = e => { const c = CITIES.find(x=>x[0]===e.target.value); ma
 // ---------- Filtros ----------
 const on = store.get('egtr_filters', {});
 function buildChips(){
-  $('#chips').innerHTML = Object.entries(CATS).map(([k,c])=>
+  $('#chips').innerHTML = `<button data-k="_av" aria-pressed="${on._av!==false}"><span class="dot" style="background:#fff;border:3px solid var(--b)"></span>${esc(t('avisosOf'))}</button>`
+    + `<button data-k="_gas" aria-pressed="${on._gas!==false}"><span class="dot" style="background:#555;border-radius:3px"></span>${esc(t('gasolineras'))}</button>`
+    + Object.entries(CATS).map(([k,c])=>
     `<button data-k="${k}" aria-pressed="${on[k]!==false}"><span class="dot" style="background:${c.c}"></span>${esc(cn(k))}</button>`).join('');
 }
 $('#chips').onclick = e => { const b=e.target.closest('button'); if(!b) return;
@@ -385,11 +553,13 @@ function onPos(p){
   if(first && $('#sheetR').classList.contains('open') && !$('#stepC').hidden) cityStep(repCat);   // reordenar al llegar el GPS
   const w = gpsWaiters; gpsWaiters = []; w.forEach(f=>f());
 }
-if('geolocation' in navigator){
-  navigator.geolocation.watchPosition(onPos, err => {
-    gpsEl.textContent = err.code===1 ? t('gpsNo') : t('gpsSin'); gpsEl.style.color = 'var(--r)';
-  }, {enableHighAccuracy:true, maximumAge:10000, timeout:20000});
-} else gpsEl.textContent = t('gpsSin');
+function startGps(){
+  if('geolocation' in navigator){
+    navigator.geolocation.watchPosition(onPos, err => {
+      gpsEl.textContent = err.code===1 ? t('gpsNo') : t('gpsSin'); gpsEl.style.color = 'var(--r)';
+    }, {enableHighAccuracy:true, maximumAge:10000, timeout:20000});
+  } else gpsEl.textContent = t('gpsSin');
+}
 $('#loc').onclick = () => me && map.setView([me.lat,me.lng],16);
 
 // ---------- Datos ----------
@@ -407,28 +577,60 @@ function seedDemo(){
     n_reportes:r[5], created_at:new Date(now-r[4]*m).toISOString(), last_at:new Date(now-5*m).toISOString(),
     expires_at:new Date(now-r[4]*m+CATS[r[0]].h*3600e3).toISOString(), confirms:i%3, denies:0}));
 }
+let avisos = [], estaciones = [];
+function seedDemoExtra(){
+  const now = Date.now(), h = 3600e3;
+  const av = [{id:'av1', organismo:'SEGESA (ejemplo)', categoria:'apagon', titulo:'Corte programado por mantenimiento', texto:'Trabajos en la red de media tensión. Se restablecerá el suministro al terminar.', ciudad:'Malabo', lat:3.7465, lng:8.7895, radio_m:800, inicio:new Date(now-h).toISOString(), fin:new Date(now+4*h).toISOString()},
+    {id:'av2', organismo:'Protección Civil (ejemplo)', categoria:'via', titulo:'Precaución por lluvias fuertes', texto:'Evite las zonas bajas y los cauces. Conduzca despacio.', ciudad:'Bata', lat:null, lng:null, radio_m:null, inicio:new Date(now).toISOString(), fin:new Date(now+12*h).toISOString()}];
+  const gs = [['g1','Estación Centro (ejemplo)','Malabo',3.7470,8.7760,'6:00–22:00'],['g2','Estación Aeropuerto (ejemplo)','Malabo',3.7600,8.7650,'24 horas'],['g3','Estación Paseo (ejemplo)','Bata',1.8660,9.7700,'7:00–21:00']];
+  return {av, gs};
+}
+function demoStations(){
+  const {gs} = seedDemoExtra();
+  return gs.map(g => { const r = reports.filter(x=>(x.category==='gas_si'||x.category==='gas_no') && dist(g[3],g[4],x.lat,x.lng)<=150).sort((a,b)=>new Date(b.last_at)-new Date(a.last_at))[0];
+    return {id:g[0], nombre:g[1], ciudad:g[2], lat:g[3], lng:g[4], horario:g[5], estado:r?.category||null, extra:r?.extra||{}, n_reportes:r?.n_reportes, confirms:r?.confirms, last_at:r?.last_at}; });
+}
 let loadT;
 const load = () => { clearTimeout(loadT); loadT = setTimeout(doLoad, 250); };
 async function doLoad(){
   if(DEMO){
     let d = store.get('egtr_demo2'); if(!d){ d = seedDemo(); store.set('egtr_demo2', d); }
-    reports = d.filter(r => new Date(r.expires_at) > Date.now() && (r.denies|0) < (r.confirms|0) + (r.n_reportes||1) + 2);
+    reports = d.filter(r => new Date(r.expires_at) > Date.now() && (r.denies|0) < (r.confirms|0) + (r.n_reportes||1) + 2 && !r.oculto);
+    avisos = seedDemoExtra().av.concat(store.get('egtr_demo_avisos',[])).filter(a=>new Date(a.fin)>Date.now());
+    estaciones = demoStations();
   } else {
-    const { data, error } = await sb.from('reports_activos').select('*').limit(2000);
-    if(!error){ reports = data; store.set('egtr_cache', data); } else reports = store.get('egtr_cache', []);
+    const [a, b, c] = await Promise.all([sb.from('reports_activos').select('*').limit(1000), sb.from('avisos_vigentes').select('*').limit(300), sb.from('estaciones').select('*').limit(500)]);
+    if(!a.error){ reports = a.data; store.set('egtr_cache', a.data); } else reports = store.get('egtr_cache', []);
+    if(!b.error){ avisos = b.data; store.set('egtr_cache_av', b.data); } else avisos = store.get('egtr_cache_av', []);
+    if(!c.error){ estaciones = c.data; store.set('egtr_cache_gs', c.data); } else estaciones = store.get('egtr_cache_gs', []);
   }
-  draw(); summary();
+  draw(); summary(); deepLink();
 }
 
+const AV_IC = P('<path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/>');
+const GS_IC = P('<path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18M3 22h12M6 7h6M15 10h2a2 2 0 0 1 2 2v5a2 2 0 0 0 4 0V8l-3-3"/>');
+const gsColor = g => g.estado==='gas_si' ? '#1f7040' : g.estado==='gas_no' ? '#6e4f1f' : '#6b7280';
 function draw(){
-  layer.clearLayers();
+  layer.clearLayers(); avLayer.clearLayers(); gasLayer.clearLayers();
+  if(on._av!==false) for(const a of avisos){
+    const ll = a.lat!=null ? [a.lat,a.lng] : (()=>{ const c = CITIES.find(x=>x[0]===a.ciudad); return c ? [c[1],c[2]] : null; })();
+    if(!ll) continue;
+    if(a.lat!=null && a.radio_m) L.circle(ll,{radius:a.radio_m, color:'#1a5590', weight:2, dashArray:'6 6', fillOpacity:.06, interactive:false}).addTo(avLayer);
+    const m = L.marker(ll,{icon:L.divIcon({className:'', iconSize:[36,36], iconAnchor:[18,18], popupAnchor:[0,-16], html:`<div class="av">${AV_IC}</div>`}), zIndexOffset:500, title:a.titulo})
+      .bindPopup(()=>avPopup(a)).addTo(avLayer);
+    markers['av:'+a.id] = m;
+  }
+  if(on._gas!==false) for(const g of estaciones){
+    L.marker([g.lat,g.lng],{icon:L.divIcon({className:'', iconSize:[28,28], iconAnchor:[14,14], html:`<div class="gs" style="background:${gsColor(g)}">${GS_IC}</div>`}), title:g.nombre})
+      .on('click', ()=>openStation(g)).addTo(gasLayer);
+  }
   for(const r of reports){
     const c = CATS[r.category]; if(!c || on[r.category]===false) continue;
     const old = (Date.now()-new Date(r.last_at||r.created_at)) > c.h*3600e3/2;
     const n = r.n_reportes||1;
     const icon = L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,38], popupAnchor:[0,-36],
       html:`<div class="pin${old?' old':''}" style="background:${c.c}">${c.i}${n>1?`<span class="n">${n}</span>`:''}</div>`});
-    L.marker([r.lat,r.lng],{icon, title:cn(r.category)}).bindPopup(()=>popup(r)).addTo(layer);
+    markers[r.id] = L.marker([r.lat,r.lng],{icon, title:cn(r.category)}).bindPopup(()=>popup(r)).addTo(layer);
   }
   if($('#sheetL').classList.contains('open')) rows();
 }
@@ -441,9 +643,27 @@ function popup(r){
     <br>${esc(placeText(r))}<br>${esc(ago(r.created_at))}${n>1?` · ${esc(t('ultimo'))} ${esc(ago(r.last_at))}`:''}
     ${detText(r)?`<br><strong>${esc(detText(r))}</strong>`:''}${r.note?`<br>«${esc(r.note)}»`:''}
     <br><small>${esc(t('votos', r.confirms|0, r.denies|0))}</small>
+    ${r.resp_estado?`<span class="of"><b>✓ ${esc(r.resp_org)}</b> · ${esc(nt('est_'+r.resp_estado))}${r.resp_texto?' — '+esc(r.resp_texto):''}<br><small>${esc(ago(r.resp_at))}</small></span>`:''}
     <div class="v">${own?`<small>${esc(t('suyo'))}</small>`:v?`<small>${esc(t('votado'))}</small>`:
-    `<button class="y" data-v="1">${esc(t('sigue'))}</button><button class="n" data-v="-1">${esc(t('yaNo'))}</button>`}</div>`;
-  el.onclick = async e => { const b=e.target.closest('button[data-v]'); if(!b) return; await vote(r, +b.dataset.v); map.closePopup(); };
+    `<button class="y" data-v="1">${esc(t('sigue'))}</button><button class="n" data-v="-1">${esc(t('yaNo'))}</button>`}</div>
+    <div class="x"><a class="wa" href="${esc(waLink(shareText(r)))}" target="_blank" rel="noopener">${esc(nt('compartir'))}</a>${own?'':`<button class="dn" data-d="1">${esc(nt('denunciar'))}</button>`}</div>
+    ${oficial?`<div class="x" data-resp><button class="rs" data-e="recibido">${esc(nt('est_recibido'))}</button><button class="rs" data-e="en_curso">${esc(nt('est_en_curso'))}</button><button class="rs" data-e="resuelto">${esc(nt('est_resuelto'))}</button></div>`:''}`;
+  el.onclick = async e => {
+    const b = e.target.closest('button[data-v]'); if(b) return requireLogin(async ()=>{ await vote(r, +b.dataset.v); map.closePopup(); });
+    const d = e.target.closest('button[data-d]');
+    if(d) return requireLogin(()=>{ d.parentElement.innerHTML = ['falso','lugar','ofensivo'].map(k=>`<button class="dn" data-m="${k}">${esc(nt('mot_'+k))}</button>`).join(''); });
+    const m = e.target.closest('button[data-m]'); if(m) return denunciar(r, m.dataset.m);
+    const s2 = e.target.closest('button[data-e]'); if(s2) return responder(r, s2.dataset.e);
+  };
+  return el;
+}
+function avPopup(a){
+  const el = document.createElement('div'); el.className = 'pop';
+  const cat = CATS[a.categoria];
+  el.innerHTML = `<span class="badge" style="background:var(--b)">✓ ${esc(a.organismo)}</span><br><b>${esc(a.titulo)}</b>
+    ${a.texto?`<br>${esc(a.texto)}`:''}<br><small>${esc([cat?cn(a.categoria):'', a.ciudad].filter(Boolean).join(' · '))}${a.radio_m?` · ${esc(fmtD(a.radio_m))}`:''}</small>
+    <br><small>${esc(nt('vigente', fdt(a.inicio), fdt(a.fin)))}</small>
+    <div class="x"><a class="wa" href="${esc(waLink(avShareText(a)))}" target="_blank" rel="noopener">${esc(nt('compartir'))}</a></div>`;
   return el;
 }
 async function vote(r, v){
@@ -459,6 +679,8 @@ function summary(){
   const cnt = {};
   for(const r of reports) if(r.city===city && CATS[r.category]) cnt[r.category]=(cnt[r.category]||0)+1;
   const parts = Object.keys(CATS).filter(k=>cnt[k]).map(k=>`${cs(k)}: ${cnt[k]}`);
+  const nav = avisos.filter(a=>!a.ciudad || a.ciudad===city).length;
+  if(nav) parts.unshift(`${t('avisosOf')}: ${nav}`);
   $('#sum').textContent = `${t('ahora',city)} ${parts.length?parts.join(' · '):t('nada')}`;
 }
 
@@ -487,7 +709,7 @@ function cityStep(cat){
     c.d==null?'':`<small>${me&&i===0?esc(t('aqui'))+' · ':''}${esc(fmtD(c.d))}</small>`}</button>`).join('');
   openSheet('#sheetR');
 }
-$('#go').onclick = () => cityStep();
+$('#go').onclick = () => requireLogin(()=>cityStep());
 $('#cityList').onclick = e => { const b = e.target.closest('[data-c]'); if(!b) return;
   if(!me){ toast(t('esperaGps')); return; }
   const c = CITIES.find(x=>x[0]===b.dataset.c), d = dist(me.lat,me.lng,c[1],c[2])/1000;
@@ -501,6 +723,7 @@ $('#chgCity').onclick = () => cityStep();
 $('#cats').onclick = e => { const b=e.target.closest('button'); if(b) startReport(b.dataset.k); };
 
 function startReport(cat){
+  if(!user){ requireLogin(()=>startReport(cat)); return; }
   if(!repCity){ cityStep(cat); return; }
   if(!me){ toast(t('esperaGps')); gpsWaiters.push(()=>startReport(cat)); return; }
   if(me.acc>500){ closeSheets(); toast(t('gpsDebil', me.acc)); return; }
@@ -511,9 +734,9 @@ $('#dNo').onclick = () => { repCity=null; repCat=null; closeSheets(); };
 
 // Confirmación con cuenta atrás: si no toca nada, se envía solo
 let pend = null;
-function openPending(cat){
+function openPending(cat, at){
   buzz(15);
-  pend = {cat, extra:{}, lat:me.lat, lng:me.lng, left:6, total:6, paused:false};
+  pend = {cat, extra:{}, lat:at?at.lat:me.lat, lng:at?at.lng:me.lng, left:6, total:6, paused:false};
   const c = CATS[cat];
   $('#pIc').style.background = c.c; $('#pIc').innerHTML = c.i; $('#pName').textContent = `${cn(cat)} · ${repCity}`;
   $('#pOpts').innerHTML = (DET[cat]||[]).map(([k,opts])=>`<div class="grp"><div class="opts" data-g="${k}">${
@@ -625,12 +848,16 @@ function rows(){
   const ref = me || {lat:map.getCenter().lat, lng:map.getCenter().lng};
   const list = reports.filter(r=>CATS[r.category] && on[r.category]!==false)
     .map(r=>({...r, d:dist(ref.lat,ref.lng,r.lat,r.lng)})).sort((a,b)=>a.d-b.d).slice(0,60);
-  $('#rows').innerHTML = list.length ? list.map(r=>{ const c=CATS[r.category], n=r.n_reportes||1;
+  const avs = avisos.map(a=>{ const c = a.lat!=null ? [a.lat,a.lng] : (CITIES.find(x=>x[0]===a.ciudad)||[0,ref.lat,ref.lng]).slice(1); return {...a, d:dist(ref.lat,ref.lng,c[0],c[1])}; }).sort((a,b)=>a.d-b.d).slice(0,10);
+  const avHtml = avs.map(a=>`<div class="row" data-av="${esc(a.id)}"><div class="ic" style="background:#fff;border:3px solid var(--b);color:var(--b)">${AV_IC}</div>
+      <div><b>${esc(a.titulo)}</b><small>✓ ${esc(a.organismo)} · ${esc(a.ciudad||'')}</small></div><div class="d">${fmtD(a.d)}</div></div>`).join('');
+  $('#rows').innerHTML = avHtml + (list.length ? list.map(r=>{ const c=CATS[r.category], n=r.n_reportes||1;
     return `<div class="row" data-id="${esc(r.id)}"><div class="ic" style="background:${c.c}">${c.i}</div>
       <div><b>${esc(cn(r.category))}${n>1?` · ${n}`:''}</b><small>${esc(placeText(r))} · ${esc(ago(r.created_at))}${detText(r)?' · '+esc(detText(r)):''}</small></div>
-      <div class="d">${fmtD(r.d)}</div></div>`; }).join('') : `<div class="empty">${esc(t('vacio'))}</div>`;
+      <div class="d">${fmtD(r.d)}</div></div>`; }).join('') : `<div class="empty">${esc(t('vacio'))}</div>`);
 }
-$('#rows').onclick = e => { const row=e.target.closest('.row'); if(!row) return;
+$('#rows').onclick = e => { const ra = e.target.closest('[data-av]'); if(ra){ closeSheets(); const m = markers['av:'+ra.dataset.av]; if(m){ map.setView(m.getLatLng(),16); m.openPopup(); } return; }
+  const row=e.target.closest('.row'); if(!row) return;
   const r = reports.find(x=>String(x.id)===row.dataset.id); if(r){ closeSheets(); map.setView([r.lat,r.lng],17); } };
 $('#list').onclick = () => { rows(); openSheet('#sheetL'); };
 
@@ -647,17 +874,18 @@ function renderPlaces(){
     <button class="btn dan" style="flex:none" data-del="${i}">${esc(t('quitar'))}</button></div>`).join('') : `<p class="s">${esc(t('sinLugares'))}</p>`;
 }
 $('#places').onclick = e => { const b=e.target.closest('[data-del]'); if(!b) return; places.splice(+b.dataset.del,1); store.set('egtr_places',places); renderPlaces(); savePush(); };
-$('#plAdd').onclick = () => {
+$('#plAdd').onclick = () => requireLogin(addPlace);
+function addPlace(){
   if(!me) return toast(t('esperaGps'));
   if(places.length>=5) return toast(t('maxLugares'));
   const nombre = $('#plName').value.trim() || `${t('misLugares')} ${places.length+1}`;
   places.push({nombre, lat:+me.lat.toFixed(5), lng:+me.lng.toFixed(5), radio:1000});
   store.set('egtr_places',places); $('#plName').value=''; renderPlaces(); toast(t('lugarGuardado')); savePush();
-};
-function buildAlertCats(){
-  $('#alertCats').innerHTML = Object.keys(CATS).map(k=>`<button data-a="${k}" aria-pressed="${alertCats.includes(k)}">${esc(cn(k))}</button>`).join('');
 }
-$('#alertCats').onclick = e => { const b=e.target.closest('[data-a]'); if(!b) return; const k=b.dataset.a;
+function buildAlertCats(){
+  $('#alertCats').innerHTML = Object.keys(CATS).map(k=>`<button data-ac="${k}" aria-pressed="${alertCats.includes(k)}">${esc(cn(k))}</button>`).join('');
+}
+$('#alertCats').onclick = e => { const b=e.target.closest('[data-ac]'); if(!b) return; const k=b.dataset.ac;
   alertCats = alertCats.includes(k) ? alertCats.filter(x=>x!==k) : [...alertCats,k];
   store.set('egtr_alertcats',alertCats); b.setAttribute('aria-pressed', alertCats.includes(k)); savePush(); };
 
@@ -727,20 +955,374 @@ $('#tAct').onclick = () => { $('#toast').classList.remove('on'); tFn && tFn(); }
 function net(){ const o=navigator.onLine; $('#net').classList.toggle('off',!o); if(o) flush(); }
 addEventListener('online', net); addEventListener('offline', net);
 
-if(DEMO) $('#demo').style.display='block';
-else sb.channel('reports').on('postgres_changes',{event:'*',schema:'public',table:'reports'}, p => { checkAlert(p.new); load(); }).subscribe();
-setInterval(load, 60000);
+// ---------- Cuenta de usuario (v2.4: registro obligatorio) ----------
+const AU = {
+ es:{lema:'Reportes ciudadanos en tiempo real en Guinea Ecuatorial.',entrar:'Entrar',registrarse:'Registrarse',correo:'Correo electrónico',clave:'Contraseña',olvido:'¿Olvidó su contraseña?',
+  nombre:'Nombre',apellidos:'Apellidos',telefono:'Teléfono',ciudadRes:'Ciudad de residencia',claveN:'Contraseña (mínimo 8 caracteres)',claveR:'Repita la contraseña',acepto:'He leído y acepto la',
+  politica:'política de privacidad y condiciones de uso',crear:'Crear cuenta',olvidoS:'Le enviaremos un enlace a su correo para crear una contraseña nueva.',enviarEnlace:'Enviar enlace',volver:'Volver a entrar',
+  nuevaS:'Escriba su nueva contraseña.',guardarClave:'Guardar contraseña',demoAuth:'Modo demo: la cuenta se guarda solo en este dispositivo. Con Supabase configurado, el registro es real y se confirma por correo.',
+  miCuenta:'Mi cuenta',guardarDatos:'Guardar mis datos',salir:'Cerrar sesión',
+  eFaltan:'Rellene todos los campos.',eCorreo:'Escriba un correo válido.',eTel:'Escriba un teléfono válido (al menos 9 cifras).',eClave:'La contraseña debe tener al menos 8 caracteres.',
+  eIguales:'Las contraseñas no coinciden.',eAcepto:'Debe aceptar la política de privacidad.',eLogin:'Correo o contraseña incorrectos.',eConfirmar:'Aún no ha confirmado su correo. Abra el enlace que le enviamos.',
+  eExiste:'Ya existe una cuenta con ese correo. Pulse «Entrar».',eRed:'No hay conexión. Inténtelo de nuevo.',okReg:'Cuenta creada. Le hemos enviado un correo: ábralo y pulse el enlace para activar la cuenta.',
+  okEnlace:'Si el correo está registrado, recibirá un enlace en unos minutos.',okClave:'Contraseña cambiada.',okDatos:'Datos guardados.',esperar:'Un momento…',sesion:e=>`Sesión iniciada como ${e}`},
+ fr:{lema:'Signalements citoyens en temps réel en Guinée équatoriale.',entrar:'Se connecter',registrarse:'S’inscrire',correo:'Adresse e-mail',clave:'Mot de passe',olvido:'Mot de passe oublié ?',
+  nombre:'Prénom',apellidos:'Nom',telefono:'Téléphone',ciudadRes:'Ville de résidence',claveN:'Mot de passe (8 caractères minimum)',claveR:'Répétez le mot de passe',acepto:'J’ai lu et j’accepte la',
+  politica:'politique de confidentialité et les conditions',crear:'Créer le compte',olvidoS:'Nous vous enverrons un lien pour créer un nouveau mot de passe.',enviarEnlace:'Envoyer le lien',volver:'Retour à la connexion',
+  nuevaS:'Saisissez votre nouveau mot de passe.',guardarClave:'Enregistrer le mot de passe',demoAuth:'Mode démo : le compte est enregistré uniquement sur cet appareil. Avec Supabase, l’inscription est réelle et confirmée par e-mail.',
+  miCuenta:'Mon compte',guardarDatos:'Enregistrer mes données',salir:'Se déconnecter',
+  eFaltan:'Remplissez tous les champs.',eCorreo:'Saisissez une adresse e-mail valide.',eTel:'Saisissez un téléphone valide (9 chiffres minimum).',eClave:'Le mot de passe doit avoir au moins 8 caractères.',
+  eIguales:'Les mots de passe ne correspondent pas.',eAcepto:'Vous devez accepter la politique de confidentialité.',eLogin:'E-mail ou mot de passe incorrect.',eConfirmar:'Vous n’avez pas encore confirmé votre e-mail. Ouvrez le lien envoyé.',
+  eExiste:'Un compte existe déjà avec cet e-mail. Touchez « Se connecter ».',eRed:'Pas de connexion. Réessayez.',okReg:'Compte créé. Nous vous avons envoyé un e-mail : ouvrez-le et touchez le lien pour activer le compte.',
+  okEnlace:'Si l’e-mail est enregistré, vous recevrez un lien dans quelques minutes.',okClave:'Mot de passe modifié.',okDatos:'Données enregistrées.',esperar:'Un instant…',sesion:e=>`Connecté en tant que ${e}`}
+};
+const at = (k,...a) => { const v = (AU[lang]||AU.es)[k] ?? AU.es[k]; return typeof v==='function' ? v(...a) : v; };
+const applyAuthLang = () => $$('[data-a]').forEach(el => el.textContent = at(el.dataset.a));
+document.addEventListener('click', e => { if(e.target.closest('[data-lang]')) applyAuthLang(); });
+const cityOpts = CITIES.map(c=>`<option>${esc(c[0])}</option>`).join('');
+$('#aCi').innerHTML = '<option value="">—</option>' + cityOpts;
 
-// ---------- Inicio ----------
-applyLang(); net(); load();
-if(!store.get('egtr_bienvenida')){ openSheet('#sheetW'); }
+let user = null, profile = null;
+const aMsg = (m, ok) => { $('#aMsg').textContent = m || ''; $('#aMsg').className = ok ? 'ok' : 'err'; };
+const TEL_ON = DEMO || !!CFG.AUTH_TELEFONO;
+function showAuth(v){
+  if(v==='tel' && !TEL_ON) v = 'login';
+  $('#tabTel').hidden = !TEL_ON; $('#auth .tb').style.setProperty('--nt', TEL_ON ? 3 : 2);
+  $$('#auth form').forEach(f => f.hidden = f.dataset.v !== v);
+  $$('#auth [data-av]').forEach(b => b.setAttribute('aria-selected', b.dataset.av === v));
+  $('#auth .tb').hidden = v==='forgot' || v==='new';
+  $('#aDemo').hidden = !DEMO; $('#auth').classList.add('on'); applyAuthLang();
+}
+$('#auth').addEventListener('click', e => { const b = e.target.closest('[data-av],[data-go]'); if(b){ aMsg(''); showAuth(b.dataset.av || b.dataset.go); } });
+const okMail = m => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const busy = (f, on) => { const b = f.querySelector('.pri'); b.disabled = on; if(on){ b.dataset.t0 = b.textContent; b.textContent = at('esperar'); } else if(b.dataset.t0) b.textContent = b.dataset.t0; };
+
+$('#fLogin').onsubmit = async e => { e.preventDefault();
+  const em = $('#lEm').value.trim().toLowerCase(), pw = $('#lPw').value;
+  if(!okMail(em) || !pw) return aMsg(at('eLogin'));
+  busy(e.target, true);
+  try{
+    if(DEMO){ const h = await sha(em+pw); const u = (store.get('egtr_demo_users',[])).find(x=>x.email===em && x.h===h);
+      if(!u) return aMsg(at('eLogin')); store.set('egtr_demo_session', u.id); user = {id:u.id, email:u.email}; profile = u; return startApp(); }
+    const { data, error } = await sb.auth.signInWithPassword({ email:em, password:pw });
+    if(error) return aMsg(/confirm/i.test(error.message) ? at('eConfirmar') : /fetch|network/i.test(error.message) ? at('eRed') : at('eLogin'));
+    user = data.user; await loadProfile(); startApp();
+  } finally { busy(e.target, false); }
+};
+$('#fReg').onsubmit = async e => { e.preventDefault();
+  const d = {nombre:$('#rNo').value.trim(), apellidos:$('#rAp').value.trim(), telefono:$('#rTe').value.trim(), ciudad: me ? nearestCity(me.lat,me.lng) : ''};
+  const em = $('#rEm').value.trim().toLowerCase(), pw = $('#rPw').value;
+  if(!d.nombre || !d.telefono || !em || !pw) return aMsg(at('eFaltan'));
+  if(!okMail(em)) return aMsg(at('eCorreo'));
+  if(d.telefono.replace(/\D/g,'').length < 9) return aMsg(at('eTel'));
+  if(pw.length < 8) return aMsg(at('eClave'));
+  if(pw !== $('#rPw2').value) return aMsg(at('eIguales'));
+  if(!$('#rOk').checked) return aMsg(at('eAcepto'));
+  busy(e.target, true);
+  try{
+    if(DEMO){ const us = store.get('egtr_demo_users',[]); if(us.some(x=>x.email===em)) return aMsg(at('eExiste'));
+      const u = {id:crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), email:em, h:await sha(em+pw), ...d};
+      us.push(u); store.set('egtr_demo_users', us); store.set('egtr_demo_session', u.id); user = {id:u.id, email:em}; profile = u; return startApp(); }
+    const { data, error } = await sb.auth.signUp({ email:em, password:pw, options:{ data:d, emailRedirectTo: location.origin + location.pathname } });
+    if(error) return aMsg(/registered|exists/i.test(error.message) ? at('eExiste') : /fetch|network/i.test(error.message) ? at('eRed') : error.message);
+    if(data.session){ user = data.user; await loadProfile(); return startApp(); }
+    aMsg(at('okReg'), true); e.target.reset();
+  } finally { busy(e.target, false); }
+};
+$('#fForgot').onsubmit = async e => { e.preventDefault();
+  const em = $('#fEm').value.trim().toLowerCase(); if(!okMail(em)) return aMsg(at('eCorreo'));
+  busy(e.target, true);
+  try{ if(!DEMO) await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname }); aMsg(at('okEnlace'), true); }
+  finally { busy(e.target, false); }
+};
+$('#fNew').onsubmit = async e => { e.preventDefault();
+  const pw = $('#nPw').value; if(pw.length < 8) return aMsg(at('eClave')); if(pw !== $('#nPw2').value) return aMsg(at('eIguales'));
+  busy(e.target, true);
+  try{ const { data, error } = await sb.auth.updateUser({ password:pw }); if(error) return aMsg(error.message);
+    aMsg(at('okClave'), true); user = data.user; await loadProfile(); history.replaceState(null,'',location.pathname); startApp(); }
+  finally { busy(e.target, false); }
+};
+
+async function loadProfile(){
+  if(DEMO || !user) return;
+  const { data } = await sb.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
+  profile = data || { nombre:user.user_metadata?.nombre||'', apellidos:user.user_metadata?.apellidos||'', telefono:user.user_metadata?.telefono||'', ciudad:user.user_metadata?.ciudad||'' };
+}
+$('#fAcc').onsubmit = async e => { e.preventDefault();
+  const d = {nombre:$('#aNo').value.trim(), apellidos:$('#aAp').value.trim(), telefono:$('#aTe').value.trim(), ciudad:$('#aCi').value};
+  if(!d.nombre || !d.telefono) return toast(at('eFaltan'));
+  if(d.telefono.replace(/\D/g,'').length < 9) return toast(at('eTel'));
+  if(DEMO){ const us = store.get('egtr_demo_users',[]); const u = us.find(x=>x.id===user.id); if(u) Object.assign(u, d); store.set('egtr_demo_users', us); profile = {...profile, ...d}; return toast(at('okDatos')); }
+  const { error } = await sb.from('profiles').update(d).eq('user_id', user.id);
+  if(!error){ profile = {...profile, ...d}; toast(at('okDatos')); } else toast(error.message);
+};
+$('#outB').onclick = async () => { if(DEMO) store.set('egtr_demo_session', null); else await sb.auth.signOut(); location.reload(); };
+
+// ---------- v2.5: textos nuevos ----------
+const NX = {
+ es:{notifT:'Notificaciones',notifS:'Respuestas a sus reportes y avisos.',sinNotif:'Aún no tiene notificaciones.',hayComb:'Hay combustible',noHayComb:'No hay combustible',comoLlegar:'Cómo llegar',
+  panelOf:'Publicar aviso oficial',desde:'Desde',duracion:'Duración',publicar:'Publicar aviso',misAvisos:'Avisos vigentes de mi organismo',sinAvisos:'No hay avisos vigentes.',
+  sinSesion:'Puede consultar el mapa sin cuenta. Para reportar, votar y recibir respuestas, entre con su teléfono o su correo.',entrarReg:'Entrar o registrarse',
+  voz:'Ayuda por voz',vozS:'Escuche en su lengua qué significa cada botón: mantenga pulsado un icono al reportar.',invitar:'Invitar por WhatsApp',acerca:'Quiénes somos y compromiso de moderación',
+  compartir:'Compartir por WhatsApp',denunciar:'Denunciar',mot_falso:'Es falso',mot_lugar:'Lugar equivocado',mot_ofensivo:'Ofensivo',denunciado:'Gracias. Un moderador lo revisará.',
+  est_recibido:'Recibido',est_en_curso:'En curso',est_resuelto:'Resuelto',respondido:'Respuesta publicada.',vigente:(a,b)=>`Vigente: ${a} – ${b}`,
+  gsSi:'Hay combustible',gsNo:'Sin combustible',gsNada:'Sin datos recientes',gsUlt:(a,n)=>`Última confirmación: ${a} · ${n} reportes`,gsHor:h=>`Horario: ${h}`,gsTel:t=>`Teléfono: ${t}`,
+  gsLejos:'Debe estar a menos de 2 km de la gasolinera para reportar.',
+  nivel:['Nuevo','Colaborador','Informante fiable','Referente'],repStat:(r,c)=>`${r} reportes · ${c} confirmaciones recibidas`,oficialDe:o=>`Cuenta oficial: ${o}`,
+  tituloAv:'Título (ej.: Corte programado en Ela Nguema)',textoAv:'Detalle (horario, zonas, recomendaciones)',general:'Aviso general',
+  zonaMi:r=>`Alrededor de mi posición (${r})`,zonaCiudad:'Toda la ciudad',horas:h=>h<24?`${h} horas`:`${h/24} día(s)`,publicado:'Aviso publicado.',borrar:'Retirar',
+  invTxt:u=>`Le recomiendo EG Tiempo Real: apagones, combustible, controles y más en su ciudad, en tiempo real. ${u}`,
+  shareRep:(c,l,n,a,u)=>`EG Tiempo Real: ${c} en ${l} (${n}, ${a}). Véalo en el mapa: ${u}`,shareAv:(o,t2,c,u)=>`Aviso oficial de ${o}: ${t2}${c?' ('+c+')':''}. ${u}`,
+  codigoEnviado:(t2,c)=>`Hemos enviado un código por ${c} al ${t2}.`,eCodigo:'El código no es correcto o ha caducado.',demoCodigo:'Modo demo: el código es 123456.',noVoz:'Audio no disponible todavía en esa lengua.'},
+ fr:{notifT:'Notifications',notifS:'Réponses à vos signalements et avis.',sinNotif:'Aucune notification pour l’instant.',hayComb:'Il y a du carburant',noHayComb:'Pas de carburant',comoLlegar:'Itinéraire',
+  panelOf:'Publier un avis officiel',desde:'À partir de',duracion:'Durée',publicar:'Publier l’avis',misAvisos:'Avis en cours de mon organisme',sinAvisos:'Aucun avis en cours.',
+  sinSesion:'Vous pouvez consulter la carte sans compte. Pour signaler, voter et recevoir des réponses, connectez-vous avec votre téléphone ou votre e-mail.',entrarReg:'Se connecter ou s’inscrire',
+  voz:'Aide vocale',vozS:'Écoutez dans votre langue ce que signifie chaque bouton : appui long sur une icône.',invitar:'Inviter par WhatsApp',acerca:'Qui sommes-nous et engagement de modération',
+  compartir:'Partager sur WhatsApp',denunciar:'Signaler un abus',mot_falso:'C’est faux',mot_lugar:'Mauvais lieu',mot_ofensivo:'Offensant',denunciado:'Merci. Un modérateur va vérifier.',
+  est_recibido:'Reçu',est_en_curso:'En cours',est_resuelto:'Résolu',respondido:'Réponse publiée.',vigente:(a,b)=>`Valable : ${a} – ${b}`,
+  gsSi:'Carburant disponible',gsNo:'Pas de carburant',gsNada:'Pas de données récentes',gsUlt:(a,n)=>`Dernière confirmation : ${a} · ${n} signalements`,gsHor:h=>`Horaires : ${h}`,gsTel:t=>`Téléphone : ${t}`,
+  gsLejos:'Vous devez être à moins de 2 km de la station pour signaler.',
+  nivel:['Nouveau','Contributeur','Informateur fiable','Référence'],repStat:(r,c)=>`${r} signalements · ${c} confirmations reçues`,oficialDe:o=>`Compte officiel : ${o}`,
+  tituloAv:'Titre (ex. : Coupure programmée à Ela Nguema)',textoAv:'Détail (horaires, zones, conseils)',general:'Avis général',
+  zonaMi:r=>`Autour de ma position (${r})`,zonaCiudad:'Toute la ville',horas:h=>h<24?`${h} heures`:`${h/24} jour(s)`,publicado:'Avis publié.',borrar:'Retirer',
+  invTxt:u=>`Je vous recommande EG Tiempo Real : coupures, carburant, contrôles et plus dans votre ville, en temps réel. ${u}`,
+  shareRep:(c,l,n,a,u)=>`EG Tiempo Real : ${c} à ${l} (${n}, ${a}). Voir sur la carte : ${u}`,shareAv:(o,t2,c,u)=>`Avis officiel de ${o} : ${t2}${c?' ('+c+')':''}. ${u}`,
+  codigoEnviado:(t2,c)=>`Nous avons envoyé un code par ${c} au ${t2}.`,eCodigo:'Code incorrect ou expiré.',demoCodigo:'Mode démo : le code est 123456.',noVoz:'Audio pas encore disponible dans cette langue.'}
+};
+const nt = (k,...a) => { const v = (NX[lang]||NX.es)[k] ?? NX.es[k]; return typeof v==='function' ? v(...a) : v; };
+const applyN = () => { $$('[data-n]').forEach(el => el.textContent = nt(el.dataset.n)); $('#oTit').placeholder = nt('tituloAv'); $('#oTxt').placeholder = nt('textoAv'); };
+Object.assign(AU.es,{sinCuenta:'Seguir sin cuenta',anonimo:'Su nombre nunca se muestra en los reportes. Solo los moderadores pueden verlo, para evitar abusos.',conTelefono:'Teléfono',
+  apellidosOpc:'Apellidos (opcional)',nombrePrimera:'Nombre y apellidos (solo la primera vez)',enviarCodigo:'Recibir código',codigo:'Código de 6 cifras',verificar:'Verificar y entrar',otroNumero:'Cambiar de número'});
+Object.assign(AU.fr,{sinCuenta:'Continuer sans compte',anonimo:'Votre nom n’apparaît jamais dans les signalements. Seuls les modérateurs peuvent le voir, pour éviter les abus.',conTelefono:'Téléphone',
+  apellidosOpc:'Nom (facultatif)',nombrePrimera:'Prénom et nom (la première fois seulement)',enviarCodigo:'Recevoir le code',codigo:'Code à 6 chiffres',verificar:'Vérifier et entrer',otroNumero:'Changer de numéro'});
+document.addEventListener('click', e => { if(e.target.closest('[data-lang]')) applyN(); });
+
+const pad2 = n => String(n).padStart(2,'0');
+const fdt = s => { const d = new Date(s); return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const appUrl = () => location.origin + location.pathname;
+const waLink = txt => `https://wa.me/?text=${encodeURIComponent(txt)}`;
+const shareText = r => nt('shareRep', cn(r.category), placeText(r), t('reportes', r.n_reportes||1), ago(r.created_at), `${appUrl()}?rep=${r.id}`);
+const avShareText = a => nt('shareAv', a.organismo, a.titulo, a.ciudad, `${appUrl()}?aviso=${a.id}`);
+
+// ---------- Cuenta: pedirla solo al reportar, votar o guardar lugares ----------
+let afterLogin = null, oficial = null;
+function requireLogin(fn){
+  if(user) return fn();
+  afterLogin = fn; closeSheets(); aMsg(''); showAuth(TEL_ON ? 'tel' : 'reg');
+}
+$('#aClose').onclick = () => { afterLogin = null; $('#auth').classList.remove('on'); };
+$('#loginB').onclick = () => requireLogin(()=>{});
+
+// Registro / acceso con teléfono (SMS o WhatsApp)
+let telPend = null;
+const normTel = v => { let d = v.replace(/\D/g,''); if(d.length===9) d = '240' + d; return '+' + d; };
+$('#fTel').onsubmit = async e => { e.preventDefault();
+  if(!$('#telStep2').hidden){                                    // paso 2: verificar el código
+    const code = $('#tCode').value.trim(); if(!/^\d{6}$/.test(code)) return aMsg(nt('eCodigo'));
+    busy(e.target, true);
+    try{
+      if(DEMO){ if(code!=='123456') return aMsg(nt('eCodigo'));
+        const us = store.get('egtr_demo_users',[]); let u = us.find(x=>x.telefono===telPend.tel);
+        if(!u){ const [no, ...ap] = telPend.nombre.split(' '); u = {id:crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), email:'', telefono:telPend.tel, nombre:no||'', apellidos:ap.join(' '), ciudad: me ? nearestCity(me.lat,me.lng) : ''}; us.push(u); store.set('egtr_demo_users', us); }
+        store.set('egtr_demo_session', u.id); user = {id:u.id, email:u.email, phone:u.telefono}; profile = u; return startApp(); }
+      const { data, error } = await sb.auth.verifyOtp({ phone:telPend.tel, token:code, type:'sms' });
+      if(error) return aMsg(nt('eCodigo'));
+      user = data.user; await loadProfile(); startApp();
+    } finally { busy(e.target, false); }
+    return;
+  }
+  const raw = $('#tTe').value.trim(), nombre = $('#tNo').value.trim(), canal = $('input[name=tCanal]:checked').value;
+  if(raw.replace(/\D/g,'').length < 9) return aMsg(at('eTel'));
+  if(!$('#tOk').checked) return aMsg(at('eAcepto'));
+  const tel = normTel(raw); busy(e.target, true);
+  try{
+    if(!DEMO){
+      const [no, ...ap] = nombre.split(' ');
+      const { error } = await sb.auth.signInWithOtp({ phone:tel, options:{ channel:canal, data:{ nombre:no||'', apellidos:ap.join(' '), telefono:tel, ciudad: me ? nearestCity(me.lat,me.lng) : '' } } });
+      if(error) return aMsg(/fetch|network/i.test(error.message) ? at('eRed') : error.message);
+    }
+    telPend = {tel, nombre}; $('#telStep1').hidden = true; $('#telStep2').hidden = false;
+    $('#tSent').textContent = nt('codigoEnviado', tel, canal==='whatsapp'?'WhatsApp':'SMS') + (DEMO ? ' ' + nt('demoCodigo') : '');
+    aMsg(''); $('#tCode').focus();
+  } finally { busy(e.target, false); }
+};
+$('#tBack').onclick = () => { $('#telStep1').hidden = false; $('#telStep2').hidden = true; aMsg(''); };
+
+// ---------- Reputación e insignias ----------
+async function loadRep(){
+  let r = {score:0, reportes:0, confirmaciones:0, oficial:null};
+  if(DEMO){ const d = store.get('egtr_demo2',[]); const mio = d.filter(x=>mine.has(x.id));
+    r = {score: mio.reduce((a,x)=>a+(x.confirms|0)+(x.n_reportes||1)-1,0) - mio.reduce((a,x)=>a+(x.denies|0),0), reportes:mio.length,
+         confirmaciones: mio.reduce((a,x)=>a+(x.confirms|0)+(x.n_reportes||1)-1,0), oficial: 'Organismo de prueba (modo demo)'}; }
+  else { const { data } = await sb.rpc('mi_reputacion'); if(data && data[0]) r = data[0]; }
+  oficial = r.oficial || null;
+  const lv = r.score >= 50 ? 3 : r.score >= 20 ? 2 : r.score >= 5 ? 1 : 0, col = ['#6b7280','#1f7040','#1a5590','#94700a'][lv];
+  $('#rep').innerHTML = `<span class="badge" style="background:${col};font-size:15px;padding:6px 12px">${esc(nt('nivel')[lv])}</span>
+    <div><b>${esc(nt('repStat', r.reportes, r.confirmaciones))}</b>${oficial?`<br><small style="color:var(--b);font-weight:700">✓ ${esc(nt('oficialDe', oficial))}</small>`:''}</div>`;
+  $('#ofB').hidden = !oficial;
+}
+
+// ---------- Notificaciones ----------
+let notifs = [];
+async function loadNotifs(){
+  if(!user) return;
+  if(DEMO){ notifs = store.get('egtr_demo_notifs_'+user.id, null);
+    if(!notifs){ notifs = [{id:1, texto:'Bienvenido a EG Tiempo Real. Cuando alguien confirme sus reportes o un organismo les responda, se lo diremos aquí.', created_at:new Date().toISOString(), leida:false}]; store.set('egtr_demo_notifs_'+user.id, notifs); } }
+  else { const { data } = await sb.from('notificaciones').select('*').order('created_at',{ascending:false}).limit(50); notifs = data || []; }
+  const n = notifs.filter(x=>!x.leida).length; $('#bellN').hidden = !n; $('#bellN').textContent = n > 9 ? '9+' : n;
+}
+$('#bellB').onclick = () => requireLogin(async () => {
+  $('#nList').innerHTML = notifs.length ? notifs.map(x=>`<div class="nrow${x.leida?'':' new'}" ${x.report_id?`data-r="${esc(x.report_id)}"`:''}><b>${esc(x.texto)}</b><br><small>${esc(ago(x.created_at))}</small></div>`).join('') : `<div class="empty">${esc(nt('sinNotif'))}</div>`;
+  openSheet('#sheetN');
+  if(notifs.some(x=>!x.leida)){
+    if(DEMO){ notifs.forEach(x=>x.leida=true); store.set('egtr_demo_notifs_'+user.id, notifs); }
+    else await sb.from('notificaciones').update({leida:true}).eq('leida', false);
+    $('#bellN').hidden = true;
+  }
+});
+$('#nList').onclick = e => { const r = e.target.closest('[data-r]'); if(!r) return; closeSheets(); const m = markers[r.dataset.r]; if(m){ map.setView(m.getLatLng(),17); m.openPopup(); } };
+
+// ---------- Denunciar y responder ----------
+async function denunciar(r, motivo){
+  if(DEMO){ const d = store.get('egtr_demo2',[]); const x = d.find(y=>y.id===r.id); if(x){ x.denuncias=(x.denuncias|0)+1; if(x.denuncias>=5) x.oculto=true; store.set('egtr_demo2', d); } }
+  else { const { error } = await sb.rpc('denunciar_reporte',{ p_report:r.id, p_motivo:motivo }); if(error) return toast(error.message); }
+  map.closePopup(); toast(nt('denunciado')); load();
+}
+async function responder(r, estado){
+  if(DEMO){ const d = store.get('egtr_demo2',[]); const x = d.find(y=>y.id===r.id);
+    if(x){ Object.assign(x,{resp_estado:estado, resp_org:oficial, resp_texto:'', resp_at:new Date().toISOString()}); if(estado==='resuelto') x.expires_at = new Date().toISOString(); store.set('egtr_demo2', d); } }
+  else { const { error } = await sb.rpc('responder_reporte',{ p_report:r.id, p_estado:estado, p_texto:'' }); if(error) return toast(error.message); }
+  map.closePopup(); toast(nt('respondido')); load();
+}
+
+// ---------- Panel oficial: publicar avisos ----------
+const DURS = [2,4,6,12,24,48,72,168];
+function fillOfficial(){
+  $('#oOrg').textContent = nt('oficialDe', oficial||'');
+  $('#oCat').innerHTML = `<option value="general">${esc(nt('general'))}</option>` + Object.keys(CATS).map(k=>`<option value="${k}">${esc(cn(k))}</option>`).join('');
+  $('#oCi').innerHTML = cityOpts; $('#oCi').value = $('#city').value;
+  $('#oZona').innerHTML = [[500,'500 m'],[1000,'1 km'],[3000,'3 km']].map(([v,l])=>`<option value="${v}">${esc(nt('zonaMi',l))}</option>`).join('') + `<option value="0" selected>${esc(nt('zonaCiudad'))}</option>`;
+  $('#oDur').innerHTML = DURS.map(h=>`<option value="${h}"${h===6?' selected':''}>${esc(nt('horas',h))}</option>`).join('');
+  const mis = avisos.filter(a=>a.organismo===oficial);
+  $('#oList').innerHTML = mis.length ? mis.map(a=>`<div class="row"><div><b>${esc(a.titulo)}</b><small>${esc(a.ciudad||'')} · ${esc(nt('vigente', fdt(a.inicio), fdt(a.fin)))}</small></div>
+    <button class="btn dan" style="flex:none" data-del-av="${esc(a.id)}">${esc(nt('borrar'))}</button></div>`).join('') : `<p class="s">${esc(nt('sinAvisos'))}</p>`;
+}
+$('#ofB').onclick = () => { fillOfficial(); openSheet('#sheetO'); };
+$('#fAv').onsubmit = async e => { e.preventDefault();
+  const radio = +$('#oZona').value, tit = $('#oTit').value.trim(); if(tit.length < 3) return toast(at('eFaltan'));
+  if(radio && !me) return toast(t('esperaGps'));
+  const ini = $('#oIni').value ? new Date($('#oIni').value) : new Date(), horas = +$('#oDur').value;
+  const a = { categoria:$('#oCat').value, titulo:tit, texto:$('#oTxt').value.trim(), ciudad:$('#oCi').value, lat: radio ? me.lat : null, lng: radio ? me.lng : null, radio_m: radio || null };
+  if(DEMO){ const l = store.get('egtr_demo_avisos',[]); l.push({...a, id:'dav'+Date.now(), organismo:oficial, inicio:ini.toISOString(), fin:new Date(ini.getTime()+horas*3600e3).toISOString()}); store.set('egtr_demo_avisos', l); }
+  else { const { error } = await sb.rpc('publicar_aviso',{ p_categoria:a.categoria, p_titulo:a.titulo, p_texto:a.texto, p_ciudad:a.ciudad, p_lat:a.lat, p_lng:a.lng, p_radio:a.radio_m, p_inicio:ini.toISOString(), p_horas:horas });
+    if(error) return toast(error.message); }
+  e.target.reset(); toast(nt('publicado')); closeSheets(); load();
+};
+$('#oList').onclick = async e => { const b = e.target.closest('[data-del-av]'); if(!b) return;
+  if(DEMO) store.set('egtr_demo_avisos', store.get('egtr_demo_avisos',[]).filter(a=>a.id!==b.dataset.delAv));
+  else await sb.from('avisos').delete().eq('id', b.dataset.delAv);
+  avisos = avisos.filter(a=>a.id!==b.dataset.delAv); fillOfficial(); load(); };
+
+// ---------- Ficha de gasolinera ----------
+let curSt = null;
+function openStation(g){
+  curSt = g;
+  $('#gIc').style.background = gsColor(g); $('#gIc').innerHTML = GS_IC; $('#gName').textContent = g.nombre; $('#gCity').textContent = g.ciudad || '';
+  $('#gState').textContent = g.estado==='gas_si' ? nt('gsSi') : g.estado==='gas_no' ? nt('gsNo') : nt('gsNada');
+  $('#gState').style.color = gsColor(g);
+  const det = g.estado ? Object.entries(g.extra||{}).map(([k,v])=>detLabel(g.estado,k,v)).filter(Boolean).join(' · ') : '';
+  $('#gInfo').innerHTML = [det && `<strong>${esc(det)}</strong>`, g.last_at && esc(nt('gsUlt', ago(g.last_at), (g.n_reportes||1)+(g.confirms||0))), g.horario && esc(nt('gsHor', g.horario)), g.telefono && esc(nt('gsTel', g.telefono))].filter(Boolean).join('<br>');
+  $('#gGo').href = `https://www.google.com/maps/dir/?api=1&destination=${g.lat},${g.lng}`;
+  openSheet('#sheetG');
+}
+const reportAtStation = cat => requireLogin(() => {
+  const g = curSt; if(!g) return;
+  if(!me) return toast(t('esperaGps'));
+  if(dist(me.lat,me.lng,g.lat,g.lng) > 2000) return toast(nt('gsLejos'));
+  repCity = g.ciudad || nearestCity(g.lat,g.lng); closeSheets(); openPending(cat, {lat:g.lat, lng:g.lng});
+});
+$('#gSi').onclick = () => reportAtStation('gas_si');
+$('#gNo').onclick = () => reportAtStation('gas_no');
+
+// ---------- Enlaces compartidos: ?rep=…  ?aviso=… ----------
+let linked = false;
+function deepLink(){
+  if(linked) return; const q = new URLSearchParams(location.search), rid = q.get('rep'), aid = q.get('aviso');
+  if(!rid && !aid) return; linked = true;
+  const m = markers[rid] || markers['av:'+aid];
+  if(m){ map.setView(m.getLatLng(), 17); setTimeout(()=>m.openPopup(), 300); }
+  history.replaceState(null,'',location.pathname);
+}
+
+// ---------- Invitar ----------
+$('#invB').onclick = () => { window.open(waLink(nt('invTxt', appUrl())), '_blank', 'noopener'); };
+
+// ---------- Ayuda por voz (archivos en audio/fang/ y audio/bubi/) ----------
+let voz = store.get('egtr_voz','');
+const markVoz = () => $$('[data-voz]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.voz===voz));
+$('#vozOpts').onclick = e => { const b = e.target.closest('[data-voz]'); if(!b) return; voz = b.dataset.voz; store.set('egtr_voz', voz); markVoz(); if(voz) playVoz('reportar'); };
+let audioNow = null;
+function playVoz(k){
+  if(!voz) return; try{ audioNow && audioNow.pause(); }catch{}
+  audioNow = new Audio(`audio/${voz}/${k}.mp3`); audioNow.play().catch(()=>toast(nt('noVoz')));
+}
+let lpT = null, lpDone = false;
+$('#cats').addEventListener('pointerdown', e => { const b = e.target.closest('button[data-k]'); if(!b || !voz) return; lpDone = false; lpT = setTimeout(()=>{ lpDone = true; buzz(20); playVoz(b.dataset.k); }, 550); });
+['pointerup','pointerleave','pointercancel'].forEach(ev => $('#cats').addEventListener(ev, () => clearTimeout(lpT)));
+$('#cats').addEventListener('click', e => { if(lpDone){ e.stopImmediatePropagation(); lpDone = false; } }, true);
+
+// ---------- Cuenta: mostrar datos ----------
+function fillAccount(){
+  $('#accOut').hidden = !!user; $('#accIn').hidden = !user;
+  if(!user) return;
+  $('#accEm').textContent = at('sesion', user.email || user.phone || profile?.telefono || '');
+  $('#aNo').value = profile?.nombre||''; $('#aAp').value = profile?.apellidos||''; $('#aTe').value = profile?.telefono||''; $('#aCi').value = profile?.ciudad||'';
+}
+const _menu = $('#menuB').onclick;
+$('#menuB').onclick = () => { fillAccount(); markVoz(); applyN(); if(user) loadRep(); _menu(); };
+
+// ---------- Inicio: la app se abre sin cuenta ----------
+let started = false, rtUser = null;
+function initApp(){
+  if(started) return; started = true;
+  applyLang(); applyAuthLang(); applyN(); fillAccount(); net(); startGps(); load();
+  if(DEMO) $('#demo').style.display='block';
+  else sb.channel('publico')
+    .on('postgres_changes',{event:'*',schema:'public',table:'reports'}, p => { checkAlert(p.new); load(); })
+    .on('postgres_changes',{event:'*',schema:'public',table:'avisos'}, () => load())
+    .on('postgres_changes',{event:'*',schema:'public',table:'respuestas'}, () => load()).subscribe();
+  setInterval(load, 60000);
+  if(!store.get('egtr_bienvenida')) openSheet('#sheetW'); else startShortcut();
+}
+function startApp(){                                     // se llama al iniciar sesión
+  device = user.id;                                      // la cuenta identifica al informante (solo lo ven los moderadores)
+  $('#auth').classList.remove('on'); aMsg('');
+  initApp(); fillAccount(); loadRep(); loadNotifs();
+  if(!DEMO && rtUser !== user.id){ rtUser = user.id;
+    sb.channel('notif-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'notificaciones',filter:`user_id=eq.${user.id}`}, p => {
+      loadNotifs(); buzz([40,40,40]); toast(p.new.texto); }).subscribe(); }
+  const f = afterLogin; afterLogin = null; if(f) setTimeout(f, 50);
+}
+async function gate(){
+  initApp();
+  if(DEMO){ const id = store.get('egtr_demo_session'); const u = id && store.get('egtr_demo_users',[]).find(x=>x.id===id);
+    if(u){ user = {id:u.id, email:u.email, phone:u.telefono}; profile = u; startApp(); } return; }
+  sb.auth.onAuthStateChange((ev, session) => {
+    if(ev==='PASSWORD_RECOVERY') showAuth('new');
+    if(ev==='SIGNED_OUT' && user) location.reload();
+  });
+  const { data:{ session } } = await sb.auth.getSession();
+  if(/type=recovery/.test(location.hash)) return showAuth('new');
+  if(session){ user = session.user; await loadProfile(); startApp(); }
+}
 $('#wOk').onclick = () => { store.set('egtr_bienvenida', 1); closeSheets(); startShortcut(); };
 // Accesos directos del icono: index.html?r=apagon
 function startShortcut(){
   const r = new URLSearchParams(location.search).get('r');
-  if(r && CATS[r]){ history.replaceState(null,'',location.pathname); startReport(r); }
+  if(r && CATS[r]){ history.replaceState(null,'',location.pathname); requireLogin(()=>startReport(r)); }
 }
-if(store.get('egtr_bienvenida')) startShortcut();
+gate();
 
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

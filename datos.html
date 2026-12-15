@@ -3,126 +3,327 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EG Tiempo Real · Datos abiertos</title>
+<title>EG Tiempo Real · Informes</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1813);--ink:light-dark(#0f1c15,#eef4ef);--mut:light-dark(#4d5e54,#a9bcb0);--line:light-dark(#d5ded8,#2a3d31);--soft:light-dark(#eef3ef,#1c2e23);--g:#24543a}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1813);--ink:light-dark(#0f1c15,#eef4ef);--mut:light-dark(#4d5e54,#a9bcb0);--line:light-dark(#d5ded8,#2a3d31);--soft:light-dark(#eef3ef,#1c2e23);--g:#24543a;--r:#a8231b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
-h1,h2{font-family:Outfit,sans-serif;margin:0;line-height:1.1}
+h1,h2,h3{font-family:Outfit,sans-serif;margin:0;line-height:1.1}
 button,select{font:inherit;color:inherit}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-header{background:var(--g);color:#fff;padding:22px 16px 26px}
-header .w,main{max-width:1000px;margin:0 auto}
-header a{color:#cfe6d6;font-weight:600;text-decoration:none}
-header h1{font-size:clamp(28px,6vw,44px);margin:10px 0 6px}
-header p{margin:0;opacity:.9;max-width:62ch}
-.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:18px}
-.k div{background:#ffffff1a;border-radius:14px;padding:12px}
-.k b{display:block;font:700 30px Outfit,sans-serif}
-.k span{font-size:14px;opacity:.9}
-main{padding:20px 16px 40px}
-.f{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-select,button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-weight:600}
-button{cursor:pointer}
-section{margin-top:28px}
-section h2{font-size:22px;margin-bottom:4px}
-.s{color:var(--mut);font-size:14px;margin:0 0 12px}
-.bar{display:grid;grid-template-columns:minmax(90px,34%) minmax(0,1fr) 48px;gap:10px;align-items:center;padding:6px 0;font-size:14px}
-.bar i{display:block;height:16px;border-radius:4px;background:var(--g)}
-.bar em{font-style:normal;text-align:end;font-weight:700}
-.days{display:flex;align-items:flex-end;gap:3px;height:140px;border-bottom:1px solid var(--line)}
-.days i{flex:1;background:#2e3238;border-radius:3px 3px 0 0;min-height:2px}
-.dl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
-.note{font-size:13px;color:var(--mut);margin-top:30px}
-#ej{display:none;background:#fff3cc;color:#5c4600;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
+
+<style>
+header{background:var(--g);color:#fff;padding:18px 16px 22px}
+header .w,main{max-width:1100px;margin:0 auto}
+header a{color:#cfe6d6;font-weight:600;text-decoration:none}
+header h1{font-size:clamp(28px,6vw,44px);margin:10px 0 4px}
+#live{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;background:#ffffff1f;border-radius:20px;padding:4px 12px}
+#live i{width:10px;height:10px;border-radius:50%;background:#7be09b;box-shadow:0 0 0 0 #7be09b88;animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px #7be09b00}100%{box-shadow:0 0 0 0 #7be09b00}}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px}
+.k div{background:#ffffff1a;border-radius:14px;padding:12px}
+.k b{display:block;font:700 30px Outfit,sans-serif}
+.k span{font-size:14px;opacity:.9}
+</style>
 <header><div class="w">
   <a href="./">← Volver a la app</a>
-  <h1 id="h">Datos abiertos</h1>
-  <p>Resumen de los reportes ciudadanos de EG Tiempo Real. Solo cifras agregadas: no se publican coordenadas ni datos de quien reporta.</p>
+  <h1 id="h">Informes en tiempo real</h1>
+  <span id="live"><i></i><span id="upd">Conectando…</span></span>
   <div class="k" id="k"></div>
 </div></header>
+
+<style>
+main{padding:16px 16px 48px}
+#ej{display:none;background:#fff3cc;color:#5c4600;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;margin-bottom:12px}
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs button{flex:none;background:none;border:0;padding:12px 14px;font-weight:700;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--g);border-color:var(--g)}
+.f{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+select,.btn{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-weight:600;font-size:16px}
+.btn{cursor:pointer}.pri{background:var(--g);color:#fff;border-color:var(--g)}
+section{margin-top:26px}
+section h2{font-size:21px;margin-bottom:4px}
+.s{color:var(--mut);font-size:14px;margin:0 0 12px}
+.bar{display:grid;grid-template-columns:minmax(90px,34%) minmax(0,1fr) 56px;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.bar i{display:block;height:16px;border-radius:4px;background:var(--g);min-width:2px}
+.bar em{font-style:normal;text-align:end;font-weight:700}
+.cols{display:flex;align-items:flex-end;gap:3px;height:150px;border-bottom:1px solid var(--line)}
+.cols i{flex:1;background:var(--g);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.cl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+.cl7{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--mut);margin-top:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:6px}
+.mini div{background:var(--soft);border-radius:12px;padding:12px}
+.mini b{display:block;font:700 26px Outfit,sans-serif}
+.mini span{font-size:13px;color:var(--mut)}
+.mini b span{font-size:inherit}
+.up{color:var(--r)}.down{color:var(--g)}
+.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.row b{display:block;font-weight:700}
+.row small{color:var(--mut)}
+.row .d{margin-inline-start:auto;text-align:end;font-size:14px;font-weight:600;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{background:var(--soft);border-radius:16px;padding:4px 12px;font-size:14px;font-weight:600}
+.note{font-size:13px;color:var(--mut);margin-top:30px}
+.pr{display:none}
+@media print{
+  header{background:#fff;color:#000;padding:0 0 10px;border-bottom:2px solid #24543a}
+  header a,#live,.tabs,.f,.noprint{display:none!important}
+  .k div{background:#eef3ef}
+  .pr{display:block;font-size:12px;color:#444;margin:6px 0 0}
+  section{break-inside:avoid}
+  body{font-size:12px}
+}
+</style>
 <main>
+  <div id="needLogin" hidden style="text-align:center;padding:40px 10px">
+    <h2>Inicie sesión para ver los informes</h2>
+    <p class="s" style="margin:10px auto 18px;max-width:40ch">Los informes solo están disponibles para usuarios registrados de EG Tiempo Real.</p>
+    <a class="btn pri" href="./" style="display:inline-flex;align-items:center;text-decoration:none">Entrar o registrarse</a>
+  </div>
   <div id="ej">Datos de ejemplo: la app aún no está conectada a la base de datos.</div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="ahora" aria-selected="true">Ahora</button>
+    <button role="tab" data-tab="resumen" aria-selected="false">Resumen</button>
+    <button role="tab" data-tab="concepto" aria-selected="false">Por concepto</button>
+  </div>
   <div class="f">
     <select id="ci" aria-label="Ciudad"><option value="">Todo el país</option></select>
-    <select id="di" aria-label="Periodo"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="180">Últimos 180 días</option></select>
-    <button id="cp">Copiar CSV</button>
+    <select id="di" aria-label="Periodo"><option value="1">Hoy</option><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="180">Últimos 180 días</option><option value="365">Último año</option></select>
+    <select id="co" aria-label="Concepto" hidden></select>
+    <button class="btn" id="xl">Exportar Excel</button>
+    <button class="btn pri" id="pdf">Imprimir / PDF</button>
   </div>
-  <section><h2 id="t1"></h2><p class="s">Incidencias distintas (varios reportes del mismo hecho cuentan como una).</p><div id="c1"></div></section>
-  <section><h2>Apagones por día</h2><p class="s" id="s2"></p><div class="days" id="c2"></div><div class="dl" id="d2"></div></section>
-  <section><h2>Barrios con más apagones</h2><p class="s">Requiere que los barrios estén dados de alta en el panel de moderación.</p><div id="c3"></div></section>
-  <section><h2>Abastecimiento de combustible</h2><p class="s">Porcentaje de reportes «con combustible» sobre el total de reportes de gasolineras.</p><div id="c4"></div></section>
-  <p class="note">Fuente: reportes ciudadanos validados por la comunidad. No son cifras oficiales.</p>
+  <p class="pr" id="prInfo"></p>
+
+  <div data-pane="ahora">
+    <section><h2>Activo en este momento</h2><p class="s">Todo lo reportado que sigue vigente, actualizado al instante. No depende del periodo elegido.</p>
+      <div class="chips" id="nowChips"></div><div id="nowList" style="margin-top:10px"></div></section>
+  </div>
+
+  <div data-pane="resumen" hidden>
+    <section><h2 id="t1"></h2><p class="s">Incidencias distintas: varios reportes del mismo hecho cuentan como una.</p><div id="r1"></div></section>
+    <section><h2>Incidencias por día</h2><p class="s" id="r2s"></p><div class="cols" id="r2"></div><div class="cl" id="r2l"></div></section>
+    <div class="two">
+      <section><h2>Por ciudad</h2><div id="r3"></div></section>
+      <section><h2>Barrios con más incidencias</h2><p class="s">Requiere barrios dados de alta en el panel de moderación.</p><div id="r4"></div></section>
+    </div>
+    <section><h2>Abastecimiento de combustible</h2><p class="s">Porcentaje de reportes «con combustible» sobre el total de reportes de gasolineras.</p><div id="r5"></div></section>
+  </div>
+
+  <div data-pane="concepto" hidden>
+    <section><h2 id="c0"></h2><div class="mini" id="c1"></div></section>
+    <section><h2>Evolución diaria</h2><p class="s" id="c2s"></p><div class="cols" id="c2"></div><div class="cl" id="c2l"></div></section>
+    <div class="two">
+      <section><h2>Por hora del día</h2><p class="s">Hora de Malabo.</p><div class="cols" id="c3"></div><div class="cl"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div></section>
+      <section><h2>Por día de la semana</h2><p class="s">&nbsp;</p><div class="cols" id="c4"></div><div class="cl7"><span>lun</span><span>mar</span><span>mié</span><span>jue</span><span>vie</span><span>sáb</span><span>dom</span></div></section>
+    </div>
+    <div class="two">
+      <section><h2>Por ciudad</h2><div id="c5"></div></section>
+      <section><h2>Por barrio</h2><div id="c6"></div></section>
+    </div>
+    <div class="two">
+      <section><h2>Detalle aportado</h2><p class="s">Lo que marcaron quienes reportaron (segundo toque opcional).</p><div id="c7"></div></section>
+      <section id="c8w"><h2>Por gasolinera</h2><p class="s">Requiere gasolineras dadas de alta.</p><div id="c8"></div></section>
+    </div>
+  </div>
+  <p class="note">Fuente: reportes ciudadanos de EG Tiempo Real, validados por la comunidad. No son cifras oficiales. Sin coordenadas ni datos de quien reporta.</p>
 </main>
+
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const $ = s => document.querySelector(s);
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const N = {policia:'Controles en vía',gas_si:'Gasolinera con combustible',gas_no:'Gasolinera sin combustible',apagon:'Apagones',luz:'Vuelta de la luz',
-  robo:'Robos / asaltos',accidente:'Accidentes',via:'Vías cortadas',agua:'Cortes de agua'};
+const CATS = {policia:['Controles en vía','#1a5590',2],gas_si:['Gasolinera con combustible','#1f7040',6],gas_no:['Gasolinera sin combustible','#6e4f1f',6],
+  apagon:['Apagones','#2e3238',12],luz:['Vuelta de la luz','#94700a',3],robo:['Robos / asaltos','#a8231b',24],accidente:['Accidentes','#b84a12',3],
+  via:['Vías cortadas / inundación','#4f3f80',12],agua:['Cortes de agua','#1d6f93',12]};
+const DET = {tipo:{control:'Control de documentos',patrulla:'Patrulla'},comb:{gasolina:'Gasolina',gasoil:'Gasoil',ambos:'Ambos',nada:'Nada'},
+  cola:{corta:'Cola corta',larga:'Cola larga'},zona:{toda:'Toda la zona',calle:'Solo una calle'},violencia:{si:'Con violencia',no:'Sin violencia'},
+  heridos:{si:'Con heridos',no:'Sin heridos'},causa:{inundacion:'Inundación',obras:'Obras',otro:'Otro'}};
+const DETK = {tipo:'Tipo',comb:'Combustible',cola:'Cola',zona:'Alcance',violencia:'Violencia',heridos:'Heridos',causa:'Causa'};
+const CITIES = [['Malabo',3.7504,8.7832],['Bata',1.8639,9.7658],['Ebebiyin',2.1511,11.3353],['Mongomo',1.6274,11.3164],['Evinayong',1.4367,10.5672],['Ciudad de la Paz',1.594,10.82],
+  ['Luba',3.4568,8.5547],['Riaba',3.387,8.768],['Baney',3.704,8.91],['Rebola',3.718,8.836],['Aconibe',1.297,10.937],['Añisok',1.865,10.766],['Niefang',1.843,10.233],
+  ['Micomeseng',2.136,10.613],['Nsork',1.133,11.256],['Mbini',1.574,9.62],['Cogo',1.085,9.695],['San Antonio de Palé',-1.407,5.632]];
 const CFG = window.EGTR_CONFIG || {};
-const pad = n => String(n).padStart(2,'0');
-const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-let rows = [];
+const sb = CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY) : null;
 
+// Fecha y hora de Malabo (UTC+1, sin horario de verano)
+const mal = s => new Date(new Date(s).getTime() + 3600e3);
+const ymd = d => d.toISOString().slice(0,10);
+const hhmm = d => d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const ago = s => { const m = Math.round((Date.now()-new Date(s))/60000); return m<1?'ahora':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`; };
+const fmt = n => n.toLocaleString('es-ES');
+const pct = (a,b) => b ? Math.round(100*a/b) : 0;
+const dur = h => h<1 ? `${Math.round(h*60)} min` : `${h.toFixed(1).replace('.',',')} h`;
+
+$('#co').innerHTML = Object.entries(CATS).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join('');
+$('#ci').innerHTML += CITIES.map(c=>`<option>${esc(c[0])}</option>`).join('');
+
+let rows = [], act = [], tab = 'ahora';
+
+// ---------- Datos de ejemplo (sin base de datos) ----------
 function sample(){
-  const out = [], cities = {Malabo:['Ela Nguema','Los Ángeles','Semu','Caracolas','Sampaka'], Bata:['Comandachina','Ncolombong','Asonga']};
-  for(let i=0;i<180;i++){ const d = new Date(); d.setDate(d.getDate()-i);
-    for(const [c,bs] of Object.entries(cities)) for(const b of bs) for(const k of Object.keys(N)){
-      const base = {apagon:1.3,gas_si:.7,gas_no:.5,policia:.6,robo:.15,agua:.4,luz:.8,accidente:.1,via:.1}[k] * (c==='Malabo'?1:.7);
-      const x = Math.random()<base ? 1+Math.floor(Math.random()*base*1.5) : 0; if(x) out.push({dia:ymd(d), ciudad:c, barrio:b, category:k, incidencias:x, reportes:x*2});
-    } }
+  const out = [], bar = {Malabo:['Ela Nguema','Los Ángeles','Semu','Caracolas','Sampaka'], Bata:['Comandachina','Ncolombong','Asonga']};
+  const gas = {Malabo:['Estación Centro','Estación Aeropuerto','Estación Ela Nguema'], Bata:['Estación Paseo','Estación Mercado']};
+  const rate = {apagon:1.1,gas_si:.6,gas_no:.4,policia:.5,robo:.15,agua:.35,luz:.7,accidente:.1,via:.1};
+  const ex = {apagon:()=>({zona:Math.random()<.6?'toda':'calle'}),gas_si:()=>({comb:['gasolina','gasoil','ambos'][Math.random()*3|0],cola:Math.random()<.5?'corta':'larga'}),
+    gas_no:()=>({comb:['gasolina','gasoil','nada'][Math.random()*3|0]}),robo:()=>({violencia:Math.random()<.3?'si':'no'}),policia:()=>({tipo:Math.random()<.7?'control':'patrulla'}),
+    accidente:()=>({heridos:Math.random()<.4?'si':'no'}),via:()=>({causa:['inundacion','obras','otro'][Math.random()*3|0]}),agua:()=>({zona:'toda'}),luz:()=>({})};
+  let id = 0;
+  for(let i=0;i<180;i++) for(const [c,bs] of Object.entries(bar)) for(const b of bs) for(const k of Object.keys(CATS)){
+    if(Math.random() > rate[k]*(c==='Malabo'?1:.7)/1.4) continue;
+    const peak = k==='apagon' ? 18+Math.random()*4 : k==='robo' ? 20+Math.random()*5 : 7+Math.random()*13;
+    const t = new Date(); t.setUTCDate(t.getUTCDate()-i); t.setUTCHours(Math.floor(peak)%24 - 1, Math.random()*60|0);
+    if(t > Date.now()) continue;
+    const h = CATS[k][2], closed = (k==='apagon' || k==='agua') && Math.random()<.6, life = closed ? Math.random()*h*.8 : h;
+    const n = 1+(Math.random()*5|0), cf = Math.random()*4|0, dn = Math.random()<.15 ? 1+(Math.random()*2|0) : 0;
+    out.push({id:'s'+(id++), category:k, city:c, barrio:b, lugar_nombre: k.startsWith('gas') ? gas[c][Math.random()*gas[c].length|0] : null,
+      extra:ex[k](), n_reportes:n, confirms:cf, denies:dn, created_at:t.toISOString(), last_at:t.toISOString(),
+      expires_at:new Date(t.getTime()+life*3600e3).toISOString(), cerrado_antes:closed});
+  }
+  return out;
+}
+
+// ---------- Carga (paginada: Supabase entrega 1.000 filas por petición) ----------
+async function fetchAll(view, since){
+  const out = [];
+  for(let p=0; p<60; p++){
+    let q = sb.from(view).select('*').order('created_at',{ascending:false}).range(p*1000, p*1000+999);
+    if(since) q = q.gte('created_at', since);
+    const { data, error } = await q; if(error) throw error;
+    out.push(...data); if(data.length < 1000) break;
+  }
   return out;
 }
 async function load(){
-  if(CFG.SUPABASE_URL && window.supabase){
-    const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
-    const { data, error } = await sb.from('estadisticas').select('*').limit(50000);
-    if(!error){ rows = data; } else { $('#ej').textContent = 'No se pudieron cargar los datos.'; $('#ej').style.display='block'; }
-  } else { rows = sample(); $('#ej').style.display='block'; }
-  const cs = [...new Set(rows.map(r=>r.ciudad))].sort();
-  $('#ci').innerHTML = '<option value="">Todo el país</option>' + cs.map(c=>`<option>${esc(c)}</option>`).join('');
+  try{
+    if(sb){
+      const since = new Date(Date.now() - 2*365*86400e3).toISOString();
+      [rows, act] = await Promise.all([fetchAll('informe_reportes', since), fetchAll('reports_activos')]);
+    } else {
+      if(!rows.length) rows = sample();
+      let local = []; try{ local = JSON.parse(localStorage.getItem('egtr_demo2')) || []; }catch{}
+      const now = Date.now();
+      act = [...rows.filter(r=>new Date(r.expires_at)>now && !r.cerrado_antes), ...local.filter(r=>new Date(r.expires_at)>now)];
+      $('#ej').style.display = 'block';
+    }
+    $('#upd').textContent = `En vivo · actualizado ${hhmm(new Date())}`;
+  }catch(e){ $('#upd').textContent = 'Sin conexión con la base de datos'; }
   draw();
 }
-function bars(list, max){ return list.map(([l,v,txt])=>`<div class="bar"><span>${esc(l)}</span><i style="width:${max?100*v/max:0}%"></i><em>${esc(txt??v)}</em></div>`).join('') || '<p class="s">Sin datos en este periodo.</p>'; }
-function draw(){
+
+// ---------- Utilidades de dibujo ----------
+const bars = (list, max, color) => list.length ? list.map(([l,v,txt,c])=>`<div class="bar"><span>${esc(l)}</span><i style="width:${max?100*v/max:0}%;background:${c||color||'var(--g)'}"></i><em>${esc(txt ?? fmt(v))}</em></div>`).join('') : '<p class="s">Sin datos en este periodo.</p>';
+const cols = (vals, color, labels) => { const m = Math.max(1,...vals); return vals.map((v,i)=>`<i title="${esc(labels?labels[i]:i)}: ${v}" style="height:${100*v/m}%;background:${color||'var(--g)'}"></i>`).join(''); };
+const countBy = (list, f, w = r=>1) => { const o = {}; for(const r of list){ const k = f(r); if(k==null) continue; o[k] = (o[k]||0) + w(r); } return Object.entries(o).sort((a,b)=>b[1]-a[1]); };
+
+function filtered(daysBack = 0){
   const days = +$('#di').value, city = $('#ci').value;
-  const from = new Date(); from.setDate(from.getDate()-days+1); const f = ymd(from);
-  const sel = rows.filter(r => String(r.dia).slice(0,10) >= f && (!city || r.ciudad===city));
-  const by = k => sel.filter(r=>r.category===k).reduce((a,r)=>a+r.incidencias,0);
-  const tot = sel.reduce((a,r)=>a+r.incidencias,0), rep = sel.reduce((a,r)=>a+r.reportes,0);
-  $('#h').textContent = `Datos abiertos · ${city || 'Guinea Ecuatorial'}`;
-  $('#k').innerHTML = [[tot,'incidencias'],[rep,'reportes ciudadanos'],[by('apagon'),'apagones'],[by('robo'),'robos']]
-    .map(([v,l])=>`<div><b>${v.toLocaleString('es-ES')}</b><span>${l}</span></div>`).join('');
-  $('#t1').textContent = `Incidencias por tipo · últimos ${days} días`;
-  const t1 = Object.keys(N).map(k=>[N[k], by(k)]).sort((a,b)=>b[1]-a[1]);
-  $('#c1').innerHTML = bars(t1, t1[0]?.[1]);
-  const per = {}; for(let i=0;i<days;i++){ const d=new Date(); d.setDate(d.getDate()-i); per[ymd(d)] = 0; }
-  sel.filter(r=>r.category==='apagon').forEach(r=>{ const k=String(r.dia).slice(0,10); if(k in per) per[k]+=r.incidencias; });
-  const ks = Object.keys(per).sort(), mx = Math.max(1,...Object.values(per));
-  $('#c2').innerHTML = ks.map(k=>`<i title="${k}: ${per[k]}" style="height:${100*per[k]/mx}%"></i>`).join('');
-  $('#d2').innerHTML = `<span>${ks[0]}</span><span>${ks[ks.length-1]}</span>`;
-  $('#s2').textContent = `Máximo: ${mx} en un día · media ${(Object.values(per).reduce((a,b)=>a+b,0)/days).toFixed(1)} al día`;
-  const bb = {}; sel.filter(r=>r.category==='apagon' && r.barrio!=='Sin barrio').forEach(r=>{ const k=`${r.barrio} (${r.ciudad})`; bb[k]=(bb[k]||0)+r.incidencias; });
-  const t3 = Object.entries(bb).sort((a,b)=>b[1]-a[1]).slice(0,15); $('#c3').innerHTML = bars(t3, t3[0]?.[1]);
-  const cc = {}; sel.filter(r=>r.category==='gas_si'||r.category==='gas_no').forEach(r=>{ cc[r.ciudad] ??= [0,0]; cc[r.ciudad][r.category==='gas_si'?0:1]+=r.incidencias; });
-  const t4 = Object.entries(cc).map(([c,[s,n]])=>[c, Math.round(100*s/(s+n)), `${Math.round(100*s/(s+n))} %`]).sort((a,b)=>b[1]-a[1]);
-  $('#c4').innerHTML = bars(t4, 100);
+  const end = Date.now() - daysBack*days*86400e3, start = end - days*86400e3;
+  return rows.filter(r => { const t = new Date(r.created_at).getTime(); return t>start && t<=end && (!city || r.city===city); });
 }
-$('#ci').onchange = draw; $('#di').onchange = draw;
-$('#cp').onclick = async () => {
-  const csv = 'dia,ciudad,barrio,tipo,incidencias,reportes\n' + rows.map(r=>[String(r.dia).slice(0,10),r.ciudad,r.barrio,r.category,r.incidencias,r.reportes].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
-  try{ await navigator.clipboard.writeText(csv); $('#cp').textContent = 'Copiado'; }catch{ $('#cp').textContent = 'No se pudo copiar'; }
-  setTimeout(()=>$('#cp').textContent='Copiar CSV', 2000);
+function dayKeys(){ const d = +$('#di').value, out = []; for(let i=d-1;i>=0;i--) out.push(ymd(mal(Date.now()-i*86400e3))); return out; }
+
+function draw(){
+  const city = $('#ci').value, days = +$('#di').value, sel = filtered(), prev = filtered(1);
+  const nAct = act.filter(r=>!city||r.city===city).length;
+  const rep = sel.reduce((a,r)=>a+(r.n_reportes||1),0), conf = sel.filter(r=>(r.n_reportes||1)+(r.confirms||0)>=3).length;
+  $('#h').textContent = `Informes en tiempo real · ${city || 'Guinea Ecuatorial'}`;
+  $('#k').innerHTML = [[nAct,'activas ahora'],[sel.length,`incidencias (${$('#di').selectedOptions[0].text.toLowerCase()})`],[rep,'reportes ciudadanos'],[`${pct(conf,sel.length)} %`,'confirmadas por 3 o más']]
+    .map(([v,l])=>`<div><b>${typeof v==='number'?fmt(v):v}</b><span>${esc(l)}</span></div>`).join('');
+  $('#prInfo').textContent = `Ámbito: ${city||'todo el país'} · Periodo: ${$('#di').selectedOptions[0].text} · ${tab==='concepto'?'Concepto: '+CATS[$('#co').value][0]+' · ':''}Generado: ${new Date().toLocaleString('es-ES')}`;
+
+  // Ahora
+  const a = act.filter(r=>!city||r.city===city).sort((x,y)=>new Date(y.last_at||y.created_at)-new Date(x.last_at||x.created_at));
+  $('#nowChips').innerHTML = countBy(a, r=>r.category).map(([k,n])=>`<span style="border-inline-start:4px solid ${CATS[k]?.[1]}">${esc(CATS[k]?.[0]||k)}: ${n}</span>`).join('') || '<span>Nada activo ahora mismo</span>';
+  $('#nowList').innerHTML = a.slice(0,200).map(r=>{ const c = CATS[r.category]||[r.category,'#555'];
+    const det = Object.entries(r.extra||{}).map(([k,v])=>DET[k]?.[v]).filter(Boolean).join(' · ');
+    return `<div class="row"><span class="dot" style="background:${c[1]}"></span><div><b>${esc(c[0])}${(r.n_reportes||1)>1?` · ${r.n_reportes} reportes`:''}</b>
+      <small>${esc([r.lugar_nombre,r.barrio,r.city].filter(Boolean).join(', '))}${det?' · '+esc(det):''}${r.note?' · «'+esc(r.note)+'»':''}</small></div>
+      <div class="d">${esc(ago(r.created_at))}</div></div>`; }).join('');
+
+  // Resumen
+  $('#t1').textContent = `Incidencias por tipo · ${$('#di').selectedOptions[0].text.toLowerCase()}`;
+  const t1 = Object.keys(CATS).map(k=>[CATS[k][0], sel.filter(r=>r.category===k).length, null, CATS[k][1]]).sort((x,y)=>y[1]-x[1]);
+  $('#r1').innerHTML = bars(t1, t1[0][1]);
+  const dk = dayKeys(), perDay = Object.fromEntries(dk.map(k=>[k,0])); sel.forEach(r=>{ const k = ymd(mal(r.created_at)); if(k in perDay) perDay[k]++; });
+  $('#r2').innerHTML = cols(dk.map(k=>perDay[k]), null, dk); $('#r2l').innerHTML = `<span>${dk[0]}</span><span>${dk[dk.length-1]}</span>`;
+  $('#r2s').textContent = `Máximo: ${Math.max(0,...Object.values(perDay))} en un día · media ${(sel.length/days).toFixed(1).replace('.',',')} al día`;
+  const t3 = countBy(sel, r=>r.city); $('#r3').innerHTML = bars(t3, t3[0]?.[1]);
+  const t4 = countBy(sel, r=>r.barrio?`${r.barrio} (${r.city})`:null).slice(0,15); $('#r4').innerHTML = bars(t4, t4[0]?.[1]);
+  const gc = {}; sel.filter(r=>r.category==='gas_si'||r.category==='gas_no').forEach(r=>{ (gc[r.city] ??= [0,0])[r.category==='gas_si'?0:1]++; });
+  const t5 = Object.entries(gc).map(([c,[s,n]])=>[c, pct(s,s+n), `${pct(s,s+n)} %`]).sort((x,y)=>y[1]-x[1]); $('#r5').innerHTML = bars(t5, 100);
+
+  // Por concepto
+  const k = $('#co').value, col = CATS[k][1], cs = sel.filter(r=>r.category===k), cp = prev.filter(r=>r.category===k);
+  const crep = cs.reduce((a,r)=>a+(r.n_reportes||1),0), cconf = cs.filter(r=>(r.n_reportes||1)+(r.confirms||0)>=3).length, cden = cs.filter(r=>(r.denies||0)>0).length;
+  const closed = cs.filter(r=>r.cerrado_antes), dmed = closed.length ? closed.reduce((a,r)=>a+(new Date(r.expires_at)-new Date(r.created_at)),0)/closed.length/3600e3 : null;
+  const diff = cp.length ? Math.round(100*(cs.length-cp.length)/cp.length) : null;
+  $('#c0').textContent = CATS[k][0];
+  $('#c1').innerHTML = [[fmt(cs.length),'incidencias'],[diff==null?'—':`<span class="${diff>0?'up':'down'}">${diff>0?'+':''}${diff} %</span>`,'frente al periodo anterior'],
+    [fmt(crep),'reportes ciudadanos'],[`${pct(cconf,cs.length)} %`,'confirmadas'],[`${pct(cden,cs.length)} %`,'con desmentidos'],
+    [dmed==null?'—':dur(dmed), k==='apagon'?'duración media hasta «volvió la luz»':'duración media (resueltas)']]
+    .map(([v,l])=>`<div><b>${v}</b><span>${esc(l)}</span></div>`).join('');
+  const cpd = Object.fromEntries(dk.map(x=>[x,0])); cs.forEach(r=>{ const d = ymd(mal(r.created_at)); if(d in cpd) cpd[d]++; });
+  $('#c2').innerHTML = cols(dk.map(x=>cpd[x]), col, dk); $('#c2l').innerHTML = `<span>${dk[0]}</span><span>${dk[dk.length-1]}</span>`;
+  $('#c2s').textContent = `Media ${(cs.length/days).toFixed(1).replace('.',',')} al día · día con más: ${Math.max(0,...Object.values(cpd))}`;
+  const hrs = Array(24).fill(0); cs.forEach(r=>hrs[mal(r.created_at).getUTCHours()]++); $('#c3').innerHTML = cols(hrs, col, hrs.map((_,i)=>i+' h'));
+  const wd = Array(7).fill(0); cs.forEach(r=>wd[(mal(r.created_at).getUTCDay()+6)%7]++); $('#c4').innerHTML = cols(wd, col, ['lun','mar','mié','jue','vie','sáb','dom']);
+  const c5 = countBy(cs, r=>r.city); $('#c5').innerHTML = bars(c5, c5[0]?.[1], col);
+  const c6 = countBy(cs, r=>r.barrio?`${r.barrio} (${r.city})`:null).slice(0,15); $('#c6').innerHTML = bars(c6, c6[0]?.[1], col);
+  const det = []; for(const r of cs) for(const [dk2,v] of Object.entries(r.extra||{})) if(DET[dk2]?.[v]) det.push(`${DETK[dk2]}: ${DET[dk2][v]}`);
+  const c7 = countBy(det, x=>x); $('#c7').innerHTML = c7.length ? bars(c7.map(([l,n])=>[l,n,`${n} (${pct(n,cs.length)} %)`]), c7[0][1], col) : '<p class="s">Nadie aportó detalle en este periodo.</p>';
+  $('#c8w').hidden = !k.startsWith('gas'); const c8 = countBy(cs, r=>r.lugar_nombre?`${r.lugar_nombre} (${r.city})`:null).slice(0,10); $('#c8').innerHTML = bars(c8, c8[0]?.[1], col);
+}
+
+// ---------- Pestañas y filtros ----------
+$('.tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if(!b) return; tab = b.dataset.tab;
+  $$('[data-tab]').forEach(x=>x.setAttribute('aria-selected', x===b)); $$('[data-pane]').forEach(p=>p.hidden = p.dataset.pane!==tab);
+  $('#co').hidden = tab!=='concepto'; $('#di').hidden = tab==='ahora'; location.hash = tab; draw(); };
+['#ci','#di','#co'].forEach(s=>$(s).onchange = draw);
+const h0 = location.hash.slice(1); if(['resumen','concepto'].includes(h0)) $(`[data-tab="${h0}"]`).click();
+
+// ---------- Exportar ----------
+$('#pdf').onclick = () => { draw(); window.print(); };
+$('#xl').onclick = async () => {
+  const b = $('#xl'); b.textContent = 'Preparando…';
+  try{
+    if(!window.XLSX) await new Promise((ok,ko)=>{ const s = document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=ok; s.onerror=ko; document.head.appendChild(s); });
+    const city = $('#ci').value, per = $('#di').selectedOptions[0].text, sel = filtered(), k = $('#co').value;
+    const fila = r => ({'Fecha (Malabo)':ymd(mal(r.created_at)),'Hora':mal(r.created_at).toISOString().slice(11,16),'Tipo':CATS[r.category]?.[0]||r.category,'Ciudad':r.city||'','Barrio':r.barrio||'',
+      'Lugar':r.lugar_nombre||'','Detalle':Object.entries(r.extra||{}).map(([a,v])=>DET[a]?.[v]).filter(Boolean).join(', '),'Reportes':r.n_reportes||1,'Confirmaciones':r.confirms||0,
+      'Desmentidos':r.denies||0,'Resuelta antes de caducar':r.cerrado_antes?'Sí':'No','Duración (h)':r.cerrado_antes?+((new Date(r.expires_at)-new Date(r.created_at))/3600e3).toFixed(2):''});
+    const wb = XLSX.utils.book_new();
+    const info = [['EG Tiempo Real · Informe'],['Ámbito', city||'Todo el país'],['Periodo', per],['Generado', new Date().toLocaleString('es-ES')],['Fuente','Reportes ciudadanos; no son cifras oficiales'],[],['Tipo','Incidencias','Reportes ciudadanos']];
+    for(const c of Object.keys(CATS)){ const x = sel.filter(r=>r.category===c); info.push([CATS[c][0], x.length, x.reduce((a,r)=>a+(r.n_reportes||1),0)]); }
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(info), 'Resumen');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sel.map(fila)), 'Todas las incidencias');
+    if(tab==='concepto') XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sel.filter(r=>r.category===k).map(fila)), CATS[k][0].slice(0,31).replace(/[\/\\?*\[\]:]/g,'-'));
+    XLSX.writeFile(wb, `EG_Tiempo_Real_informe_${(city||'pais').replace(/\s+/g,'_')}_${ymd(new Date())}.xlsx`);
+    b.textContent = 'Exportar Excel';
+  }catch{ b.textContent = 'No se pudo exportar'; setTimeout(()=>b.textContent='Exportar Excel', 2500); }
 };
-load();
+
+// ---------- Tiempo real ----------
+let tmr; const soon = () => { clearTimeout(tmr); tmr = setTimeout(load, 1500); };
+addEventListener('storage', e => { if(e.key==='egtr_demo2') soon(); });   // modo demo: refleja lo reportado en otra pestaña
+// v2.4: solo con sesión iniciada (la misma de la app)
+(async () => {
+  const ok = true;   // v2.5: los informes son públicos (la cuenta solo se pide para reportar)
+  if(!ok){ $('#needLogin').hidden = false; $$('main > :not(#needLogin)').forEach(x=>x.hidden = true); $('#live').hidden = true; $('#k').hidden = true; return; }
+  if(sb) sb.channel('informes').on('postgres_changes',{event:'*',schema:'public',table:'reports'}, soon).subscribe();
+  setInterval(()=>{ if(!document.hidden) load(); }, sb ? 60000 : 15000);
+  load();
+})();
 }
 </script>
 </body>

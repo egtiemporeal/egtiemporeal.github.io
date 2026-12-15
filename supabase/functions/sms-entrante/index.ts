@@ -9,7 +9,8 @@
 // Llamada: POST https://<proyecto>.supabase.co/functions/v1/sms-entrante?key=<SMS_SECRET>
 //   Cuerpo JSON {"from":"+240222...","text":"EGTR ..."}  o formulario con From/Body (estilo Twilio).
 //
-// Variables (Supabase > Edge Functions > Secrets): SMS_SECRET, SMS_SALT
+// Variables (Supabase > Edge Functions > Secrets): SMS_SECRET
+// Solo acepta SMS de números registrados en la app (perfil con ese teléfono).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const CATS = ["policia","gas_si","gas_no","apagon","luz","robo","accidente","via","agua"];
@@ -44,7 +45,13 @@ Deno.serve(async (req) => {
   if (!from || !text) return new Response("Faltan datos", { status: 400 });
 
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const device = await deviceFromPhone(from);
+  // v2.4: solo se aceptan SMS de teléfonos registrados en la app (el reporte queda a nombre de esa cuenta)
+  const { data: uid } = await sb.rpc("usuario_por_telefono", { p_tel: from });
+  if (!uid) {
+    const msg = "EG Tiempo Real: este número no está registrado. Regístrese en la app con este teléfono para reportar por SMS.";
+    return new Response(JSON.stringify({ ok: 0, errores: ["no registrado"], respuesta: msg }), { headers: { "content-type": "application/json" } });
+  }
+  const device = uid as string;
   let ok = 0; const errores: string[] = [];
 
   for (const line of text.split(/\r?\n/)) {

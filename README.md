@@ -1,4 +1,4 @@
-# EG Tiempo Real · versión 2.2
+# EG Tiempo Real · versión 2.5
 
 Esta app sirve para que la ciudadanía reporte en tiempo real, desde el móvil, lo que pasa en las ciudades de Guinea Ecuatorial: controles en vía, combustible, apagones, robos, cortes de agua, accidentes y vías cortadas. Cada reporte guarda las coordenadas GPS de quien lo envía.
 
@@ -75,6 +75,42 @@ Abra http://localhost:8080 . Para probar el panel de moderación y los datos rea
    ```
 5. Abra `https://SU_CUENTA.github.io/eg-tiempo-real/admin.html` y dé de alta las **gasolineras** y los **barrios**. Lo más fiable es ir a cada sitio con el móvil y pulsar «Usar mi ubicación».
 
+### C bis. Registro de usuarios (v2.4)
+
+Desde la v2.4, para usar la app hay que registrarse (nombre, apellidos, teléfono, ciudad, correo y contraseña). Sin sesión iniciada no se ve el mapa ni los informes. Los demás usuarios ven los reportes sin nombre; solo los moderadores ven quién los hizo (en `admin.html`, pestañas Reportes y Usuarios).
+
+En Supabase → **Authentication**:
+1. **Sign In / Providers → Email**: activado, con **Confirm email** activado.
+2. **URL Configuration**:
+   - **Site URL**: `https://SU_CUENTA.github.io/eg-tiempo-real/`
+   - **Redirect URLs**: añada esa misma dirección y `http://localhost:8097/`
+3. **Emails → SMTP Settings**: el servidor de correo de prueba de Supabase solo envía unos pocos correos por hora. Para usuarios reales, configure un servidor SMTP propio (el del INSESO, Brevo, etc.).
+4. **Emails → Templates**: traduzca al español «Confirm signup» y «Reset password».
+
+### C ter. Novedades de la v2.5
+
+**Consulta libre, cuenta para participar.** El mapa, los avisos oficiales y los informes se ven sin cuenta. Hace falta cuenta para reportar, votar, denunciar, guardar lugares y recibir respuestas. El registro pide solo nombre y teléfono (los apellidos son opcionales y la ciudad se deduce del GPS).
+
+**Registro con el teléfono (código por SMS o WhatsApp).**
+1. Supabase → Authentication → Sign In / Providers → **Phone**: actívelo y elija un proveedor (Twilio, MessageBird, Vonage o Textlocal). Para WhatsApp hace falta Twilio con WhatsApp habilitado.
+2. En `config.js` ponga `AUTH_TELEFONO: true`.
+3. Cada código tiene coste por mensaje. Negocie tarifas con el proveedor, o un acuerdo con GETESA/MUNI.
+
+**Organismos oficiales verificados** (SEGESA, Policía, Protección Civil, distribuidoras…):
+1. Pida a la persona responsable de cada organismo que se registre en la app.
+2. En `admin.html` → **Organismos oficiales**: cree el organismo y asigne a esa persona por su correo.
+3. Desde ese momento verá en su menú **Publicar aviso oficial** y podrá responder a los reportes (Recibido / En curso / Resuelto). «Resuelto» cierra el reporte. Quienes reportaron reciben la respuesta en la campana de notificaciones.
+
+**Gasolineras.** En `admin.html` → Gasolineras y barrios, añada cada estación con su horario. En el mapa aparecen con su estado: verde con combustible, marrón sin combustible y gris sin datos recientes.
+
+**Moderación.** Pestañas **Denuncias** (con 5 denuncias un reporte se oculta hasta su revisión; compromiso público: revisar en menos de 24 h) e **Indicadores** (usuarios activos, reportes, tiempo hasta la primera confirmación y porcentaje de reportes falsos).
+
+**Ayuda por voz en fang y bubi.** Grabe los audios indicados en `audio/LEEME.txt`.
+
+**Cartel con código QR.** Abra `cartel.html` (también se enlaza desde `admin.html`), compruebe la dirección e imprímalo en A4 para gasolineras, mercados y paradas de taxi. Conviene poner la dirección pública en `config.js → APP_URL`.
+
+**Páginas a completar antes del lanzamiento:** `acerca.html` y `privacidad.html` (responsable del servicio y contacto).
+
 ## D. Funciones del servidor (avisos push y SMS)
 
 Requisito: Node.js instalado. Ejecute en PowerShell:
@@ -95,6 +131,8 @@ npx supabase functions deploy sms-entrante --no-verify-jwt
 ```
 
 - **Avisos push**: en Database → Webhooks → Create, elija la tabla `reports`, los eventos INSERT y UPDATE, y el tipo «Supabase Edge Functions» → `notificar`. Añada la cabecera `x-egtr-secret` con el valor de `WEBHOOK_SECRET`.
+- **USSD** (teléfonos sin datos): `npx supabase secrets set USSD_SECRET=una_clave` y `npx supabase functions deploy ussd --no-verify-jwt`. El operador debe dirigir el código USSD acordado (p. ej. `*123#`) a `https://SU_REF.supabase.co/functions/v1/ussd?key=USSD_SECRET`. Menú: 1 Ver mi ciudad · 2 Reportar (solo teléfonos registrados; la ubicación es la del barrio elegido).
+- **Avisos oficiales por push**: cree un segundo webhook en la tabla `avisos`, evento INSERT → función `notificar`, con la misma cabecera `x-egtr-secret`.
 - **SMS**: el operador (GETESA / MUNI) o una pasarela SMS debe reenviar cada SMS recibido en el número acordado a
   `https://SU_REF.supabase.co/functions/v1/sms-entrante?key=SMS_SECRET`
   con JSON `{"from":"+240…","text":"…"}`. Después escriba ese número en `config.js > SMS_NUMERO`. El número del ciudadano no se guarda: se convierte en un código irreversible.
@@ -151,3 +189,19 @@ git push
 - Confirmar los teléfonos de emergencia oficiales en `config.js`.
 - Negociar con el operador el número corto para SMS.
 - Explorar acuerdos con SEGESA, el Ministerio y las distribuidoras de combustible para compartirles los datos abiertos.
+
+## Fases 2 y 3: plan de lanzamiento (no técnico)
+
+**Fase 2 · Acuerdos institucionales (4–8 semanas)**
+- **SEGESA**: cuenta oficial para avisos de cortes programados y respuesta a los apagones reportados.
+- **Policía Nacional y Protección Civil**: cuenta oficial, avisos de seguridad y de lluvias, y validación jurídica de los reportes de controles en vía.
+- **Distribuidoras de combustible**: cuentas oficiales y alta de todas sus estaciones con horario.
+- **GETESA y MUNI**: navegación gratuita (*zero-rating*) para el dominio de la app, número corto para SMS, código USSD y tarifas para los códigos de acceso.
+- **Revisión jurídica**: política de privacidad, condiciones de uso y protección de datos.
+
+**Fase 3 · Piloto y lanzamiento**
+- **Piloto en Malabo (4–6 semanas)** con unos 200 usuarios iniciales: taxistas, mototaxistas, comerciantes de mercado y personal de gasolineras.
+- **Objetivos del piloto** (pestaña Indicadores del panel): 200 usuarios activos por semana, primera confirmación en menos de 15 minutos de mediana, menos del 10 % de reportes falsos y respuesta oficial a la mayoría de los apagones confirmados.
+- **Publicación** en Play Store (apartado F) y como app web en la dirección pública.
+- **Campaña**: radio y TVGE, redes sociales, carteles con QR (`cartel.html`) en gasolineras, mercados y paradas, y el botón «Invitar por WhatsApp» de la app.
+- **Ampliación** a Bata y al resto de ciudades cuando se cumplan los objetivos del piloto.
