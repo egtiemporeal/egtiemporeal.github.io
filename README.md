@@ -1,4 +1,4 @@
-# EG Tiempo Real · versión 2.5
+# EG Tiempo Real · versión 2.6
 
 Esta app sirve para que la ciudadanía reporte en tiempo real, desde el móvil, lo que pasa en las ciudades de Guinea Ecuatorial: controles en vía, combustible, apagones, robos, cortes de agua, accidentes y vías cortadas. Cada reporte guarda las coordenadas GPS de quien lo envía.
 

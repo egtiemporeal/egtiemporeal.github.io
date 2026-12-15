@@ -11,18 +11,23 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1813);--ink:light-dark(#0f1c15,#eef4ef);--mut:light-dark(#4d5e54,#a9bcb0);--line:light-dark(#d5ded8,#2a3d31);--card:light-dark(#ffffff,#15231b);--soft:light-dark(#eef3ef,#1c2e23);--g:#24543a;--b:#1a5590;--r:#a8231b}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
-h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.1}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,"Noto Sans Arabic","Noto Sans SC",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+h1,h2,h3{font-family:Outfit,Inter,"Noto Sans Arabic","Noto Sans SC",sans-serif;margin:0;line-height:1.1}
 button,input,select{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
+[dir=rtl] #gps,[dir=rtl] #loc{right:auto;left:12px}
+[dir=rtl] #demo{left:auto;right:12px}
+[dir=rtl] #aClose{right:auto;left:14px}
+[dir=rtl] .row .d{text-align:start}
+[dir=rtl] #chips,[dir=rtl] #sum{direction:rtl}
 </style>
 </head>
 <body>
@@ -109,7 +114,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
     </form>
     <p id="aMsg" role="status"></p>
     <p class="s" id="aDemo" hidden data-a="demoAuth">Modo demo: la cuenta se guarda solo en este dispositivo. Con Supabase configurado, el registro es real y se confirma por correo.</p>
-    <div class="opts" style="justify-content:center;margin-top:10px"><button data-lang="es">Español</button><button data-lang="fr">Français</button></div>
+    <div class="opts" style="justify-content:center;margin-top:10px"><button data-lang="es">Español</button><button data-lang="fr">Français</button><button data-lang="en">English</button><button data-lang="ar" lang="ar">العربية</button><button data-lang="zh" lang="zh">中文</button></div>
   </div>
 </section>
 
@@ -338,7 +343,7 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
   <p class="s" id="dlInfo"></p>
   <div class="acts"><button class="btn sec" id="dlB" data-t="descargar">Descargar mapa de esta ciudad</button></div>
   <h3 data-t="idioma">Idioma</h3>
-  <div class="opts"><button data-lang="es">Español</button><button data-lang="fr">Français</button></div>
+  <div class="opts"><button data-lang="es">Español</button><button data-lang="fr">Français</button><button data-lang="en">English</button><button data-lang="ar" lang="ar">العربية</button><button data-lang="zh" lang="zh">中文</button></div>
   <h3 data-n="voz">Ayuda por voz</h3>
   <p class="s" data-n="vozS">Escuche en su lengua qué significa cada botón: mantenga pulsado un icono al reportar.</p>
   <div class="opts" id="vozOpts"><button data-voz="">—</button><button data-voz="fang">Fang</button><button data-voz="bubi">Bubi</button></div>
@@ -359,7 +364,7 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
     <li data-t="w3">No use el teléfono mientras conduce.</li>
     <li data-t="w4">En peligro, llame a emergencias: la app no avisa a la policía.</li>
   </ul>
-  <div class="opts" style="margin-bottom:14px"><button data-lang="es">Español</button><button data-lang="fr">Français</button></div>
+  <div class="opts" style="margin-bottom:14px"><button data-lang="es">Español</button><button data-lang="fr">Français</button><button data-lang="en">English</button><button data-lang="ar" lang="ar">العربية</button><button data-lang="zh" lang="zh">中文</button></div>
   <button class="btn pri" id="wOk" style="width:100%" data-t="entendido">Entendido</button>
 </section>
 
@@ -396,6 +401,7 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 <div id="toast" role="status"><span id="tmsg"></span><button id="tAct"></button></div>
 
 <script src="config.js"></script>
+<script src="i18n.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -418,7 +424,7 @@ const TX = {
   emergV:'Números de referencia: confírmelos con las autoridades.',misLugares:'Mis lugares',misLugaresS:'Le avisamos de lo que pase cerca (1 km). Máximo 5.',guardarAqui:'Guardar mi posición',
   avisosDe:'Avisarme de',activarAvisos:'Activar notificaciones',pendientes:'Pendientes de envío',mapaOff:'Mapa sin conexión',descargar:'Descargar mapa de esta ciudad',idioma:'Idioma',mas:'Más',
   datosAbiertos:'Informes en tiempo real',privacidad:'Privacidad y condiciones de uso',w1:'Toque «Reportar» y elija lo que ve. Se envía con su ubicación GPS.',
-  w2:'Es anónimo: no pedimos nombre ni teléfono.',w3:'No use el teléfono mientras conduce.',w4:'En peligro, llame a emergencias: la app no avisa a la policía.',entendido:'Entendido',
+  w2:'Su nombre nunca se muestra en los reportes.',w3:'No use el teléfono mientras conduce.',w4:'En peligro, llame a emergencias: la app no avisa a la policía.',entendido:'Entendido',
   nota:'Detalle opcional (ej.: «frente al mercado»)',seEnvia:n=>`Se envía en ${n} s`,enPausa:'En pausa: pulse «Enviar ya»',ubic:(c,a)=>`Ubicación: ${c} · precisión ±${a} m`,
   esperandoGps:'Esperando GPS… active la ubicación.',gps:a=>`GPS ±${a} m`,gpsNo:'Active la ubicación',gpsSin:'Sin señal GPS',gpsDebil:a=>`Señal GPS débil (±${a} m). Salga al exterior e inténtelo de nuevo.`,
   enviado:c=>`Enviado: ${c}`,deshacer:'Deshacer',cancelado:'Reporte cancelado.',sinConex:'Sin conexión: se enviará al volver la red.',limite:'Ha enviado demasiados reportes. Espere un poco.',
@@ -430,7 +436,7 @@ const TX = {
   cerca1:(c,p,d)=>`${c} a ${d} de «${p}»`,pushNo:'Este navegador no admite avisos.',pushOk:'Avisos activados.',pushLocal:'Avisos activos con la app abierta. Para recibirlos con la app cerrada, el administrador debe configurar la clave VAPID.',
   pushDen:'Ha bloqueado las notificaciones: actívelas en los ajustes del navegador.',qNada:'No hay reportes pendientes.',qHay:n=>`${n} reporte(s) esperando conexión.`,
   smsB:'Enviar por SMS',reintentar:'Reintentar ahora',smsHecho:'Abra su app de mensajes y pulse enviar.',dlNo:'Desactivado: el servidor de mapas público no permite descargas. El mapa ya visto queda guardado igualmente.',
-  dlSi:'Guarda el mapa de la ciudad elegida para usarlo sin datos (zoom 12–16).',dlProg:(a,b)=>`Descargando… ${a} de ${b}`,dlFin:n=>`Mapa guardado (${n} teselas).`,esperaGps:'Esperando su ubicación…',version:v=>`Versión ${v}`,queCiudad:'¿En qué ciudad está?',cambiar:'Cambiar ciudad',aqui:'Usted está aquí',ciudadLejos:(c,n)=>`Su GPS le sitúa en ${n}, lejos de ${c}. Solo puede reportar lo que ocurre donde usted está.`,llamar:'Llamar',avisosOf:'Avisos oficiales',gasolineras:'Gasolineras',pushOff:'Avisos en segundo plano desactivados. Pulse otra vez para activarlos.'},
+  dlSi:'Guarda el mapa de la ciudad elegida para usarlo sin datos (zoom 12–16).',dlProg:(a,b)=>`Descargando… ${a} de ${b}`,dlFin:n=>`Mapa guardado (${n} teselas).`,esperaGps:'Esperando su ubicación…',version:v=>`Versión ${v}`,queCiudad:'¿En qué ciudad está?',cambiar:'Cambiar ciudad',aqui:'Usted está aquí',ciudadLejos:(c,n)=>`Su GPS le sitúa en ${n}, lejos de ${c}. Solo puede reportar lo que ocurre donde usted está.`,llamar:'Llamar',ver:'Ver',avisosOf:'Avisos oficiales',gasolineras:'Gasolineras',pushOff:'Avisos en segundo plano desactivados. Pulse otra vez para activarlos.'},
  fr:{sinRed:'Hors ligne',demo:'Mode démo · données d’exemple',reportar:'Signaler',queOcurre:'Que se passe-t-il ?',ajustar:'Ajuster le point',cancelar:'Annuler',enviarYa:'Envoyer',
   confirmarEnviar:'Confirmer et envoyer',ajusteAyuda:'Déplacez le point ou touchez la carte à l’endroit de l’incident.',conduceT:'Vous conduisez ?',
   conduceS:'Vous semblez être dans un véhicule. Si vous conduisez, n’utilisez pas le téléphone : arrêtez-vous ou demandez à un passager.',pasajero:'Je suis passager',
@@ -438,7 +444,7 @@ const TX = {
   emergV:'Numéros indicatifs : vérifiez-les auprès des autorités.',misLugares:'Mes lieux',misLugaresS:'Nous vous prévenons de ce qui se passe à proximité (1 km). 5 au maximum.',guardarAqui:'Enregistrer ma position',
   avisosDe:'Me prévenir pour',activarAvisos:'Activer les notifications',pendientes:'En attente d’envoi',mapaOff:'Carte hors ligne',descargar:'Télécharger la carte de cette ville',idioma:'Langue',mas:'Plus',
   datosAbiertos:'Rapports en temps réel',privacidad:'Confidentialité et conditions',w1:'Touchez « Signaler » et choisissez ce que vous voyez. L’envoi inclut votre position GPS.',
-  w2:'C’est anonyme : ni nom ni téléphone.',w3:'N’utilisez pas le téléphone en conduisant.',w4:'En danger, appelez les urgences : l’app ne prévient pas la police.',entendido:'Compris',
+  w2:'Votre nom n’apparaît jamais dans les signalements.',w3:'N’utilisez pas le téléphone en conduisant.',w4:'En danger, appelez les urgences : l’app ne prévient pas la police.',entendido:'Compris',
   nota:'Détail facultatif (ex. : « devant le marché »)',seEnvia:n=>`Envoi dans ${n} s`,enPausa:'En pause : touchez « Envoyer »',ubic:(c,a)=>`Position : ${c} · précision ±${a} m`,
   esperandoGps:'En attente du GPS… activez la localisation.',gps:a=>`GPS ±${a} m`,gpsNo:'Activez la localisation',gpsSin:'Pas de signal GPS',gpsDebil:a=>`Signal GPS faible (±${a} m). Sortez à l’extérieur et réessayez.`,
   enviado:c=>`Envoyé : ${c}`,deshacer:'Annuler',cancelado:'Signalement annulé.',sinConex:'Hors ligne : envoi au retour du réseau.',limite:'Trop de signalements. Patientez un peu.',
@@ -450,9 +456,13 @@ const TX = {
   cerca1:(c,p,d)=>`${c} à ${d} de « ${p} »`,pushNo:'Ce navigateur ne gère pas les notifications.',pushOk:'Notifications activées.',pushLocal:'Notifications actives quand l’app est ouverte. Pour les recevoir app fermée, l’administrateur doit configurer la clé VAPID.',
   pushDen:'Notifications bloquées : activez-les dans les réglages du navigateur.',qNada:'Aucun signalement en attente.',qHay:n=>`${n} signalement(s) en attente de réseau.`,
   smsB:'Envoyer par SMS',reintentar:'Réessayer',smsHecho:'Ouvrez vos messages et touchez envoyer.',dlNo:'Désactivé : le serveur de cartes public n’autorise pas les téléchargements. La carte déjà vue reste en mémoire.',
-  dlSi:'Enregistre la carte de la ville choisie pour l’utiliser sans données (zoom 12–16).',dlProg:(a,b)=>`Téléchargement… ${a} sur ${b}`,dlFin:n=>`Carte enregistrée (${n} tuiles).`,esperaGps:'En attente de votre position…',version:v=>`Version ${v}`,queCiudad:'Dans quelle ville êtes-vous ?',cambiar:'Changer de ville',aqui:'Vous êtes ici',ciudadLejos:(c,n)=>`Votre GPS vous situe à ${n}, loin de ${c}. Vous ne pouvez signaler que ce qui se passe là où vous êtes.`,llamar:'Appeler',avisosOf:'Avis officiels',gasolineras:'Stations',pushOff:'Notifications en arrière-plan désactivées. Touchez à nouveau pour les activer.'}
+  dlSi:'Enregistre la carte de la ville choisie pour l’utiliser sans données (zoom 12–16).',dlProg:(a,b)=>`Téléchargement… ${a} sur ${b}`,dlFin:n=>`Carte enregistrée (${n} tuiles).`,esperaGps:'En attente de votre position…',version:v=>`Version ${v}`,queCiudad:'Dans quelle ville êtes-vous ?',cambiar:'Changer de ville',aqui:'Vous êtes ici',ciudadLejos:(c,n)=>`Votre GPS vous situe à ${n}, loin de ${c}. Vous ne pouvez signaler que ce qui se passe là où vous êtes.`,llamar:'Appeler',ver:'Voir',avisosOf:'Avis officiels',gasolineras:'Stations',pushOff:'Notifications en arrière-plan désactivées. Touchez à nouveau pour les activer.'}
 };
-let lang = store.get('egtr_lang', (navigator.language||'es').startsWith('fr') ? 'fr' : 'es');
+const I18N = window.EGTR_I18N || {};
+for(const L in I18N) TX[L] = I18N[L].TX;
+const LANGS = ['es','fr','en','ar','zh'];
+let lang = store.get('egtr_lang', LANGS.find(l => (navigator.language||'es').toLowerCase().startsWith(l)) || 'es');
+if(!LANGS.includes(lang)) lang = 'es';
 const t = (k,...a) => { const v = (TX[lang]||TX.es)[k] ?? TX.es[k]; return typeof v === 'function' ? v(...a) : v; };
 
 // ---------- Categorías ----------
@@ -467,8 +477,8 @@ const CATS = {
   via:      {es:'Vía cortada / inundación',fr:'Route coupée / inondation',s:['Vías cortadas','Routes coupées'],c:'#4f3f80',h:12,i:P('<path d="M3 8h18v5H3zM6 13v7M18 13v7M7 8l4 5M13 8l4 5"/>')},
   agua:     {es:'Corte de agua',fr:'Coupure d’eau',s:['Sin agua','Sans eau'],c:'#1d6f93',h:12,i:P('<path d="M12 2s6 7 6 12a6 6 0 0 1-12 0c0-5 6-12 6-12z"/><path d="M3 3l18 18"/>')}
 };
-const cn = k => CATS[k][lang] || CATS[k].es;
-const cs = k => CATS[k].s[lang==='fr'?1:0];
+const cn = k => CATS[k][lang] || I18N[lang]?.CAT?.[k]?.[0] || CATS[k].es;
+const cs = k => lang==='fr' ? CATS[k].s[1] : (I18N[lang]?.CAT?.[k]?.[1] || CATS[k].s[0]);
 // Segundo toque opcional: [clave, [[valor, ES, FR], ...]]
 const DET = {
   policia:  [['tipo',[['control','Control de documentos','Contrôle de papiers'],['patrulla','Patrulla','Patrouille']]]],
@@ -481,7 +491,8 @@ const DET = {
   via:      [['causa',[['inundacion','Inundación','Inondation'],['obras','Obras','Travaux'],['otro','Otro','Autre']]]],
   agua:     [['zona',[['toda','Toda la zona','Tout le quartier'],['calle','Solo mi calle','Ma rue seulement']]]]
 };
-const detLabel = (cat, k, v) => { const g = (DET[cat]||[]).find(x=>x[0]===k); const o = g && g[1].find(x=>x[0]===v); return o ? o[lang==='fr'?2:1] : ''; };
+const optL = o => lang==='fr' ? o[2] : (I18N[lang]?.DET?.[o[1]] || o[1]);
+const detLabel = (cat, k, v) => { const g = (DET[cat]||[]).find(x=>x[0]===k); const o = g && g[1].find(x=>x[0]===v); return o ? optL(o) : ''; };
 
 const CITIES = [
   ['Malabo',3.7504,8.7832],['Bata',1.8639,9.7658],['Ebebiyin',2.1511,11.3353],['Mongomo',1.6274,11.3164],
@@ -505,11 +516,11 @@ const fmtD = m => m<1000?`${Math.round(m/10)*10} m`:`${(m/1000).toFixed(1)} km`;
 
 // ---------- Idioma ----------
 function applyLang(){
-  document.documentElement.lang = lang;
+  document.documentElement.lang = lang; document.documentElement.dir = lang==='ar' ? 'rtl' : 'ltr';
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '2.5');
+  $('#ver').textContent = t('version', '2.6');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -740,7 +751,7 @@ function openPending(cat, at){
   const c = CATS[cat];
   $('#pIc').style.background = c.c; $('#pIc').innerHTML = c.i; $('#pName').textContent = `${cn(cat)} · ${repCity}`;
   $('#pOpts').innerHTML = (DET[cat]||[]).map(([k,opts])=>`<div class="grp"><div class="opts" data-g="${k}">${
-    opts.map(o=>`<button data-v="${o[0]}" aria-pressed="false">${esc(o[lang==='fr'?2:1])}</button>`).join('')}</div></div>`).join('');
+    opts.map(o=>`<button data-v="${o[0]}" aria-pressed="false">${esc(optL(o))}</button>`).join('')}</div></div>`).join('');
   $('#note').value = '';
   openSheet('#sheetP'); tickP();
   clearInterval(pend.iv); pend.iv = setInterval(()=>{ if(!pend || pend.paused) return; pend.left--; tickP(); if(pend.left<=0) sendPending(); }, 1000);
@@ -897,7 +908,7 @@ async function checkAlert(r){
   if(!hit) return;
   notified.add(r.id+'|'+(r.n_reportes||1));
   const msg = t('cerca1', cn(r.category), hit.p.nombre, fmtD(hit.d));
-  buzz([60,60,60]); toast(msg, lang==='fr'?'Voir':'Ver', () => map.setView([r.lat,r.lng],17));
+  buzz([60,60,60]); toast(msg, t('ver'), () => map.setView([r.lat,r.lng],17));
   if(document.hidden && 'Notification' in window && Notification.permission==='granted'){
     try{ const reg = await navigator.serviceWorker?.getRegistration(); reg ? reg.showNotification('EG Tiempo Real',{body:msg, icon:'icon-192.png', tag:r.id}) : new Notification('EG Tiempo Real',{body:msg}); }catch{}
   }
@@ -1096,6 +1107,7 @@ Object.assign(AU.es,{sinCuenta:'Seguir sin cuenta',anonimo:'Su nombre nunca se m
   apellidosOpc:'Apellidos (opcional)',nombrePrimera:'Nombre y apellidos (solo la primera vez)',enviarCodigo:'Recibir código',codigo:'Código de 6 cifras',verificar:'Verificar y entrar',otroNumero:'Cambiar de número'});
 Object.assign(AU.fr,{sinCuenta:'Continuer sans compte',anonimo:'Votre nom n’apparaît jamais dans les signalements. Seuls les modérateurs peuvent le voir, pour éviter les abus.',conTelefono:'Téléphone',
   apellidosOpc:'Nom (facultatif)',nombrePrimera:'Prénom et nom (la première fois seulement)',enviarCodigo:'Recevoir le code',codigo:'Code à 6 chiffres',verificar:'Vérifier et entrer',otroNumero:'Changer de numéro'});
+for(const L in I18N){ AU[L] = I18N[L].AU; NX[L] = I18N[L].NX; }
 document.addEventListener('click', e => { if(e.target.closest('[data-lang]')) applyN(); });
 
 const pad2 = n => String(n).padStart(2,'0');

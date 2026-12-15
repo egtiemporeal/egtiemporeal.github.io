@@ -9,7 +9,7 @@ window.EGTR_CONFIG = {
   SUPABASE_ANON_KEY: "",
 
   // --- Dirección pública de la app (para el cartel con código QR y los enlaces compartidos) ---
-  APP_URL: "",
+  APP_URL: "https://joseeko2006.github.io/eg-tiempo-real/",
 
   // --- Registro con teléfono (código por SMS o WhatsApp) ---
   // Póngalo en true cuando haya configurado un proveedor de SMS/WhatsApp en Supabase (ver README, apartado «C ter»).
