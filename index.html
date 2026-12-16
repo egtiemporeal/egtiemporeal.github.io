@@ -79,6 +79,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
         <p class="s" id="tSent"></p>
         <label><span data-a="codigo">Código de 6 cifras</span><input class="inp" id="tCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
         <button class="btn pri" data-a="verificar">Verificar y entrar</button>
+        <button type="button" class="btn sec" id="tResend" disabled></button>
+        <button type="button" class="lk" id="tResendAlt" hidden></button>
         <button type="button" class="lk" id="tBack" data-a="otroNumero">Cambiar de número</button>
       </div>
     </form>
@@ -700,7 +702,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '4.0.1');
+  $('#ver').textContent = t('version', '4.1');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -1682,17 +1684,45 @@ $('#fTel').onsubmit = async e => { e.preventDefault();
   if(!$('#tOk').checked) return aMsg(at('eAcepto'));
   const tel = normTel(raw); busy(e.target, true);
   try{
-    if(!DEMO){
-      const [no, ...ap] = nombre.split(' ');
-      const { error } = await sb.auth.signInWithOtp({ phone:tel, options:{ channel:canal, data:{ nombre:no||'', apellidos:ap.join(' '), telefono:tel, ciudad: me ? nearestCity(me.lat,me.lng) : '' } } });
-      if(error) return aMsg(/fetch|network/i.test(error.message) ? at('eRed') : error.message);
-    }
-    telPend = {tel, nombre}; $('#telStep1').hidden = true; $('#telStep2').hidden = false;
-    $('#tSent').textContent = nt('codigoEnviado', tel, canal==='whatsapp'?'WhatsApp':'SMS') + (DEMO ? ' ' + nt('demoCodigo') : '');
-    aMsg(''); $('#tCode').focus();
+    if(!(await enviarCodigo(tel, nombre, canal))) return;
+    $('#telStep1').hidden = true; $('#telStep2').hidden = false; aMsg(''); $('#tCode').focus();
   } finally { busy(e.target, false); }
 };
-$('#tBack').onclick = () => { $('#telStep1').hidden = false; $('#telStep2').hidden = true; aMsg(''); };
+// v4.1: enviar y reenviar el código (se puede reenviar pasado un minuto, por el mismo canal o por el otro)
+const RX = {es:{re:s=>s>0?`Reenviar código (${s} s)`:'Reenviar código',alt:c=>`¿No le llega? Enviar por ${c}`,espere:'Espere un minuto antes de pedir otro código.',ok:'Código reenviado.'},
+  fr:{re:s=>s>0?`Renvoyer le code (${s} s)`:'Renvoyer le code',alt:c=>`Rien reçu ? Envoyer par ${c}`,espere:'Attendez une minute avant de demander un autre code.',ok:'Code renvoyé.'},
+  en:{re:s=>s>0?`Resend code (${s} s)`:'Resend code',alt:c=>`Not arriving? Send by ${c}`,espere:'Wait a minute before requesting another code.',ok:'Code resent.'},
+  ar:{re:s=>s>0?`إعادة إرسال الرمز (${s} ث)`:'إعادة إرسال الرمز',alt:c=>`لم يصل؟ أرسل عبر ${c}`,espere:'انتظر دقيقة قبل طلب رمز آخر.',ok:'أُعيد إرسال الرمز.'},
+  zh:{re:s=>s>0?`重新发送验证码（${s} 秒）`:'重新发送验证码',alt:c=>`没收到？通过 ${c} 发送`,espere:'请等待一分钟后再请求新的验证码。',ok:'验证码已重新发送。'}};
+const rx = (k,...a) => { const v = (RX[lang]||RX.es)[k]; return typeof v==='function' ? v(...a) : v; };
+const canalN = c => c==='whatsapp' ? 'WhatsApp' : 'SMS';
+let reIv = null;
+function cuentaReenvio(){
+  clearInterval(reIv); const fin = Date.now() + 60000;
+  const tick = () => { const s = Math.max(0, Math.ceil((fin - Date.now())/1000));
+    $('#tResend').textContent = rx('re', s); $('#tResend').disabled = s > 0;
+    $('#tResendAlt').hidden = s > 0; if(telPend) $('#tResendAlt').textContent = rx('alt', canalN(telPend.canal==='whatsapp' ? 'sms' : 'whatsapp'));
+    if(!s) clearInterval(reIv); };
+  tick(); reIv = setInterval(tick, 1000);
+}
+async function enviarCodigo(tel, nombre, canal){
+  if(!DEMO){
+    const [no, ...ap] = (nombre||'').split(' ');
+    const { error } = await sb.auth.signInWithOtp({ phone:tel, options:{ channel:canal, data:{ nombre:no||'', apellidos:ap.join(' '), telefono:tel, ciudad: me ? nearestCity(me.lat,me.lng) : '' } } });
+    if(error){ const m = String(error.message||''); aMsg(/fetch|network/i.test(m) ? at('eRed') : /seconds|rate|security purposes|too many/i.test(m) ? rx('espere') : m); return false; }
+  }
+  telPend = {tel, nombre, canal};
+  $('#tSent').textContent = nt('codigoEnviado', tel, canalN(canal)) + (DEMO ? ' ' + nt('demoCodigo') : '');
+  cuentaReenvio(); return true;
+}
+async function reenviar(canal){
+  if(!telPend) return; $('#tResend').disabled = true; $('#tResendAlt').hidden = true;
+  if(await enviarCodigo(telPend.tel, telPend.nombre, canal)){ aMsg(rx('ok'), true); $('#tCode').value = ''; $('#tCode').focus(); }
+  else cuentaReenvio();
+}
+$('#tResend').onclick = () => reenviar(telPend ? telPend.canal : 'sms');
+$('#tResendAlt').onclick = () => reenviar(telPend && telPend.canal==='whatsapp' ? 'sms' : 'whatsapp');
+$('#tBack').onclick = () => { clearInterval(reIv); $('#telStep1').hidden = false; $('#telStep2').hidden = true; aMsg(''); };
 
 // ---------- Reputación e insignias ----------
 async function loadRep(){
