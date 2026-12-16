@@ -700,7 +700,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '4.0');
+  $('#ver').textContent = t('version', '4.0.1');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;

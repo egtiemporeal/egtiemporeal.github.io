@@ -6,6 +6,7 @@
 <title>EG Tiempo Real · Moderación</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f5f7f5,#0e1813);--ink:light-dark(#0f1c15,#eef4ef);--mut:light-dark(#4d5e54,#a9bcb0);--line:light-dark(#d5ded8,#2a3d31);--card:light-dark(#fff,#15231b);--g:#24543a;--r:#a8231b}
@@ -33,6 +34,11 @@ tr.oc td{opacity:.5}
 .tag{display:inline-block;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700;color:#fff}
 .msg{color:var(--mut);margin:8px 0 0}
 [hidden]{display:none!important}
+#mapM{position:fixed;inset:0;z-index:5000;background:#0009;display:grid;place-items:center;padding:16px}
+#mapM[hidden]{display:none}
+#mapM .bx{background:var(--card,#fff);border-radius:16px;width:min(900px,100%);height:min(640px,92vh);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+#mapM .hd{display:flex;gap:10px;align-items:center;padding:10px 14px;flex-wrap:wrap}#mapM .hd b{flex:1}
+#mapD{width:100%;height:100%}
 </style>
 </head>
 <body>
@@ -146,6 +152,7 @@ tr.oc td{opacity:.5}
   </section>
 </main>
 <script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
@@ -195,7 +202,7 @@ function drawRep(){
     (!st || (st==='oc' ? r.oculto : (r.denies > r.confirms || (r.score_min ?? 0) < 0))));
   $('#rt').innerHTML = list.map(r => { const n = NAMES[r.category]||[r.category,'#555'];
     return `<tr class="${r.oculto?'oc':''}"><td>${fdt(r.created_at)}</td><td><span class="tag" style="background:${n[1]}">${esc(n[0])}</span></td>
-    <td>${esc([r.lugar_nombre,r.zona,r.barrio!==r.zona?r.barrio:null,r.city].filter(Boolean).join(', '))}${r.zona?'<br><small>Zona indicada por el informante: '+esc(r.zona)+'</small>':''}<br><a href="https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=18/${r.lat}/${r.lng}" target="_blank" rel="noopener">Ver en mapa</a></td>
+    <td>${esc([r.lugar_nombre,r.zona,r.barrio!==r.zona?r.barrio:null,r.city].filter(Boolean).join(', '))}${r.zona?'<br><small>Zona indicada por el informante: '+esc(r.zona)+'</small>':''}<br><a href="#" data-map="${r.lat},${r.lng}" data-maplbl="${esc(NAMES[r.category]?.[0] || PT[r.tipo] || '')}">Ver en mapa</a></td>
     <td>${esc(r.note||'')}</td><td>${r.n_reportes} / ${r.confirms} / ${r.denies}</td><td>${esc(r.informantes||'—')}</td><td>${r.score_min ?? 0}${r.bloqueados?' · bloqueado':''}</td><td>${esc(r.canales||'')}</td>
     <td><button class="btn" data-hide="${r.id}" data-v="${!r.oculto}">${r.oculto?'Mostrar':'Ocultar'}</button>
     <button class="btn dan" data-ban="${r.id}">Bloquear informante</button></td></tr>`; }).join('') || '<tr><td colspan="9">Sin reportes.</td></tr>';
@@ -211,7 +218,7 @@ $('#rt').onclick = async e => {
 async function loadLug(){
   const { data } = await sb.from('lugares').select('*').order('ciudad').order('tipo').order('nombre');
   $('#lgt').innerHTML = (data||[]).map(l=>`<tr><td>${esc(l.tipo)}</td><td>${esc(l.nombre)}</td><td>${esc(l.ciudad||'')}</td>
-    <td>${(+l.lat).toFixed(5)}, ${(+l.lng).toFixed(5)}${l.horario?'<br>'+esc(l.horario):''}</td><td><button class="btn dan" data-del="${l.id}">Eliminar</button></td></tr>`).join('') || '<tr><td colspan="5">Aún no hay lugares.</td></tr>';
+    <td><a href="#" data-map="${l.lat},${l.lng}" data-maplbl="${esc(l.nombre)}">${(+l.lat).toFixed(5)}, ${(+l.lng).toFixed(5)}</a>${l.horario?'<br>'+esc(l.horario):''}</td><td><button class="btn dan" data-del="${l.id}">Eliminar</button></td></tr>`).join('') || '<tr><td colspan="5">Aún no hay lugares.</td></tr>';
 }
 $('#gpsB').onclick = () => navigator.geolocation.getCurrentPosition(p => { $('#lla').value = p.coords.latitude.toFixed(6); $('#llo').value = p.coords.longitude.toFixed(6);
   $('#lgm').textContent = `Precisión ±${Math.round(p.coords.accuracy)} m`; }, () => $('#lgm').textContent = 'No se pudo obtener la ubicación.', {enableHighAccuracy:true});
@@ -243,7 +250,7 @@ async function loadPro(){
   $('#proN').textContent = data.length ? `(${data.length})` : '';
   $('#prt').innerHTML = data.map(x => `<tr><td>${fdt(x.created_at)}</td><td>${esc(PT[x.tipo]||x.tipo)}</td>
     <td><input data-prn="${x.id}" value="${esc(x.nombre)}" maxlength="80" style="min-width:180px">${x.detalle?'<br><small>'+esc(x.detalle)+'</small>':''}</td><td>${esc(x.ciudad||'')}</td>
-    <td><a href="https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=18/${x.lat}/${x.lng}" target="_blank" rel="noopener">Ver en mapa</a></td>
+    <td><a href="#" data-map="${x.lat},${x.lng}" data-maplbl="${esc(NAMES[x.category]?.[0] || PT[x.tipo] || '')}">Ver en mapa</a></td>
     <td>${esc(x.cerca||'—')}</td><td>${esc(x.autor||'—')}</td>
     <td><button class="btn pri" data-pra="${x.id}">Aprobar</button> <button class="btn dan" data-prr="${x.id}">Rechazar</button></td></tr>`).join('') || '<tr><td colspan="8">No hay propuestas pendientes.</td></tr>';
 }
@@ -347,6 +354,28 @@ $('#dt').onclick = async e => { const b = e.target.closest('[data-dev]'); if(!b)
 
 if(sb) start();
 }
+</script>
+<div id="mapM" hidden><div class="bx"><div class="hd"><b id="mapT"></b><a class="btn" id="mapG" target="_blank" rel="noopener">Abrir en Google Maps</a><button class="btn" id="mapX">Cerrar</button></div><div id="mapD"></div></div></div>
+<script>
+// Mapa interno para «Ver en mapa» (mismo proveedor que la app)
+(function(){
+  const CFG = window.EGTR_CONFIG || {}; let mp = null, mk = null;
+  const TILE = CFG.TILE_URL || (CFG.CARTO_KEY ? `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CFG.CARTO_KEY)}` : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+  const ATTR = CFG.TILE_ATRIBUCION || '© OpenStreetMap' + (CFG.CARTO_KEY ? ' · © CARTO' : '');
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-map]'); if(!a) return; e.preventDefault();
+    const [lat, lng] = a.dataset.map.split(',').map(Number); if(!isFinite(lat) || !isFinite(lng)) return;
+    document.getElementById('mapT').textContent = `${a.dataset.maplbl || 'Ubicación'} · ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    document.getElementById('mapG').href = `https://www.google.com/maps?q=${lat},${lng}`;
+    document.getElementById('mapM').hidden = false;
+    if(!window.L){ window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank', 'noopener'); document.getElementById('mapM').hidden = true; return; }
+    if(!mp){ mp = L.map('mapD'); L.tileLayer(TILE, {maxZoom:19, attribution:ATTR, crossOrigin:true}).addTo(mp); }
+    setTimeout(() => { mp.invalidateSize(); mp.setView([lat, lng], 17); if(mk) mk.remove(); mk = L.circleMarker([lat, lng], {radius:11, color:'#fff', weight:3, fillColor:'#a8231b', fillOpacity:1}).addTo(mp); L.circle([lat,lng],{radius:60,color:'#a8231b',weight:1,fillOpacity:.08,interactive:false}).addTo(mp); }, 50);
+  });
+  document.getElementById('mapX').onclick = () => document.getElementById('mapM').hidden = true;
+  document.getElementById('mapM').onclick = e => { if(e.target.id==='mapM') e.target.hidden = true; };
+  document.addEventListener('keydown', e => { if(e.key==='Escape') document.getElementById('mapM').hidden = true; });
+})();
 </script>
 </body>
 </html>
