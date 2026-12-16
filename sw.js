@@ -1,5 +1,5 @@
 // EG Tiempo Real — service worker v2: funcionamiento sin conexión y avisos push
-const V = 'egtr-v3-2';
+const V = 'egtr-v3-3';
 const TILES = 'egtr-tiles-2';   // la caché anterior podía contener teselas bloqueadas: se descarta
 const SHELL = ['./', 'index.html', 'config.js', 'i18n.js', 'nativo.js', 'manifest.webmanifest', 'datos.html', 'privacidad.html', 'acerca.html',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'sc-apagon.png', 'sc-gas_si.png', 'sc-policia.png', 'sc-robo.png'];

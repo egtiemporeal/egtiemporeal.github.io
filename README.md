@@ -274,3 +274,8 @@ Con Node 24, JDK 21 y Android Studio: `cd app-movil`, `npm install`, `npm run an
 - Buzón «💡 Sugerir una mejora» (menú): con o sin cuenta, máx. 5 al día por dispositivo; todos ven las propuestas y pueden apoyarlas;
   los moderadores responden desde admin.html → Sugerencias (quien tenga cuenta recibe la respuesta como notificación).
 - Vuelva a ejecutar supabase.sql y a desplegar las funciones notificar y sms-entrante.
+
+## v3.3 — Más tiempo antes del envío automático
+- La cuenta atrás pasa de 6 a 30 segundos por defecto (`CUENTA_ATRAS` en config.js).
+- Cada usuario puede elegir en el menú «Envío del reporte»: 15, 30 o 60 segundos, o «Solo al pulsar Enviar ya».
+- Tocar el campo de zona o el detalle sigue pausando la cuenta atrás.

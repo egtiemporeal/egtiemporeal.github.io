@@ -376,6 +376,9 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
   <p class="s" id="dlInfo"></p>
   <div class="acts"><button class="btn sec" id="dlB" data-t="descargar">Descargar mapa de esta ciudad</button></div>
   <div id="apkBox" hidden><h3 id="apkT">App para Android</h3><p class="s" id="apkS"></p><div class="acts"><a class="btn pri" id="apkB" style="flex-basis:100%;display:flex;align-items:center;justify-content:center;text-decoration:none" rel="noopener">Descargar</a></div></div>
+  <h3 id="envT">Envío del reporte</h3>
+  <p class="s" id="envS"></p>
+  <div class="opts" id="envOpts"></div>
   <h3 data-t="idioma">Idioma</h3>
   <div class="opts"><button data-lang="es">Español</button><button data-lang="fr">Français</button><button data-lang="en">English</button><button data-lang="ar" lang="ar">العربية</button><button data-lang="zh" lang="zh">中文</button></div>
   <h3 data-n="voz">Ayuda por voz</h3>
@@ -625,7 +628,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '3.2');
+  $('#ver').textContent = t('version', '3.3');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -900,15 +903,31 @@ function prepZona(lat, lng){
 $('#zSug').onclick = e => { const b = e.target.closest('[data-z]'); if(!b) return;
   const same = $('#zona').value === b.dataset.z; $('#zona').value = same ? '' : b.dataset.z;
   $('#zSug').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', !same && x===b));
-  buzz(10); if(pend && !pend.paused){ pend.left = Math.max(pend.left,4); tickP(); } };
+  buzz(10); if(pend && !pend.paused){ pend.left = Math.max(pend.left, Math.min(10, pend.total)); tickP(); } };
 $('#zona').addEventListener('focus', pauseP);
 $('#zona').addEventListener('input', () => $('#zSug').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.z===$('#zona').value)));
+
+// v3.3: tiempo antes del envío automático, a elegir por cada usuario (0 = solo al pulsar «Enviar ya»)
+const ENV_OPC = [15, 30, 60, 0];
+const envioSecs = () => { const v = store.get('egtr_envio', CFG.CUENTA_ATRAS ?? 30); return ENV_OPC.includes(v) ? v : 30; };
+const ENVX = {es:['Envío del reporte','Tiempo para revisar, elegir detalles o escribir la zona antes de que el reporte se envíe solo.',n=>`${n} segundos`,'Solo al pulsar «Enviar ya»'],
+  fr:['Envoi du signalement','Temps pour vérifier, choisir des détails ou écrire la zone avant l’envoi automatique.',n=>`${n} secondes`,'Seulement en touchant « Envoyer »'],
+  en:['Sending the report','Time to check, pick details or type the area before the report is sent automatically.',n=>`${n} seconds`,'Only when I tap “Send now”'],
+  ar:['إرسال البلاغ','وقت للمراجعة واختيار التفاصيل أو كتابة المنطقة قبل الإرسال التلقائي.',n=>`${n} ثانية`,'فقط عند لمس «أرسل الآن»'],
+  zh:['发送报告','自动发送前用于检查、选择细节或填写区域的时间。',n=>`${n} 秒`,'仅在点击“立即发送”时']};
+function renderEnvio(){
+  const x = ENVX[lang] || ENVX.es, cur = envioSecs();
+  $('#envT').textContent = x[0]; $('#envS').textContent = x[1];
+  $('#envOpts').innerHTML = ENV_OPC.map(v => `<button type="button" data-env="${v}" aria-pressed="${v===cur}">${esc(v ? x[2](v) : x[3])}</button>`).join('');
+}
+$('#envOpts').onclick = e => { const b = e.target.closest('[data-env]'); if(!b) return; store.set('egtr_envio', +b.dataset.env); buzz(10); renderEnvio(); };
 
 // Confirmación con cuenta atrás: si no toca nada, se envía solo
 let pend = null;
 function openPending(cat, at){
   buzz(15);
-  pend = {cat, extra:{}, lat:at?at.lat:me.lat, lng:at?at.lng:me.lng, left:6, total:6, paused:false};
+  const secs = envioSecs();
+  pend = {cat, extra:{}, lat:at?at.lat:me.lat, lng:at?at.lng:me.lng, left:secs||1, total:secs||1, paused:!secs};
   const c = CATS[cat];
   $('#pIc').style.background = c.c; $('#pIc').innerHTML = c.i; $('#pName').textContent = `${cn(cat)} · ${repCity}`;
   $('#pOpts').innerHTML = (DET[cat]||[]).map(([k,opts])=>`<div class="grp"><div class="opts" data-g="${k}">${
@@ -931,7 +950,7 @@ $('#pOpts').onclick = e => { const b=e.target.closest('button'); if(!b||!pend) r
   const g = b.closest('[data-g]').dataset.g, was = b.getAttribute('aria-pressed')==='true';
   b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
   if(was) delete pend.extra[g]; else { pend.extra[g]=b.dataset.v; b.setAttribute('aria-pressed','true'); }
-  buzz(10); if(!pend.paused){ pend.left = Math.max(pend.left,4); tickP(); } };
+  buzz(10); if(!pend.paused){ pend.left = Math.max(pend.left, Math.min(10, pend.total)); tickP(); } };
 $('#note').addEventListener('focus', pauseP);
 $('#pNo').onclick = () => { if(pend) clearInterval(pend.iv); pend=null; repCity=null; repCat=null; closeSheets(); toast(t('cancelado')); };
 $('#pYes').onclick = () => sendPending();
@@ -1384,7 +1403,7 @@ function renderApk(){
   const x = APK[lang] || APK.es; $('#apkT').textContent = x[0]; $('#apkS').textContent = x[1];
   $('#apkB').textContent = CFG.PLAY_URL ? 'Google Play' : x[2]; $('#apkB').href = CFG.PLAY_URL || CFG.APK_URL;
 }
-$('#menuB').onclick = () => { renderApk(); $('#sugB').textContent = sx().boton; renderPlaces(); renderQueue(); renderDl(); openSheet('#sheetM'); };
+$('#menuB').onclick = () => { renderApk(); renderEnvio(); $('#sugB').textContent = sx().boton; renderPlaces(); renderQueue(); renderDl(); openSheet('#sheetM'); };
 
 // ---------- Aviso breve ----------
 let tt, tFn;

@@ -40,6 +40,9 @@ window.EGTR_CONFIG = {
   // Cuando la app esté en Google Play, ponga aquí su enlace (tiene prioridad sobre el APK).
   PLAY_URL: "",
 
+  // --- Segundos antes de que un reporte se envíe solo (cada usuario puede cambiarlo en el menú). 0 = solo al pulsar «Enviar ya». ---
+  CUENTA_ATRAS: 30,
+
   // --- Teléfonos de emergencia ---
   // Tomados de la guía de viaje de GOV.UK: VERIFÍQUELOS con fuentes oficiales nacionales.
   EMERGENCIAS: [
@@ -48,5 +51,5 @@ window.EGTR_CONFIG = {
     { n: "Ambulancia", t: "3101" }
   ],
 
-  VERSION: "3.2"
+  VERSION: "3.3"
 };
