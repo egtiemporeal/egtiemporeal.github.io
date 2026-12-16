@@ -702,7 +702,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '4.2');
+  $('#ver').textContent = t('version', '4.3');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -1189,6 +1189,7 @@ async function checkAlert(r){
 // Avisos en segundo plano (push)
 const b64 = s => { const p='='.repeat((4-s.length%4)%4); const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); };
 const NAT = window.EGTR_NATIVE;
+window.addEventListener('egtr-push-token', () => savePush());   // app nativa: nuevo identificador de Firebase
 async function savePush(){
   if(NAT){ const ep = NAT.push.endpoint(); if(DEMO || !ep) return;
     try{ await sb.rpc('guardar_suscripcion',{p_endpoint:ep, p_p256dh:'-', p_auth:'-', p_lugares:places, p_categorias:alertCats, p_idioma:lang}); }catch{}

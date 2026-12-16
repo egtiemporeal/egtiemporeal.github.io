@@ -85,34 +85,36 @@
   };
   if (P.App) P.App.addListener('appUrlOpen', ({ url }) => irA(url));
 
-  // ---------- Notificaciones push nativas (Firebase Cloud Messaging, Android) ----------
-  const PN = P.PushNotifications;
+  // ---------- Notificaciones push nativas (Firebase Cloud Messaging en Android e iOS) ----------
+  // Plugin @capacitor-firebase/messaging: devuelve un identificador FCM en las dos plataformas,
+  // así el mismo servidor (función «notificar») envía a iPhone y a Android.
+  const FM = P.FirebaseMessaging;
   const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
-  let registro = null;
-  if (PN && PLAT === 'android' && CFG.PUSH_NATIVO) {
-    PN.addListener('registration', t => { ls.set('egtr_fcm', t.value); registro && registro('ok'); registro = null; });
-    PN.addListener('registrationError', () => { registro && registro('error'); registro = null; });
-    PN.addListener('pushNotificationActionPerformed', a => { const u = a && a.notification && a.notification.data && a.notification.data.url; if (u) irA(new URL(u, (CFG.APP_URL || 'https://app/')).href); });
-    // Si ya estaban activadas, se renueva el registro (el identificador puede cambiar)
-    if (ls.get('egtr_fcm') && ls.get('egtr_fcm_on') === '1') PN.register().catch(() => {});
+  const soportado = !!(FM && CFG.PUSH_NATIVO);
+  const guardar = t => { if (!t) return; const cambia = t !== ls.get('egtr_fcm'); ls.set('egtr_fcm', t); if (cambia && ls.get('egtr_fcm_on') === '1') window.dispatchEvent(new Event('egtr-push-token')); };
+  if (soportado) {
+    FM.addListener('tokenReceived', e => guardar(e && e.token)).catch(() => {});
+    FM.addListener('notificationActionPerformed', e => { const d = e && e.notification && e.notification.data; const u = d && (d.url || (d.data && d.data.url)); if (u) irA(new URL(u, (CFG.APP_URL || 'https://app/')).href); }).catch(() => {});
+    if (ls.get('egtr_fcm_on') === '1') FM.getToken().then(r => guardar(r && r.token)).catch(() => {});   // el identificador puede cambiar
   }
   const push = {
-    soportado: !!(PN && PLAT === 'android' && CFG.PUSH_NATIVO),
+    soportado,
     estado: () => ls.get('egtr_fcm_on') === '1' && ls.get('egtr_fcm') ? 'on' : 'off',
     endpoint: () => ls.get('egtr_fcm_on') === '1' && ls.get('egtr_fcm') ? 'fcm:' + ls.get('egtr_fcm') : null,
     async activar() {
-      if (!push.soportado) return 'local';
+      if (!soportado) return 'local';
       try {
-        let p = await PN.checkPermissions();
-        if (p.receive !== 'granted') p = await PN.requestPermissions();
+        let p = await FM.checkPermissions();
+        if (p.receive !== 'granted') p = await FM.requestPermissions();
         if (p.receive !== 'granted') return 'denied';
-        try { await PN.createChannel({ id: 'avisos', name: 'Avisos de EG Tiempo Real', description: 'Sucesos cerca de sus lugares y avisos oficiales', importance: 5, visibility: 1, vibration: true }); } catch {}
-        const r = await new Promise(res => { registro = res; setTimeout(() => { if (registro) { registro = null; res('error'); } }, 20000); PN.register().catch(() => res('error')); });
-        if (r === 'ok') ls.set('egtr_fcm_on', '1');
-        return r;
+        if (PLAT === 'android') { try { await FM.createChannel({ id: 'avisos', name: 'Avisos de EG Tiempo Real', description: 'Sucesos cerca de sus lugares y avisos oficiales', importance: 5, visibility: 1, vibration: true }); } catch {} }
+        const r = await Promise.race([FM.getToken(), new Promise((_, no) => setTimeout(() => no(new Error('tiempo')), 20000))]);
+        if (!r || !r.token) return 'error';
+        ls.set('egtr_fcm', r.token); ls.set('egtr_fcm_on', '1');
+        return 'ok';
       } catch { return 'error'; }
     },
-    async desactivar() { const ep = push.endpoint(); ls.set('egtr_fcm_on', null); try { await PN.unregister(); } catch {} return ep; }
+    async desactivar() { const ep = push.endpoint(); ls.set('egtr_fcm_on', null); try { await FM.deleteToken(); } catch {} return ep; }
   };
 
   window.EGTR_NATIVE = { plataforma: PLAT, push };

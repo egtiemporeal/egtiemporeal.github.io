@@ -65,7 +65,8 @@ async function enviar(s: any, msg: { title: string; body: string; tag: string; u
       body: JSON.stringify({ message: { token: String(s.endpoint).slice(4),
         notification: { title: msg.title, body: msg.body }, data: { url: msg.url, tag: msg.tag },
         android: { priority: "high", ttl: `${ttl}s`, collapse_key: msg.tag.slice(0, 60),
-          notification: { channel_id: "avisos", tag: msg.tag, default_sound: true, default_vibrate_timings: true } } } }) });
+          notification: { channel_id: "avisos", tag: msg.tag, default_sound: true, default_vibrate_timings: true } },
+        apns: { headers: { "apns-priority": "10", "apns-collapse-id": msg.tag.slice(0, 60) }, payload: { aps: { sound: "default" } } } } }) });
     if (r.ok) return true;
     const t = await r.text();
     return r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT.*registration/i.test(t) ? false : null;

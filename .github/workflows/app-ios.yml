@@ -1,0 +1,110 @@
+# EG Tiempo Real · compila la app nativa de iOS (iPhone y iPad) en los servidores macOS de GitHub. No hace falta un Mac.
+# Sin claves de Apple: compila para el simulador (comprueba que todo funciona).
+# Con claves de Apple (secretos abajo): firma la app y la sube a TestFlight / App Store Connect.
+#
+# Secretos (Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID         Team ID de su cuenta Apple Developer (10 caracteres)
+#   APPSTORE_KEY_ID       Key ID de la clave de API de App Store Connect (rol «App Manager»)
+#   APPSTORE_ISSUER_ID    Issuer ID de esa clave
+#   APPSTORE_KEY_P8       contenido completo del archivo AuthKey_XXXX.p8
+#   GOOGLE_SERVICE_INFO_PLIST  contenido de GoogleService-Info.plist (Firebase, notificaciones) — opcional
+name: App móvil (iOS)
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'i18n.js', 'nativo.js', 'config.js', 'datos.html', 'privacidad.html', 'acerca.html', 'sw.js',
+            'app-movil/**', '.github/workflows/app-ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-ios
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      VERSION_NAME: 4.3.${{ github.run_number }}
+      BUILD_NUM: ${{ github.run_number }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+      ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+      KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Preparar proyecto nativo
+        working-directory: app-movil
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          npm install --no-audit --no-fund
+          node copiar-web.mjs
+          npx cap add ios
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > GoogleService-Info.plist; echo "Firebase: sí"; else echo "Firebase: no (sin notificaciones nativas)"; fi
+          npx cap sync ios
+          npx capacitor-assets generate --ios --iconBackgroundColor '#24543a' --iconBackgroundColorDark '#24543a' --splashBackgroundColor '#24543a' --splashBackgroundColorDark '#0e1813'
+          node preparar-ios.mjs
+
+      - name: ¿Hay claves de Apple?
+        run: |
+          if [ -n "$TEAM" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER" ] && [ -n "$KEY_P8" ]; then
+            mkdir -p ~/private_keys && printf '%s' "$KEY_P8" > ~/private_keys/AuthKey_$KEY_ID.p8 && echo "FIRMA=1" >> "$GITHUB_ENV"
+            echo "Se firmará y se subirá a TestFlight."
+          else
+            echo "FIRMA=0" >> "$GITHUB_ENV"
+            echo "::warning::Sin claves de Apple: solo se compila para el simulador. Para TestFlight/App Store, configure los secretos (README, apartado H.5)."
+          fi
+
+      - name: Compilar para el simulador (sin firma)
+        if: env.FIRMA != '1'
+        working-directory: app-movil/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION=$VERSION_NAME CURRENT_PROJECT_VERSION=$BUILD_NUM build | tail -40
+          cd build/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/EG-Tiempo-Real-iOS-simulador.zip" App.app
+
+      - name: Compilar, firmar y subir a TestFlight
+        if: env.FIRMA == '1'
+        working-directory: app-movil/ios/App
+        run: |
+          set -o pipefail
+          AUTH="-allowProvisioningUpdates -authenticationKeyPath $HOME/private_keys/AuthKey_$KEY_ID.p8 -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER"
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic \
+            MARKETING_VERSION=$VERSION_NAME CURRENT_PROJECT_VERSION=$BUILD_NUM $AUTH archive | tail -40
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/export" $AUTH | tail -40
+          echo "Subida a App Store Connect: aparecerá en TestFlight en unos minutos (versión $VERSION_NAME, compilación $BUILD_NUM)."
+
+      - uses: actions/upload-artifact@v4
+        if: env.FIRMA != '1'
+        with:
+          name: EG-Tiempo-Real-iOS-simulador-${{ env.VERSION_NAME }}
+          path: EG-Tiempo-Real-iOS-simulador.zip

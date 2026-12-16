@@ -248,10 +248,29 @@ Con la clave, cada compilación también genera `EG-Tiempo-Real.aab` (para Googl
 Cuenta de desarrollador (pago único de 25 USD) → Crear app → subir `EG-Tiempo-Real.aab` de Releases.
 Cuando esté publicada, ponga su enlace en `PLAY_URL` de config.js: la web lo ofrecerá en lugar del APK.
 
-### H.5 iPhone y iPad
-Requiere un Mac con Xcode y una cuenta Apple Developer (99 USD/año). En el Mac, dentro de `app-movil`:
-`npm install`, `npm run ios`, `npm run abrir-ios`; en Xcode elija su equipo en «Signing & Capabilities» y publique con Archive.
-El proyecto admite iPhone y iPad. Las notificaciones nativas en iOS necesitan además una clave APNs en Firebase (fase siguiente).
+### H.5 iPhone y iPad (compilación automática en GitHub, sin Mac)
+Cada `git push` lanza también **Actions → App móvil (iOS)** en un servidor macOS de GitHub.
+- **Sin claves de Apple:** compila para el simulador (comprueba que la app está bien) y deja `EG-Tiempo-Real-iOS-simulador.zip`.
+- **Con claves de Apple:** firma la app y la **sube a TestFlight** (pruebas en iPhone/iPad reales) para publicarla después en el App Store.
+
+Pasos (una sola vez):
+1. Cuenta **Apple Developer** (99 USD/año): https://developer.apple.com/programs/ — a nombre de una persona o de una entidad (esta última requiere número D-U-N-S).
+2. **Team ID**: developer.apple.com → Account → Membership details. Guárdelo como secreto `APPLE_TEAM_ID`.
+3. **App Store Connect → Apps → +  Nueva app**: plataforma iOS, nombre «EG Tiempo Real», idioma Español, identificador de paquete `gq.egtiemporeal.app`
+   (si no aparece en la lista, créelo en developer.apple.com → Identifiers con ese mismo identificador y la capacidad «Push Notifications»).
+4. **App Store Connect → Usuarios y acceso → Integraciones → Claves de API de App Store Connect → Generar** (acceso «App Manager»).
+   Descargue el archivo `AuthKey_XXXX.p8` (solo se puede descargar una vez) y cree los secretos
+   `APPSTORE_KEY_ID` (Key ID), `APPSTORE_ISSUER_ID` (Issuer ID) y `APPSTORE_KEY_P8` (contenido completo del .p8).
+5. Vuelva a lanzar **Actions → App móvil (iOS) → Run workflow**. En unos minutos la versión aparece en **TestFlight**:
+   invite a los probadores por correo; instalan la app «TestFlight» y desde ella EG Tiempo Real.
+6. Para publicar: App Store Connect → la app → capturas de pantalla, descripción, política de privacidad
+   (`https://egtiemporeal.github.io/privacidad.html`), categoría «Noticias» o «Utilidades» → enviar a revisión.
+
+Notificaciones en iPhone: Firebase → Configuración del proyecto → Añadir app **iOS** (`gq.egtiemporeal.app`) → descargue
+`GoogleService-Info.plist` y pegue su contenido en el secreto `GOOGLE_SERVICE_INFO_PLIST`. En la misma configuración,
+pestaña **Cloud Messaging → Configuración de apps de Apple**, suba una **clave APNs** (developer.apple.com → Keys → +, marque
+«Apple Push Notifications service», descargue el .p8 e indique su Key ID y su Team ID).
+La app usa `@capacitor-firebase/messaging` en Android e iOS: el mismo servidor («notificar») envía a los dos.
 
 ### H.6 Compilar en su PC (opcional)
 Con Node 24, JDK 21 y Android Studio: `cd app-movil`, `npm install`, `npm run android`, `npm run abrir-android`.

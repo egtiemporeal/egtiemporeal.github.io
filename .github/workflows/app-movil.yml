@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 45
     env:
       EGTR_VERSION_CODE: ${{ github.run_number }}
-      EGTR_VERSION_NAME: 3.0.${{ github.run_number }}
+      EGTR_VERSION_NAME: 4.3.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
 

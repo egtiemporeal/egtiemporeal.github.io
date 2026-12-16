@@ -1,17 +1,20 @@
 {
   "name": "eg-tiempo-real-movil",
-  "version": "3.0.0",
+  "version": "4.3.0",
   "private": true,
   "description": "EG Tiempo Real · app nativa para Android (teléfonos y tabletas) e iOS (iPhone y iPad)",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "copiar": "node copiar-web.mjs",
     "android": "node copiar-web.mjs && (npx cap add android || true) && npx cap sync android && npx capacitor-assets generate --android && node preparar-android.mjs",
-    "ios": "node copiar-web.mjs && (npx cap add ios || true) && npx cap sync ios && npx capacitor-assets generate --ios && node preparar-ios.mjs",
+    "ios": "node copiar-web.mjs && (npx cap add ios || true) && npx cap sync ios && npx capacitor-assets generate --ios --iconBackgroundColor '#24543a' --splashBackgroundColor '#24543a' && node preparar-ios.mjs",
     "abrir-android": "npx cap open android",
     "abrir-ios": "npx cap open ios"
   },
   "dependencies": {
+    "@capacitor-firebase/messaging": "9.0.0",
     "@capacitor/android": "9.2.0",
     "@capacitor/app": "9.0.2",
     "@capacitor/app-launcher": "9.0.2",
@@ -20,7 +23,6 @@
     "@capacitor/haptics": "9.0.0",
     "@capacitor/ios": "9.2.0",
     "@capacitor/network": "9.0.2",
-    "@capacitor/push-notifications": "9.0.2",
     "@capacitor/splash-screen": "9.0.2",
     "@capacitor/status-bar": "9.0.2",
     "@supabase/supabase-js": "2.119.2",
