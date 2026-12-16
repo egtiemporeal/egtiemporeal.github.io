@@ -403,7 +403,7 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 <script src="config.js"></script>
 <script src="i18n.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -520,7 +520,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '2.6');
+  $('#ver').textContent = t('version', '2.6.2');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;

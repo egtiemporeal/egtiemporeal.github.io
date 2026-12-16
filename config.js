@@ -9,7 +9,7 @@ window.EGTR_CONFIG = {
   SUPABASE_ANON_KEY: "cb1_5qsz_1_4d83c39b26c5ac5d87c7c401",
 
   // --- Avisos en segundo plano (push). Clave pública VAPID; ver README, apartado «Avisos». ---
-  VAPID_PUBLIC_KEY: "cb1_5qsz_1_4d83c39b26c5ac5d87c7c401",
+  VAPID_PUBLIC_KEY: "sb_publishable_YkZk4Ip5PwOJGoOrcChNYw_R3oEVHjT",
 
   // --- Respaldo por SMS cuando no hay datos móviles ---
   // Número corto o largo acordado con el operador (GETESA / MUNI). Vacío = botón SMS oculto.

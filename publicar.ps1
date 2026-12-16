@@ -2,7 +2,8 @@
 # EG Tiempo Real · publicar en producción (GitHub Pages)
 # Uso (PowerShell):   cd D:\eg-tiempo-real ;  powershell -ExecutionPolicy Bypass -File .\publicar.ps1
 # =====================================================================
-$ErrorActionPreference = 'Stop'
+# Git escribe mensajes normales por la salida de error: no se trata como fallo; se comprueba $LASTEXITCODE
+$ErrorActionPreference = 'Continue'
 $repo   = 'https://github.com/joseeko2006/eg-tiempo-real.git'
 $web    = 'https://joseeko2006.github.io/eg-tiempo-real/'
 Set-Location $PSScriptRoot
@@ -34,16 +35,16 @@ $pend = git status --porcelain
 if ($pend) { git commit -m ("Publicación " + (Get-Date -Format 'yyyy-MM-dd HH:mm')) | Out-Null; Ok 'Cambios guardados' } else { Ok 'No había cambios nuevos' }
 
 Write-Host "`n4. Subiendo a GitHub" -ForegroundColor Cyan
-git fetch origin 2>$null
+cmd /c "git fetch origin 2>nul"
 $remoto = git rev-parse --verify --quiet origin/main
 if ($remoto) {
-  git merge-base --is-ancestor origin/main HEAD
+  cmd /c "git merge-base --is-ancestor origin/main HEAD"
   if ($LASTEXITCODE -ne 0) {
     $n = [int](git rev-list --count origin/main)
-    if ($n -le 1) { Aviso 'GitHub solo tiene el README inicial: se sustituye por la app.'; git push -u origin main --force-with-lease }
+    if ($n -le 1) { Aviso 'GitHub solo tiene el README inicial: se sustituye por la app.'; cmd /c "git push -u origin main --force-with-lease 2>&1" }
     else { Fallo 'GitHub tiene cambios que no están en este PC. Ejecute: git pull --rebase origin main  y vuelva a lanzar el script.' }
-  } else { git push -u origin main }
-} else { git push -u origin main }
+  } else { cmd /c "git push -u origin main 2>&1" }
+} else { cmd /c "git push -u origin main 2>&1" }
 if ($LASTEXITCODE -ne 0) { Fallo 'La subida falló. Revise el mensaje de Git de arriba.' }
 Ok 'Código publicado en GitHub'
 
