@@ -69,7 +69,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
     <div class="tb" role="tablist"><button data-av="tel" aria-selected="false" data-a="conTelefono" id="tabTel">Con mi teléfono</button><button data-av="login" aria-selected="true" data-a="entrar">Entrar</button><button data-av="reg" aria-selected="false" data-a="registrarse">Registrarse</button></div>
     <form id="fTel" data-v="tel" hidden novalidate>
       <div id="telStep1" style="display:grid;gap:12px">
-        <label><span data-a="telefono">Teléfono</span><input class="inp" type="tel" id="tTe" autocomplete="tel" placeholder="+240 222 000 000" maxlength="20"></label>
+        <label><span data-a="telefono">Teléfono</span><input class="inp" type="tel" id="tTe" autocomplete="tel" placeholder="+240 222 000 000" maxlength="20" value="+240 "></label>
         <label><span data-a="nombrePrimera">Nombre y apellidos (solo la primera vez)</span><input class="inp" id="tNo" autocomplete="name" maxlength="100"></label>
         <div class="seg" role="radiogroup"><label><input type="radio" name="tCanal" value="sms" checked>SMS</label><label><input type="radio" name="tCanal" value="whatsapp">WhatsApp</label></div>
         <label class="chk"><input type="checkbox" id="tOk"><span><span data-a="acepto">He leído y acepto la</span> <a href="privacidad.html" target="_blank" data-a="politica">política de privacidad y condiciones de uso</a>.</span></label>
@@ -95,7 +95,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
         <label><span data-a="nombre">Nombre</span><input class="inp" id="rNo" autocomplete="given-name" maxlength="60" required></label>
         <label><span data-a="apellidosOpc">Apellidos (opcional)</span><input class="inp" id="rAp" autocomplete="family-name" maxlength="80"></label>
       </div>
-      <label><span data-a="telefono">Teléfono</span><input class="inp" type="tel" id="rTe" autocomplete="tel" placeholder="+240 222 000 000" maxlength="20" required></label>
+      <label><span data-a="telefono">Teléfono</span><input class="inp" type="tel" id="rTe" autocomplete="tel" placeholder="+240 222 000 000" maxlength="20" required value="+240 "></label>
       <label><span data-a="correo">Correo electrónico</span><input class="inp" type="email" id="rEm" autocomplete="email" required></label>
       <label><span data-a="claveN">Contraseña (mínimo 8 caracteres)</span><input class="inp" type="password" id="rPw" autocomplete="new-password" minlength="8" required></label>
       <label><span data-a="claveR">Repita la contraseña</span><input class="inp" type="password" id="rPw2" autocomplete="new-password" required></label>
@@ -354,7 +354,7 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
     <select class="inp" id="oCat" aria-label="Tipo"></select>
     <input class="inp" id="oTit" maxlength="100" required>
     <textarea class="inp" id="oTxt" maxlength="500" rows="3" style="height:auto;padding:10px 14px"></textarea>
-    <input class="inp" id="oTel" type="tel" maxlength="30" hidden>
+    <input class="inp" id="oTel" type="tel" maxlength="30" hidden value="+240 ">
     <select class="inp" id="oCi" aria-label="Ciudad"></select>
     <select class="inp" id="oZona" aria-label="Zona"></select>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
@@ -379,7 +379,7 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
     <div id="ayOpts" class="acts" hidden></div>
     <h3 id="ayCT" style="font-size:15px"></h3>
     <div id="ayList"></div>
-    <div class="acts"><input class="inp" id="ayNom" maxlength="30" style="flex:1 1 40%"><input class="inp" id="ayTel" type="tel" maxlength="20" style="flex:1 1 45%"><button class="btn sec" id="ayAdd" style="flex-basis:100%"></button></div>
+    <div class="acts"><input class="inp" id="ayNom" maxlength="30" style="flex:1 1 40%"><input class="inp" id="ayTel" type="tel" maxlength="20" style="flex:1 1 45%" value="+240 "><button class="btn sec" id="ayAdd" style="flex-basis:100%"></button></div>
   </div>
   <p class="s" style="margin-top:12px" data-t="emergV">Números de referencia: confírmelos con las autoridades.</p>
 </section>
@@ -397,7 +397,7 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
     <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
       <input class="inp" id="aNo" maxlength="60" aria-label="Nombre"><input class="inp" id="aAp" maxlength="80" aria-label="Apellidos">
     </div>
-    <input class="inp" id="aTe" type="tel" maxlength="20" aria-label="Teléfono">
+    <input class="inp" id="aTe" type="tel" maxlength="20" aria-label="Teléfono" value="+240 ">
     <select class="inp" id="aCi" aria-label="Ciudad de residencia"></select>
     <div class="acts" style="margin-top:0"><button class="btn sec" data-a="guardarDatos">Guardar mis datos</button><button type="button" class="btn dan" id="outB" data-a="salir">Cerrar sesión</button></div>
   </form>
@@ -420,7 +420,7 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
   <h3 id="rdT"></h3>
   <p class="s" id="rdS"></p>
   <div id="rdForm" style="display:grid;gap:10px">
-    <input class="inp" id="rdTel" type="tel" maxlength="20">
+    <input class="inp" id="rdTel" type="tel" maxlength="20" value="+240 ">
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
       <select class="inp" id="rdCi"></select><select class="inp" id="rdCanal"><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option></select><select class="inp" id="rdHora"></select>
     </div>
@@ -702,7 +702,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '4.1');
+  $('#ver').textContent = t('version', '4.2');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -1562,6 +1562,7 @@ $('#fReg').onsubmit = async e => { e.preventDefault();
   if(!d.nombre || !d.telefono || !em || !pw) return aMsg(at('eFaltan'));
   if(!okMail(em)) return aMsg(at('eCorreo'));
   if(d.telefono.replace(/\D/g,'').length < 9) return aMsg(at('eTel'));
+  d.telefono = normTel(d.telefono);
   if(pw.length < 8) return aMsg(at('eClave'));
   if(pw !== $('#rPw2').value) return aMsg(at('eIguales'));
   if(!$('#rOk').checked) return aMsg(at('eAcepto'));
@@ -1599,6 +1600,7 @@ $('#fAcc').onsubmit = async e => { e.preventDefault();
   const d = {nombre:$('#aNo').value.trim(), apellidos:$('#aAp').value.trim(), telefono:$('#aTe').value.trim(), ciudad:$('#aCi').value};
   if(!d.nombre || !d.telefono) return toast(at('eFaltan'));
   if(d.telefono.replace(/\D/g,'').length < 9) return toast(at('eTel'));
+  d.telefono = normTel(d.telefono);
   if(DEMO){ const us = store.get('egtr_demo_users',[]); const u = us.find(x=>x.id===user.id); if(u) Object.assign(u, d); store.set('egtr_demo_users', us); profile = {...profile, ...d}; return toast(at('okDatos')); }
   const { error } = await sb.from('profiles').update(d).eq('user_id', user.id);
   if(!error){ profile = {...profile, ...d}; toast(at('okDatos')); } else toast(error.message);
@@ -1663,7 +1665,13 @@ $('#loginB').onclick = () => requireLogin(()=>{});
 
 // Registro / acceso con teléfono (SMS o WhatsApp)
 let telPend = null;
-const normTel = v => { let d = v.replace(/\D/g,''); if(d.length===9) d = '240' + d; return '+' + d; };
+// v4.2: prefijo +240 por defecto en todos los campos de teléfono; acepta 9 cifras, +240…, 00240… o el prefijo repetido
+const PREF_TEL = '+240 ';
+const normTel = v => { let d = String(v||'').replace(/\D/g,''); if(d.startsWith('00')) d = d.slice(2); if(d.startsWith('240240')) d = d.slice(3); if(d.length===9) d = '240' + d; return d ? '+' + d : ''; };
+document.addEventListener('focusin', e => { const el = e.target;
+  if(el && el.matches && el.matches('input[type=tel]')){ if(!el.value.trim()) el.value = PREF_TEL; setTimeout(() => { try{ el.setSelectionRange(el.value.length, el.value.length); }catch{} }, 0); } });
+document.addEventListener('focusout', e => { const el = e.target;
+  if(el && el.matches && el.matches('input[type=tel]') && /^\+?240\s*$/.test(el.value)) el.value = PREF_TEL; });
 $('#fTel').onsubmit = async e => { e.preventDefault();
   if(!$('#telStep2').hidden){                                    // paso 2: verificar el código
     const code = $('#tCode').value.trim(); if(!/^\d{6}$/.test(code)) return aMsg(nt('eCodigo'));
@@ -1944,7 +1952,7 @@ const FX = {
 };
 const fx = (k,...a) => { const v = (FX[lang]||FX.es)[k] ?? FX.es[k]; return typeof v==='function' ? v(...a) : v; };
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('');
-const telNorm = t => { const d = String(t||'').replace(/[^0-9+]/g,''); return d.startsWith('+') ? d : d.length===9 ? '+240'+d : d ? '+'+d : ''; };
+const telNorm = t => normTel(t);
 function fh(x){ const d = new Date(x); return d.toLocaleString(lang==='zh'?'zh-CN':lang==='ar'?'ar':lang, {weekday:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}); }
 
 // ---------- A. Foto y nota de voz en el reporte ----------
@@ -2064,7 +2072,7 @@ async function renderResumen(){
   let sub = null;
   if(DEMO) sub = store.get('egtr_demo_resumen', null);
   else { try{ const { data } = await sb.rpc('mi_resumen'); sub = data && data[0]; }catch{} }
-  $('#rdTel').value = sub ? sub.telefono : (profile && profile.telefono) || (user.phone||'');
+  $('#rdTel').value = sub ? sub.telefono : (profile && profile.telefono) || (user.phone||'') || PREF_TEL;
   $('#rdCi').value = sub ? sub.ciudad : ((profile && profile.ciudad) || $('#city').value);
   if(sub){ $('#rdCanal').value = sub.canal; $('#rdHora').value = String(sub.hora); }
   $('#rdOff').hidden = !(sub && sub.activo);
@@ -2127,7 +2135,7 @@ function renderAyuda(){
 }
 $('#ayAdd').onclick = () => { const l = ayCont(); if(l.length >= 3) return toast(fx('ayMax'));
   const n = $('#ayNom').value.trim(), tl = telNorm($('#ayTel').value); if(!n || tl.replace(/\D/g,'').length < 8) return toast(fx('rdTelMal'));
-  l.push({n, t:tl}); store.set('egtr_ayuda', l); $('#ayNom').value = ''; $('#ayTel').value = ''; renderAyuda(); };
+  l.push({n, t:tl}); store.set('egtr_ayuda', l); $('#ayNom').value = ''; $('#ayTel').value = PREF_TEL; renderAyuda(); };
 $('#ayList').onclick = e => { const b = e.target.closest('[data-ayx]'); if(!b) return; const l = ayCont(); l.splice(+b.dataset.ayx, 1); store.set('egtr_ayuda', l); renderAyuda(); };
 $('#ayB').onclick = () => {
   const l = ayCont(); if(!l.length){ toast(fx('aySin')); return $('#ayNom').focus(); }
@@ -2168,7 +2176,7 @@ function fillAccount(){
   $('#accOut').hidden = !!user; $('#accIn').hidden = !user;
   if(!user) return;
   $('#accEm').textContent = at('sesion', user.email || user.phone || profile?.telefono || '');
-  $('#aNo').value = profile?.nombre||''; $('#aAp').value = profile?.apellidos||''; $('#aTe').value = profile?.telefono||''; $('#aCi').value = profile?.ciudad||'';
+  $('#aNo').value = profile?.nombre||''; $('#aAp').value = profile?.apellidos||''; $('#aTe').value = profile?.telefono||PREF_TEL; $('#aCi').value = profile?.ciudad||'';
 }
 const _menu = $('#menuB').onclick;
 $('#menuB').onclick = () => { fillAccount(); markVoz(); applyN(); if(user) loadRep(); _menu(); };
