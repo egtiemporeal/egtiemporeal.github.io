@@ -279,3 +279,32 @@ Con Node 24, JDK 21 y Android Studio: `cd app-movil`, `npm install`, `npm run an
 - La cuenta atrás pasa de 6 a 30 segundos por defecto (`CUENTA_ATRAS` en config.js).
 - Cada usuario puede elegir en el menú «Envío del reporte»: 15, 30 o 60 segundos, o «Solo al pulsar Enviar ya».
 - Tocar el campo de zona o el detalle sigue pausando la cuenta atrás.
+
+## v4.0 — Funciones para toda la población
+1. **Foto y nota de voz** en cada reporte (opcionales). La foto se reduce y se re-codifica en el teléfono (se eliminan los datos
+   EXIF, incluida la posición GPS del archivo). La nota de voz dura como máximo 60 s y sustituye al texto en «Otro incidente».
+   Se guardan en el depósito privado `medios` de Supabase Storage (lo crea supabase.sql) y **no se publican hasta que un moderador
+   las aprueba** en admin.html → «Fotos y audios». Rechace caras reconocibles, matrículas, heridos o datos personales.
+2. **Farmacias de guardia y cortes programados**: las cuentas oficiales eligen en «Publicar aviso oficial» el tipo
+   «Farmacia de guardia» (se elige la farmacia del mapa y se añade su teléfono) o «Corte programado» (luz, agua o red, con fecha y hora).
+   Los ciudadanos los ven en el menú → «💊 Farmacias de guardia y cortes» y en el mapa. Los cortes generan aviso push.
+3. **Resumen diario** de la ciudad por SMS o WhatsApp a la hora elegida (menú → Resumen diario) y botón gratuito
+   «Compartir el resumen de hoy por WhatsApp». Configuración del envío automático en el apartado I.
+4. **Proponer un lugar** (gasolinera, barrio, farmacia o punto de referencia): «Estoy aquí» o «Elegir en el mapa».
+   Se aprueba en admin.html → «Propuestas de lugares» y aparece en el mapa, en la búsqueda y en las sugerencias de zona.
+5. **Necesito ayuda** (botón de emergencias): envía la ubicación por SMS o WhatsApp a hasta 3 contactos de confianza,
+   guardados solo en el teléfono. No avisa a la policía.
+
+## I. Resumen diario automático (Twilio + pg_cron)
+1. Supabase → Edge Functions → Create function `resumen-diario` → pegue `supabase/functions/resumen-diario/index.ts` → Deploy.
+   En sus ajustes, desactive «Enforce JWT verification» (la protege la cabecera secreta).
+2. Edge Functions → Secrets: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_MESSAGING_SERVICE_SID`, `APP_URL`
+   (y `WEBHOOK_SECRET` si aún no existe). Para WhatsApp: `TWILIO_WHATSAPP_FROM` (requiere remitente y plantilla aprobados por Meta).
+3. Database → Extensions: active `pg_cron` y `pg_net`. En SQL Editor (cambie SU_REF y SU_SECRETO):
+```sql
+select cron.schedule('egtr-resumen', '2 * * * *', $$
+  select net.http_post(url := 'https://SU_REF.supabase.co/functions/v1/resumen-diario',
+    headers := jsonb_build_object('Content-Type','application/json','x-egtr-secret','SU_SECRETO'), body := '{}'::jsonb)
+$$);
+```
+Cada SMS tiene coste en Twilio: vigile el saldo. Sin Twilio, el botón «Compartir por WhatsApp» funciona gratis.

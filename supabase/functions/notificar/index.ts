@@ -107,6 +107,9 @@ const CITIES: [string, number, number][] = [["Malabo",3.7504,8.7832],["Bata",1.8
   ["Aconibe",1.297,10.937],["Añisok",1.865,10.766],["Niefang",1.843,10.233],["Micomeseng",2.136,10.613],["Nsork",1.133,11.256],["Mbini",1.574,9.62],["Cogo",1.085,9.695],["San Antonio de Palé",-1.407,5.632]];
 async function avisoOficial(a: any) {
   if (!a) return new Response("ignorado");
+  if (a.tipo === "guardia") return new Response("farmacia de guardia: sin aviso push");   // v4.0: se consultan en la app
+  const fh = (x: string) => new Date(x).toLocaleString("es-ES", { timeZone: "Africa/Malabo", weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  if (a.tipo === "corte") a = { ...a, titulo: `${a.titulo} · ${fh(a.inicio)} – ${fh(a.fin)}` };
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: org } = await sb.from("organismos").select("nombre,verificado").eq("id", a.organismo_id).single();
   if (!org?.verificado) return new Response("organismo no verificado");

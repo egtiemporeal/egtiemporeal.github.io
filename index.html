@@ -266,6 +266,9 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
   <label id="zLbl" for="zona" style="display:block;font-weight:700;margin:14px 0 6px">Localidad, barrio o zona</label>
   <input id="zona" class="inp" maxlength="60" autocomplete="off" enterkeyhint="done">
   <div id="zSug" class="opts" style="margin-top:8px"></div>
+  <div class="med"><label class="btn sec" id="mFotoB"><span>📷</span> <span id="mFotoT">Foto</span><input type="file" id="mFoto" accept="image/*" hidden></label>
+    <button class="btn sec" id="mVozB" type="button"><span>🎙️</span> <span id="mVozT">Nota de voz</span></button></div>
+  <div id="mPrev"></div>
   <input id="note" class="inp" style="margin-top:12px" maxlength="140">
   <div class="acts">
     <button class="btn sec" id="pAdj" data-t="ajustar">Ajustar punto</button>
@@ -301,7 +304,31 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
   <input id="bQ" type="search" autocomplete="off" enterkeyhint="search">
   <p class="s" id="bInfo" style="margin:4px 0"></p>
   <div id="bRes"></div>
+  <div class="acts"><button class="btn sec" id="bGC" style="flex-basis:100%"></button><button class="btn sec" id="bPL" style="flex-basis:100%"></button></div>
 </section>
+
+<section id="sheetGC" class="sheet" aria-label="Farmacias de guardia y cortes programados">
+  <div class="grip"></div>
+  <h2 id="gcT"></h2>
+  <p class="s" id="gcS"></p>
+  <h3 id="gcFT"></h3><div id="gcF"></div>
+  <h3 id="gcCT"></h3><div id="gcC"></div>
+</section>
+
+<section id="sheetPL" class="sheet" aria-label="Proponer un lugar">
+  <div class="grip"></div>
+  <h2 id="plT"></h2>
+  <p class="s" id="plS"></p>
+  <div class="opts" id="plTipo" style="margin:10px 0"></div>
+  <input class="inp" id="plNom" maxlength="80">
+  <input class="inp" id="plDet" maxlength="200" style="margin-top:10px">
+  <p class="s" id="plPos" style="margin:10px 0 0;font-weight:600"></p>
+  <div class="acts"><button class="btn sec" id="plAqui"></button><button class="btn sec" id="plMapa"></button>
+    <button class="btn pri" id="plEnv" style="flex-basis:100%"></button></div>
+  <p class="s" id="plMsg" role="status" style="font-weight:600"></p>
+</section>
+<div id="pick" hidden><div id="pickPin"></div><div id="pickBar"><p id="pickTx"></p><div><button class="btn sec" id="pickNo"></button><button class="btn pri" id="pickOk"></button></div></div></div>
+<div id="lb" hidden><button id="lbX" aria-label="Cerrar">✕</button><img id="lbImg" alt=""></div>
 
 <section id="sheetG" class="sheet" aria-label="Gasolinera">
   <div class="grip"></div>
@@ -320,9 +347,12 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
   <h2 data-n="panelOf">Publicar aviso oficial</h2>
   <p class="s" id="oOrg"></p>
   <form id="fAv" style="display:grid;gap:10px">
+    <select class="inp" id="oTipo" aria-label="Publicación"></select>
+    <select class="inp" id="oFarm" aria-label="Farmacia" hidden></select>
     <select class="inp" id="oCat" aria-label="Tipo"></select>
     <input class="inp" id="oTit" maxlength="100" required>
     <textarea class="inp" id="oTxt" maxlength="500" rows="3" style="height:auto;padding:10px 14px"></textarea>
+    <input class="inp" id="oTel" type="tel" maxlength="30" hidden>
     <select class="inp" id="oCi" aria-label="Ciudad"></select>
     <select class="inp" id="oZona" aria-label="Zona"></select>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
@@ -340,6 +370,15 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
   <h2 data-t="emerg">Emergencias</h2>
   <p class="s" data-t="emergS">En peligro inmediato, llame primero. Reportar en la app no avisa a la policía.</p>
   <div id="tels"></div>
+  <div id="ayuda">
+    <h3 id="ayT"></h3>
+    <p class="s" id="ayS"></p>
+    <button class="btn" id="ayB" style="width:100%;background:var(--r);color:#fff;min-height:58px;font-size:18px"></button>
+    <div id="ayOpts" class="acts" hidden></div>
+    <h3 id="ayCT" style="font-size:15px"></h3>
+    <div id="ayList"></div>
+    <div class="acts"><input class="inp" id="ayNom" maxlength="30" style="flex:1 1 40%"><input class="inp" id="ayTel" type="tel" maxlength="20" style="flex:1 1 45%"><button class="btn sec" id="ayAdd" style="flex-basis:100%"></button></div>
+  </div>
   <p class="s" style="margin-top:12px" data-t="emergV">Números de referencia: confírmelos con las autoridades.</p>
 </section>
 
@@ -376,6 +415,17 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
   <p class="s" id="dlInfo"></p>
   <div class="acts"><button class="btn sec" id="dlB" data-t="descargar">Descargar mapa de esta ciudad</button></div>
   <div id="apkBox" hidden><h3 id="apkT">App para Android</h3><p class="s" id="apkS"></p><div class="acts"><a class="btn pri" id="apkB" style="flex-basis:100%;display:flex;align-items:center;justify-content:center;text-decoration:none" rel="noopener">Descargar</a></div></div>
+  <h3 id="rdT"></h3>
+  <p class="s" id="rdS"></p>
+  <div id="rdForm" style="display:grid;gap:10px">
+    <input class="inp" id="rdTel" type="tel" maxlength="20">
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+      <select class="inp" id="rdCi"></select><select class="inp" id="rdCanal"><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option></select><select class="inp" id="rdHora"></select>
+    </div>
+    <div class="acts" style="margin-top:0"><button class="btn pri" id="rdOn"></button><button class="btn sec" id="rdOff"></button></div>
+  </div>
+  <p class="s" id="rdMsg" style="font-weight:600"></p>
+  <div class="acts"><button class="btn sec" id="rdShare" style="flex-basis:100%"></button></div>
   <h3 id="envT">Envío del reporte</h3>
   <p class="s" id="envS"></p>
   <div class="opts" id="envOpts"></div>
@@ -386,6 +436,8 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
   <div class="opts" id="vozOpts"><button data-voz="">—</button><button data-voz="fang">Fang</button><button data-voz="bubi">Bubi</button></div>
   <h3 data-t="mas">Más</h3>
   <button class="btn sec" id="sugB" style="width:100%;margin-bottom:8px">💡 Sugerir una mejora</button>
+  <button class="btn sec" id="mGC" style="width:100%;margin-bottom:8px"></button>
+  <button class="btn sec" id="mPL" style="width:100%;margin-bottom:8px"></button>
   <button class="lnk" id="invB" style="width:100%;text-align:start;background:none" data-n="invitar">Invitar por WhatsApp</button>
   <a class="lnk" href="acerca.html" data-n="acerca">Quiénes somos y compromiso de moderación</a>
   <a class="lnk" href="datos.html" data-t="datosAbiertos">Informes en tiempo real</a>
@@ -423,6 +475,26 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
 <style>
 #toast{position:fixed;z-index:1100;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);background:#0f1c15;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px #0006;font-weight:500}
 #toast.on{display:flex}
+.med{display:flex;gap:8px;margin-top:10px}.med .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+#mVozB.rec{background:var(--r);color:#fff}
+#mPrev{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+#mPrev .it{position:relative;display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:12px;padding:6px}
+#mPrev img{width:64px;height:64px;object-fit:cover;border-radius:8px}#mPrev audio{height:36px;max-width:200px}
+#mPrev .x{width:28px;height:28px;border-radius:50%;background:#0008;color:#fff;font-weight:700}
+.pop .md{display:flex;gap:6px;margin-top:6px}.pop .md button{min-height:36px;border-radius:18px;padding:0 12px;border:2px solid var(--line);font-weight:700}
+#lb{position:fixed;inset:0;z-index:4000;background:#000d;display:grid;place-items:center}#lb img{max-width:96vw;max-height:88vh;border-radius:10px}
+#lbX{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:16px;width:48px;height:48px;border-radius:50%;background:#fff;font-size:22px;font-weight:700}
+#pick{position:fixed;inset:0;z-index:960;pointer-events:none}
+#pickPin{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-34px 0 0 -17px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--b);border:3px solid #fff;box-shadow:0 2px 8px #0008}
+#pickBar{pointer-events:auto;position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);background:var(--card);border:2px solid var(--b);border-radius:16px;padding:12px;box-shadow:0 8px 24px #0004}
+#pickBar p{margin:0 0 10px;font-weight:600}#pickBar div{display:flex;gap:8px}#pickBar .btn{flex:1}
+.gc{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.gc .e{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:22px;flex:none;color:#fff}
+.gc b{display:block}.gc small{display:block;color:var(--mut)}.gc .a{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.gc .a a{min-height:38px;display:inline-flex;align-items:center;padding:0 12px;border-radius:19px;border:2px solid var(--line);font-weight:700;text-decoration:none;color:var(--ink)}
+.ayc{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ayc span{flex:1;min-width:0;overflow-wrap:anywhere}
+.gdi{width:34px;height:34px;border-radius:10px;background:#c2185b;color:#fff;display:grid;place-items:center;font-size:19px;border:3px solid #fff;box-shadow:0 0 0 1.5px #0005,0 2px 6px #0007}
+.av.corte{border-style:dashed}
 .sg{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;display:grid;gap:6px}
 .sg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .sg .r{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:14px}
@@ -628,7 +700,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '3.3');
+  $('#ver').textContent = t('version', '4.0');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -759,7 +831,8 @@ function draw(){
     const ll = a.lat!=null ? [a.lat,a.lng] : (()=>{ const c = CITIES.find(x=>x[0]===a.ciudad); return c ? [c[1],c[2]] : null; })();
     if(!ll) continue;
     if(a.lat!=null && a.radio_m) L.circle(ll,{radius:a.radio_m, color:'#1a5590', weight:2, dashArray:'6 6', fillOpacity:.06, interactive:false}).addTo(avLayer);
-    const m = L.marker(ll,{icon:L.divIcon({className:'', iconSize:[42,42], iconAnchor:[21,21], popupAnchor:[0,-19], html:`<div class="av">${AV_IC}</div>`}), zIndexOffset:500, title:a.titulo})
+    const m = L.marker(ll,{icon:L.divIcon({className:'', iconSize:[42,42], iconAnchor:[21,21], popupAnchor:[0,-19],
+        html: a.tipo==='guardia' ? GD_IC : `<div class="av${a.tipo==='corte'?' corte':''}">${a.tipo==='corte' && CATS[a.categoria] ? CATS[a.categoria].i : AV_IC}</div>`}), zIndexOffset:500, title:a.titulo})
       .bindPopup(()=>avPopup(a)).addTo(avLayer);
     markers['av:'+a.id] = m;
   }
@@ -790,6 +863,7 @@ function popup(r){
     ${r.resp_estado?`<span class="of"><b>✓ ${esc(r.resp_org)}</b> · ${esc(nt('est_'+r.resp_estado))}${r.resp_texto?' — '+esc(r.resp_texto):''}<br><small>${esc(ago(r.resp_at))}</small></span>`:''}
     <div class="v">${own?`<small>${esc(t('suyo'))}</small>`:v?`<small>${esc(t('votado'))}</small>`:
     `<button class="y" data-v="1">${esc(t('sigue'))}</button><button class="n" data-v="-1">${esc(t('yaNo'))}</button>`}</div>
+    ${typeof mediosHtml==='function' ? mediosHtml(r) : ''}
     <div class="x"><a class="wa" href="${esc(waLink(shareText(r)))}" target="_blank" rel="noopener">${esc(nt('compartir'))}</a>${own?'':`<button class="dn" data-d="1">${esc(nt('denunciar'))}</button>`}</div>
     ${oficial?`<div class="x" data-resp><button class="rs" data-e="recibido">${esc(nt('est_recibido'))}</button><button class="rs" data-e="en_curso">${esc(nt('est_en_curso'))}</button><button class="rs" data-e="resuelto">${esc(nt('est_resuelto'))}</button></div>`:''}`;
   el.onclick = async e => {
@@ -798,16 +872,19 @@ function popup(r){
     if(d) return requireLogin(()=>{ d.parentElement.innerHTML = ['falso','lugar','ofensivo'].map(k=>`<button class="dn" data-m="${k}">${esc(nt('mot_'+k))}</button>`).join(''); });
     const m = e.target.closest('button[data-m]'); if(m) return denunciar(r, m.dataset.m);
     const s2 = e.target.closest('button[data-e]'); if(s2) return responder(r, s2.dataset.e);
+    const md = e.target.closest('button[data-md]'); if(md) return verMedio(r.medios[+md.dataset.md]);
   };
   return el;
 }
 function avPopup(a){
   const el = document.createElement('div'); el.className = 'pop';
   const cat = CATS[a.categoria];
-  el.innerHTML = `<span class="badge" style="background:var(--b)">✓ ${esc(a.organismo)}</span><br><b>${esc(a.titulo)}</b>
+  const tipoTx = a.tipo==='guardia' ? fx('guardia') : a.tipo==='corte' ? `${fx('corte')} · ${new Date(a.inicio) <= Date.now() ? fx('ahora') : fx('prox')}` : '';
+  el.innerHTML = `<span class="badge" style="background:var(--b)">✓ ${esc(a.organismo)}</span>${tipoTx?`<br><strong>${esc(tipoTx)}</strong>`:''}<br><b>${esc(a.titulo)}</b>
     ${a.texto?`<br>${esc(a.texto)}`:''}<br><small>${esc([cat?cn(a.categoria):'', a.ciudad].filter(Boolean).join(' · '))}${a.radio_m?` · ${esc(fmtD(a.radio_m))}`:''}</small>
     <br><small>${esc(nt('vigente', fdt(a.inicio), fdt(a.fin)))}</small>
-    <div class="x"><a class="wa" href="${esc(waLink(avShareText(a)))}" target="_blank" rel="noopener">${esc(nt('compartir'))}</a></div>`;
+    ${a.telefono?`<br><a href="tel:${esc(telNorm(a.telefono))}">${esc(fx('llamar'))} ${esc(a.telefono)}</a>`:''}
+    <div class="x">${a.tipo==='guardia' && a.lat!=null?`<a class="wa" href="https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}" target="_blank" rel="noopener">${esc(fx('llegar'))}</a>`:''}<a class="wa" href="${esc(waLink(avShareText(a)))}" target="_blank" rel="noopener">${esc(nt('compartir'))}</a></div>`;
   return el;
 }
 async function vote(r, v){
@@ -933,6 +1010,7 @@ function openPending(cat, at){
   $('#pOpts').innerHTML = (DET[cat]||[]).map(([k,opts])=>`<div class="grp"><div class="opts" data-g="${k}">${
     opts.map(o=>`<button data-v="${o[0]}" aria-pressed="false">${esc(optL(o))}</button>`).join('')}</div></div>`).join('');
   $('#note').value = ''; prepZona(pend.lat, pend.lng);
+  if(typeof pararGrab==='function') pararGrab(); pend.media = {}; if(typeof renderMedia==='function') renderMedia();
   const OTRO = {es:'Describa qué ocurre (obligatorio)',fr:'Décrivez ce qui se passe (obligatoire)',en:'Describe what is happening (required)',ar:'صف ما يحدث (إلزامي)',zh:'请描述发生了什么（必填）'};
   $('#note').placeholder = cat==='otro' ? (OTRO[lang]||OTRO.es) : t('nota');
   if(cat==='otro') pend.paused = true;              // «Otro»: hay que describirlo, no se envía solo
@@ -975,13 +1053,14 @@ $('#adjOk').onclick = () => {
 
 function sendPending(){
   if(!pend) return;
-  if(pend.cat==='otro' && $('#note').value.trim().length < 3){ pend.paused = true; tickP(); openSheet('#sheetP'); $('#note').focus(); return toast($('#note').placeholder); }
+  if(pend.cat==='otro' && $('#note').value.trim().length < 3 && !(pend.media && pend.media.voz)){ pend.paused = true; tickP(); openSheet('#sheetP'); $('#note').focus(); return toast($('#note').placeholder); }
   clearInterval(pend.iv);
   const p = pend; pend = null; closeSheets();
   const cityUsed = repCity;
   const r = {category:p.cat, lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6), lat_inf:+me.lat.toFixed(6), lng_inf:+me.lng.toFixed(6),
     accuracy_m:me.acc, city:cityUsed || nearestCity(p.lat,p.lng), note:$('#note').value.trim(), zona:normZ($('#zona').value), extra:p.extra, created_at:new Date().toISOString()};
   rememberZona(r.zona, p.lat, p.lng);
+  if(p.media && (p.media.foto || p.media.voz)){ r.media = p.media; if(p.media.voz) r.extra = {...r.extra, voz:'1'}; }
   buzz([30,40,30]);
   const tmp = {...r, id:'tmp'+Date.now(), n_reportes:1, last_at:r.created_at, expires_at:new Date(Date.now()+CATS[r.category].h*3600e3).toISOString(), confirms:0, denies:0};
   reports.push(tmp); draw(); summary();
@@ -1006,7 +1085,7 @@ function demoSubmit(r){
   store.set('egtr_demo2', d); return id;
 }
 async function send(r){
-  if(DEMO){ mine.add(demoSubmit({...r})); saveMine(); return load(); }
+  if(DEMO){ const m = r.media; const id = demoSubmit({...r, media:undefined}); mine.add(id); saveMine(); load(); return subirMedios(id, m); }
   try{
     if(!navigator.onLine) throw new Error('offline');
     const { data, error } = await sb.rpc('enviar_reporte',{p_category:r.category, p_lat:r.lat, p_lng:r.lng, p_lat_inf:r.lat_inf, p_lng_inf:r.lng_inf,
@@ -1014,12 +1093,14 @@ async function send(r){
     if(error) throw error;
     if(data){ mine.add(data); saveMine(); }
     load();
+    if(data && r.media) subirMedios(data, r.media);
   }catch(err){
     const m = String(err.message||'');
     if(m.includes('LIMITE')) return toast(t('limite'));
     if(m.includes('BLOQUEADO')) return toast(t('bloqueado'));
     if(m.includes('2 km')) return toast(t('lejos'));
     if(m.includes('Describa')) return toast(m.replace(/^.*?Describa/,'Describa'));
+    if(r.media){ delete r.media; setTimeout(()=>toast(fx('medOff')), 4200); }
     const q = store.get('egtr_queue',[]); q.push(r); store.set('egtr_queue',q); renderQueue();
     toast(t('sinConex'), CFG.SMS_NUMERO ? t('smsB') : null, () => smsQueue());
   }
@@ -1147,19 +1228,19 @@ const PG = { // grupo: [emoji, color, zoom mínimo, destacado]
   educacion:['🎓','#6a1b9a',15,0], culto:['⛪','#5d4037',15,0], mezquita:['🕌','#5d4037',15,0], admin:['🏛️','#37474f',14,1],
   embajada:['🏳️','#455a64',15,0], correos:['🏤','#455a64',15,0], aeropuerto:['✈️','#0277bd',12,1], transporte:['🚌','#0277bd',15,0],
   puerto:['⛴️','#0277bd',13,1], hotel:['🏨','#ad1457',15,0], turismo:['📷','#8e24aa',15,0], ocio:['🍽️','#8d6e63',17,0],
-  deporte:['🏟️','#558b2f',14,1], parque:['🌳','#388e3c',16,0]
+  deporte:['🏟️','#558b2f',14,1], parque:['🌳','#388e3c',16,0], ref:['📍','#455a64',15,0]
 };
 const PXT = {
   es:{lugares:'Lugares',buscar:'Buscar lugar',buscarPh:'Hospital, farmacia, mercado, barrio…',cargando:'Cargando lugares del mapa…',sinRes:'Sin resultados.',nLug:n=>`${n} lugares en el mapa`,cerca:(n,m)=>`Cerca de ${n} (${m} m)`,repCerca:n=>`${n} reporte(s) activo(s) a menos de 300 m`,horario:'Horario',tel:'Teléfono',ciudad:'Ciudad',sinDatos:'No se pudieron descargar los lugares. Se reintentará más tarde.',
-    g:{salud:'Hospital o clínica',farmacia:'Farmacia',seguridad:'Policía / Gendarmería',bomberos:'Bomberos',gasolina:'Gasolinera',banco:'Banco',cajero:'Cajero automático',mercado:'Mercado / supermercado',educacion:'Centro educativo',culto:'Iglesia / templo',mezquita:'Mezquita',admin:'Administración pública',embajada:'Embajada',correos:'Correos',aeropuerto:'Aeropuerto',transporte:'Estación de transporte',puerto:'Puerto',hotel:'Hotel',turismo:'Lugar de interés',ocio:'Restaurante / bar',deporte:'Estadio / deporte',parque:'Parque',zona:'Barrio / localidad'}},
+    g:{salud:'Hospital o clínica',farmacia:'Farmacia',seguridad:'Policía / Gendarmería',bomberos:'Bomberos',gasolina:'Gasolinera',banco:'Banco',cajero:'Cajero automático',mercado:'Mercado / supermercado',educacion:'Centro educativo',culto:'Iglesia / templo',mezquita:'Mezquita',admin:'Administración pública',embajada:'Embajada',correos:'Correos',aeropuerto:'Aeropuerto',transporte:'Estación de transporte',puerto:'Puerto',hotel:'Hotel',turismo:'Lugar de interés',ocio:'Restaurante / bar',deporte:'Estadio / deporte',parque:'Parque',zona:'Barrio / localidad',ref:'Punto de referencia'}},
   fr:{lugares:'Lieux',buscar:'Chercher un lieu',buscarPh:'Hôpital, pharmacie, marché, quartier…',cargando:'Chargement des lieux…',sinRes:'Aucun résultat.',nLug:n=>`${n} lieux sur la carte`,cerca:(n,m)=>`Près de ${n} (${m} m)`,repCerca:n=>`${n} signalement(s) actif(s) à moins de 300 m`,horario:'Horaires',tel:'Téléphone',ciudad:'Ville',sinDatos:'Impossible de télécharger les lieux. Nouvel essai plus tard.',
-    g:{salud:'Hôpital ou clinique',farmacia:'Pharmacie',seguridad:'Police / Gendarmerie',bomberos:'Pompiers',gasolina:'Station-service',banco:'Banque',cajero:'Distributeur',mercado:'Marché / supermarché',educacion:'Établissement scolaire',culto:'Église / temple',mezquita:'Mosquée',admin:'Administration publique',embajada:'Ambassade',correos:'Poste',aeropuerto:'Aéroport',transporte:'Gare routière',puerto:'Port',hotel:'Hôtel',turismo:'Lieu d’intérêt',ocio:'Restaurant / bar',deporte:'Stade / sport',parque:'Parc',zona:'Quartier / localité'}},
+    g:{salud:'Hôpital ou clinique',farmacia:'Pharmacie',seguridad:'Police / Gendarmerie',bomberos:'Pompiers',gasolina:'Station-service',banco:'Banque',cajero:'Distributeur',mercado:'Marché / supermarché',educacion:'Établissement scolaire',culto:'Église / temple',mezquita:'Mosquée',admin:'Administration publique',embajada:'Ambassade',correos:'Poste',aeropuerto:'Aéroport',transporte:'Gare routière',puerto:'Port',hotel:'Hôtel',turismo:'Lieu d’intérêt',ocio:'Restaurant / bar',deporte:'Stade / sport',parque:'Parc',zona:'Quartier / localité',ref:'Point de repère'}},
   en:{lugares:'Places',buscar:'Find a place',buscarPh:'Hospital, pharmacy, market, district…',cargando:'Loading map places…',sinRes:'No results.',nLug:n=>`${n} places on the map`,cerca:(n,m)=>`Near ${n} (${m} m)`,repCerca:n=>`${n} active report(s) within 300 m`,horario:'Hours',tel:'Phone',ciudad:'City',sinDatos:'Places could not be downloaded. Will retry later.',
-    g:{salud:'Hospital or clinic',farmacia:'Pharmacy',seguridad:'Police / Gendarmerie',bomberos:'Fire station',gasolina:'Fuel station',banco:'Bank',cajero:'ATM',mercado:'Market / supermarket',educacion:'School',culto:'Church / temple',mezquita:'Mosque',admin:'Government office',embajada:'Embassy',correos:'Post office',aeropuerto:'Airport',transporte:'Bus station',puerto:'Port',hotel:'Hotel',turismo:'Point of interest',ocio:'Restaurant / bar',deporte:'Stadium / sports',parque:'Park',zona:'District / locality'}},
+    g:{salud:'Hospital or clinic',farmacia:'Pharmacy',seguridad:'Police / Gendarmerie',bomberos:'Fire station',gasolina:'Fuel station',banco:'Bank',cajero:'ATM',mercado:'Market / supermarket',educacion:'School',culto:'Church / temple',mezquita:'Mosque',admin:'Government office',embajada:'Embassy',correos:'Post office',aeropuerto:'Airport',transporte:'Bus station',puerto:'Port',hotel:'Hotel',turismo:'Point of interest',ocio:'Restaurant / bar',deporte:'Stadium / sports',parque:'Park',zona:'District / locality',ref:'Landmark'}},
   ar:{lugares:'أماكن',buscar:'ابحث عن مكان',buscarPh:'مستشفى، صيدلية، سوق، حي…',cargando:'جارٍ تحميل الأماكن…',sinRes:'لا توجد نتائج.',nLug:n=>`${n} مكانًا على الخريطة`,cerca:(n,m)=>`قرب ${n} (${m} م)`,repCerca:n=>`${n} بلاغ نشط على بعد أقل من 300 م`,horario:'ساعات العمل',tel:'الهاتف',ciudad:'المدينة',sinDatos:'تعذّر تنزيل الأماكن. ستتم إعادة المحاولة لاحقًا.',
-    g:{salud:'مستشفى أو عيادة',farmacia:'صيدلية',seguridad:'شرطة / درك',bomberos:'إطفاء',gasolina:'محطة وقود',banco:'مصرف',cajero:'صراف آلي',mercado:'سوق / متجر كبير',educacion:'مؤسسة تعليمية',culto:'كنيسة / معبد',mezquita:'مسجد',admin:'إدارة عامة',embajada:'سفارة',correos:'بريد',aeropuerto:'مطار',transporte:'محطة نقل',puerto:'ميناء',hotel:'فندق',turismo:'مكان مهم',ocio:'مطعم / مقهى',deporte:'ملعب / رياضة',parque:'حديقة',zona:'حي / بلدة'}},
+    g:{salud:'مستشفى أو عيادة',farmacia:'صيدلية',seguridad:'شرطة / درك',bomberos:'إطفاء',gasolina:'محطة وقود',banco:'مصرف',cajero:'صراف آلي',mercado:'سوق / متجر كبير',educacion:'مؤسسة تعليمية',culto:'كنيسة / معبد',mezquita:'مسجد',admin:'إدارة عامة',embajada:'سفارة',correos:'بريد',aeropuerto:'مطار',transporte:'محطة نقل',puerto:'ميناء',hotel:'فندق',turismo:'مكان مهم',ocio:'مطعم / مقهى',deporte:'ملعب / رياضة',parque:'حديقة',zona:'حي / بلدة',ref:'معلم'}},
   zh:{lugares:'地点',buscar:'搜索地点',buscarPh:'医院、药店、市场、街区…',cargando:'正在加载地图地点…',sinRes:'没有结果。',nLug:n=>`地图上有 ${n} 个地点`,cerca:(n,m)=>`靠近 ${n}（${m} 米）`,repCerca:n=>`300 米内有 ${n} 条有效报告`,horario:'营业时间',tel:'电话',ciudad:'城市',sinDatos:'无法下载地点，稍后重试。',
-    g:{salud:'医院或诊所',farmacia:'药店',seguridad:'警察 / 宪兵',bomberos:'消防站',gasolina:'加油站',banco:'银行',cajero:'自动取款机',mercado:'市场 / 超市',educacion:'学校',culto:'教堂 / 寺庙',mezquita:'清真寺',admin:'政府机构',embajada:'大使馆',correos:'邮局',aeropuerto:'机场',transporte:'车站',puerto:'港口',hotel:'酒店',turismo:'景点',ocio:'餐厅 / 酒吧',deporte:'体育场',parque:'公园',zona:'街区 / 地点'}}
+    g:{salud:'医院或诊所',farmacia:'药店',seguridad:'警察 / 宪兵',bomberos:'消防站',gasolina:'加油站',banco:'银行',cajero:'自动取款机',mercado:'市场 / 超市',educacion:'学校',culto:'教堂 / 寺庙',mezquita:'清真寺',admin:'政府机构',embajada:'大使馆',correos:'邮局',aeropuerto:'机场',transporte:'车站',puerto:'港口',hotel:'酒店',turismo:'景点',ocio:'餐厅 / 酒吧',deporte:'体育场',parque:'公园',zona:'街区 / 地点',ref:'地标'}}
 };
 const px = (k,...a) => { const v = (PXT[lang]||PXT.es)[k] ?? PXT.es[k]; return typeof v==='function' ? v(...a) : v; };
 const pgName = g => ((PXT[lang]||PXT.es).g||{})[g] || PXT.es.g[g] || g;
@@ -1193,8 +1274,8 @@ const OVERPASS = CFG.OVERPASS_URLS || ['https://overpass-api.de/api/interpreter'
 async function loadPOI(city, force){
   const c = CITIES.find(x=>x[0]===city); if(!c || poiBusy) return;
   const key = 'egtr_poi_'+city, cached = store.get(key, null);
-  if(!force && cached && Date.now()-cached.t < 7*864e5){ poiLayer.clearLayers(); POIS = cached.p; poiCity = city; drawPOI(); return; }
-  if(cached){ poiLayer.clearLayers(); POIS = cached.p; poiCity = city; drawPOI(); }
+  if(!force && cached && Date.now()-cached.t < 7*864e5){ poiLayer.clearLayers(); setPOIS(cached.p); poiCity = city; drawPOI(); return; }
+  if(cached){ poiLayer.clearLayers(); setPOIS(cached.p); poiCity = city; drawPOI(); }
   if(!navigator.onLine) return;
   const d = ['Malabo','Bata'].includes(city) ? .07 : .035, bb = `${c[1]-d},${c[2]-d},${c[1]+d},${c[2]+d}`;
   const q = `[out:json][timeout:30];(
@@ -1229,7 +1310,7 @@ node["place"~"^(suburb|neighbourhood|quarter|village|hamlet|locality|town|city_b
       const k = g+'|'+(name||'')+'|'+lat.toFixed(4)+lng.toFixed(4); if(seen.has(k)) continue; seen.add(k);
       out.push({g, n:name, ne:tg.name||'', lat:+lat.toFixed(6), lng:+lng.toFixed(6), h:tg.opening_hours||'', tel:tg.phone||tg['contact:phone']||'', ad:[tg['addr:street'],tg['addr:housenumber']].filter(Boolean).join(' ')});
     }
-    poiLayer.clearLayers(); POIS = out; poiCity = city; store.set(key, {t:Date.now(), p:out}); drawPOI();
+    poiLayer.clearLayers(); setPOIS(out); poiCity = city; store.set(key, {t:Date.now(), p:out}); drawPOI();
   } finally { poiBusy = false; }
 }
 function drawPOI(){
@@ -1297,7 +1378,7 @@ function findRender(){
     setTimeout(()=>{ drawPOI(); o.p._m && o.p._m.openPopup(); }, 350);
   };
 }
-$('#findB').onclick = () => { $('#bT').textContent = px('buscar'); $('#bQ').placeholder = px('buscarPh'); $('#bQ').value = ''; findRender(); openSheet('#sheetB'); setTimeout(()=>$('#bQ').focus(), 250); };
+$('#findB').onclick = () => { textosV4(); $('#bT').textContent = px('buscar'); $('#bQ').placeholder = px('buscarPh'); $('#bQ').value = ''; findRender(); openSheet('#sheetB'); setTimeout(()=>$('#bQ').focus(), 250); };
 $('#bQ').oninput = findRender;
 setTimeout(() => loadPOI(nearestCity(map.getCenter().lat, map.getCenter().lng)), 0);
 
@@ -1403,7 +1484,7 @@ function renderApk(){
   const x = APK[lang] || APK.es; $('#apkT').textContent = x[0]; $('#apkS').textContent = x[1];
   $('#apkB').textContent = CFG.PLAY_URL ? 'Google Play' : x[2]; $('#apkB').href = CFG.PLAY_URL || CFG.APK_URL;
 }
-$('#menuB').onclick = () => { renderApk(); renderEnvio(); $('#sugB').textContent = sx().boton; renderPlaces(); renderQueue(); renderDl(); openSheet('#sheetM'); };
+$('#menuB').onclick = () => { renderApk(); renderEnvio(); textosV4(); renderResumen(); $('#sugB').textContent = sx().boton; renderPlaces(); renderQueue(); renderDl(); openSheet('#sheetM'); };
 
 // ---------- Aviso breve ----------
 let tt, tFn;
@@ -1668,18 +1749,40 @@ function fillOfficial(){
   $('#oCi').innerHTML = cityOpts; $('#oCi').value = $('#city').value;
   $('#oZona').innerHTML = [[500,'500 m'],[1000,'1 km'],[3000,'3 km']].map(([v,l])=>`<option value="${v}">${esc(nt('zonaMi',l))}</option>`).join('') + `<option value="0" selected>${esc(nt('zonaCiudad'))}</option>`;
   $('#oDur').innerHTML = DURS.map(h=>`<option value="${h}"${h===6?' selected':''}>${esc(nt('horas',h))}</option>`).join('');
+  $('#oTipo').innerHTML = Object.entries(fx('oTipos')).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join(''); $('#oTel').placeholder = fx('oTel');
+  ofTipo();
   const mis = avisos.filter(a=>a.organismo===oficial);
   $('#oList').innerHTML = mis.length ? mis.map(a=>`<div class="row"><div><b>${esc(a.titulo)}</b><small>${esc(a.ciudad||'')} · ${esc(nt('vigente', fdt(a.inicio), fdt(a.fin)))}</small></div>
     <button class="btn dan" style="flex:none" data-del-av="${esc(a.id)}">${esc(nt('borrar'))}</button></div>`).join('') : `<p class="s">${esc(nt('sinAvisos'))}</p>`;
 }
 $('#ofB').onclick = () => { fillOfficial(); openSheet('#sheetO'); };
+// v4.0: tipo de publicación oficial
+let ofFarms = [];
+function ofTipo(){
+  const tp = $('#oTipo').value || 'aviso', guard = tp==='guardia';
+  $('#oFarm').hidden = !guard; $('#oTel').hidden = !guard; $('#oCat').hidden = guard; $('#oZona').hidden = guard;
+  const cats = tp==='corte' ? ['apagon','agua','red'] : Object.keys(CATS);
+  $('#oCat').innerHTML = (tp==='corte' ? '' : `<option value="general">${esc(nt('general'))}</option>`) + cats.map(k=>`<option value="${k}">${esc(cn(k))}</option>`).join('');
+  if(guard){
+    const c = CITIES.find(x=>x[0]===$('#oCi').value) || CITIES[0];
+    ofFarms = POIS.filter(p => p.g==='farmacia' && p.n && dist(c[1],c[2],p.lat,p.lng) < 20000).sort((a,b)=>a.n.localeCompare(b.n));
+    $('#oFarm').innerHTML = `<option value="">${esc(fx('oFarm'))}</option><option value="me">${esc(fx('oFarmMi'))}</option>` + ofFarms.map((p,i)=>`<option value="${i}">${esc(p.n)}</option>`).join('');
+    $('#oDur').value = '24';
+  }
+}
+$('#oTipo').onchange = ofTipo; $('#oCi').addEventListener('change', () => { if($('#oTipo').value==='guardia') ofTipo(); });
+$('#oFarm').onchange = () => { const v = $('#oFarm').value, f = ofFarms[+v]; if(f){ $('#oTit').value = f.n; if(f.tel) $('#oTel').value = f.tel; if(f.ad && !$('#oTxt').value) $('#oTxt').value = f.ad; } };
 $('#fAv').onsubmit = async e => { e.preventDefault();
-  const radio = +$('#oZona').value, tit = $('#oTit').value.trim(); if(tit.length < 3) return toast(at('eFaltan'));
-  if(radio && !me) return toast(t('esperaGps'));
+  const tipo = $('#oTipo').value || 'aviso', guard = tipo==='guardia';
+  const radio = guard ? 100 : +$('#oZona').value, tit = $('#oTit').value.trim(); if(tit.length < 3) return toast(at('eFaltan'));
+  const fv = $('#oFarm').value, farm = guard && fv!=='' && fv!=='me' ? ofFarms[+fv] : null;
+  if(guard && !farm && fv!=='me') return toast(fx('oFarm'));
+  if(radio && !farm && !me) return toast(t('esperaGps'));
+  const pos = farm ? {lat:farm.lat, lng:farm.lng} : me;
   const ini = $('#oIni').value ? new Date($('#oIni').value) : new Date(), horas = +$('#oDur').value;
-  const a = { categoria:$('#oCat').value, titulo:tit, texto:$('#oTxt').value.trim(), ciudad:$('#oCi').value, lat: radio ? me.lat : null, lng: radio ? me.lng : null, radio_m: radio || null };
+  const a = { tipo, telefono: guard ? $('#oTel').value.trim() || null : null, categoria: guard ? 'farmacia' : $('#oCat').value, titulo:tit, texto:$('#oTxt').value.trim(), ciudad:$('#oCi').value, lat: radio ? pos.lat : null, lng: radio ? pos.lng : null, radio_m: radio || null };
   if(DEMO){ const l = store.get('egtr_demo_avisos',[]); l.push({...a, id:'dav'+Date.now(), organismo:oficial, inicio:ini.toISOString(), fin:new Date(ini.getTime()+horas*3600e3).toISOString()}); store.set('egtr_demo_avisos', l); }
-  else { const { error } = await sb.rpc('publicar_aviso',{ p_categoria:a.categoria, p_titulo:a.titulo, p_texto:a.texto, p_ciudad:a.ciudad, p_lat:a.lat, p_lng:a.lng, p_radio:a.radio_m, p_inicio:ini.toISOString(), p_horas:horas });
+  else { const { error } = await sb.rpc('publicar_aviso',{ p_categoria:a.categoria, p_titulo:a.titulo, p_texto:a.texto, p_ciudad:a.ciudad, p_lat:a.lat, p_lng:a.lng, p_radio:a.radio_m, p_inicio:ini.toISOString(), p_horas:horas, p_tipo:a.tipo, p_telefono:a.telefono });
     if(error) return toast(error.message); }
   e.target.reset(); toast(nt('publicado')); closeSheets(); load();
 };
@@ -1718,6 +1821,300 @@ function deepLink(){
   if(m){ map.setView(m.getLatLng(), 17); setTimeout(()=>m.openPopup(), 300); }
   history.replaceState(null,'',location.pathname);
 }
+
+// =====================================================================
+// v4.0 · Funciones que hacen la app imprescindible
+// =====================================================================
+const FX = {
+  es:{foto:'Foto',voz:'Nota de voz',grabando:s=>`Grabando ${s} s · toque para terminar`,micNo:'No se puede usar el micrófono: revise los permisos.',
+      medPend:'Foto o nota de voz enviada: se publicará cuando la revise un moderador.',medErr:'No se pudo enviar la foto o la nota de voz.',medOff:'Sin conexión: el reporte queda pendiente, pero la foto o la nota de voz no se guardan.',
+      verFoto:'📷 Ver foto',escuchar:'▶️ Escuchar',
+      gcT:'Farmacias de guardia y cortes programados',gcS:c=>`Publicado por organismos oficiales verificados · ${c}`,gcF:'Farmacias de guardia',gcC:'Cortes programados',gcNoF:'No hay farmacias de guardia publicadas para esta ciudad.',gcNoC:'No hay cortes programados.',
+      llamar:'📞 Llamar',llegar:'🧭 Cómo llegar',ahora:'Ahora',prox:'Próximamente',de:(a,b)=>`${a} – ${b}`,guardia:'Farmacia de guardia',corte:'Corte programado',
+      plT:'Proponer un lugar',plS:'¿Falta una gasolinera, un barrio, una farmacia o un punto de referencia? Propóngalo: un moderador lo revisará y aparecerá en el mapa para todos.',
+      plTipos:{gasolinera:'Gasolinera',barrio:'Barrio',farmacia:'Farmacia',referencia:'Punto de referencia'},plNom:'Nombre (ej.: Farmacia Central)',plDet:'Detalle opcional (ej.: junto al mercado)',
+      plAqui:'📍 Estoy aquí',plMapa:'🗺️ Elegir en el mapa',plEnv:'Enviar propuesta',plPos:(t)=>`Ubicación: ${t}`,plSin:'Elija la ubicación: «Estoy aquí» o «Elegir en el mapa».',plGps:a=>`su posición (±${a} m)`,plMap:'punto elegido en el mapa',
+      plOk:'¡Gracias! Su propuesta se revisará pronto.',plDup:'Ese lugar ya está en el mapa.',plLim:'Máximo 10 propuestas al día.',plFalta:'Escriba el nombre del lugar.',pickTx:'Mueva el mapa hasta que la marca quede sobre el lugar.',pickOk:'Usar este punto',cancelar:'Cancelar',
+      bGC:'💊 Farmacias de guardia y cortes',bPL:'➕ ¿Falta un lugar? Propóngalo',
+      ayT:'Necesito ayuda',ayS:'Envía su ubicación a sus contactos de confianza por SMS o WhatsApp. Los contactos solo se guardan en este teléfono. No avisa a la policía.',ayB:'📍 Enviar mi ubicación a mis contactos',
+      ayCT:'Mis contactos de confianza (máximo 3)',ayNom:'Nombre',ayTel:'Teléfono',ayAdd:'Añadir contacto',aySin:'Añada al menos un contacto de confianza.',ayMax:'Máximo 3 contactos.',aySms:'💬 SMS a todos',ayWa:n=>`WhatsApp a ${n}`,
+      ayMsg:(u,a,h)=>`Necesito ayuda. Mi ubicación: ${u} (±${a} m, ${h}). Enviado desde EG Tiempo Real.`,ayMsgSin:h=>`Necesito ayuda. No tengo ubicación GPS ahora (${h}). Llámame. Enviado desde EG Tiempo Real.`,
+      rdT:'Resumen diario',rdS:'Reciba cada día, a la hora que elija, un resumen de su ciudad: apagones, combustible, cortes programados y avisos oficiales.',rdTel:'Su teléfono',rdOn:'Activar',rdOff:'Darse de baja',
+      rdOk:(c,h)=>`Resumen activado: ${c}, cada día a las ${h}:00.`,rdBaja:'Se ha dado de baja del resumen diario.',rdLogin:'Entre con su cuenta para recibir el resumen.',rdShare:'📤 Compartir el resumen de hoy por WhatsApp',rdTelMal:'Escriba un teléfono válido.',
+      resT:(c,f)=>`EG Tiempo Real · ${c} · ${f}`,resNada:'Sin incidencias activas ahora mismo.',resAv:'Avisos oficiales',
+      oTipos:{aviso:'Aviso',corte:'Corte programado (luz, agua o red)',guardia:'Farmacia de guardia'},oFarm:'Elija la farmacia',oFarmMi:'Usar mi posición actual',oTel:'Teléfono de la farmacia (opcional)'},
+  fr:{foto:'Photo',voz:'Note vocale',grabando:s=>`Enregistrement ${s} s · touchez pour terminer`,micNo:'Micro indisponible : vérifiez les autorisations.',
+      medPend:'Photo ou note vocale envoyée : publiée après vérification par un modérateur.',medErr:'Échec de l’envoi de la photo ou de la note vocale.',medOff:'Hors connexion : le signalement est en attente, mais la photo ou la note vocale n’est pas conservée.',
+      verFoto:'📷 Voir la photo',escuchar:'▶️ Écouter',
+      gcT:'Pharmacies de garde et coupures programmées',gcS:c=>`Publié par des organismes officiels vérifiés · ${c}`,gcF:'Pharmacies de garde',gcC:'Coupures programmées',gcNoF:'Aucune pharmacie de garde publiée pour cette ville.',gcNoC:'Aucune coupure programmée.',
+      llamar:'📞 Appeler',llegar:'🧭 Itinéraire',ahora:'En cours',prox:'À venir',de:(a,b)=>`${a} – ${b}`,guardia:'Pharmacie de garde',corte:'Coupure programmée',
+      plT:'Proposer un lieu',plS:'Il manque une station, un quartier, une pharmacie ou un point de repère ? Proposez-le : un modérateur le vérifiera et il apparaîtra sur la carte.',
+      plTipos:{gasolinera:'Station',barrio:'Quartier',farmacia:'Pharmacie',referencia:'Point de repère'},plNom:'Nom (ex. : Pharmacie Centrale)',plDet:'Détail facultatif (ex. : à côté du marché)',
+      plAqui:'📍 Je suis ici',plMapa:'🗺️ Choisir sur la carte',plEnv:'Envoyer la proposition',plPos:t=>`Position : ${t}`,plSin:'Choisissez la position : « Je suis ici » ou « Choisir sur la carte ».',plGps:a=>`votre position (±${a} m)`,plMap:'point choisi sur la carte',
+      plOk:'Merci ! Votre proposition sera examinée bientôt.',plDup:'Ce lieu est déjà sur la carte.',plLim:'Maximum 10 propositions par jour.',plFalta:'Écrivez le nom du lieu.',pickTx:'Déplacez la carte jusqu’à ce que le repère soit sur le lieu.',pickOk:'Utiliser ce point',cancelar:'Annuler',
+      bGC:'💊 Pharmacies de garde et coupures',bPL:'➕ Il manque un lieu ? Proposez-le',
+      ayT:'J’ai besoin d’aide',ayS:'Envoie votre position à vos contacts de confiance par SMS ou WhatsApp. Les contacts restent sur ce téléphone. N’alerte pas la police.',ayB:'📍 Envoyer ma position à mes contacts',
+      ayCT:'Mes contacts de confiance (3 maximum)',ayNom:'Nom',ayTel:'Téléphone',ayAdd:'Ajouter un contact',aySin:'Ajoutez au moins un contact de confiance.',ayMax:'3 contacts maximum.',aySms:'💬 SMS à tous',ayWa:n=>`WhatsApp à ${n}`,
+      ayMsg:(u,a,h)=>`J’ai besoin d’aide. Ma position : ${u} (±${a} m, ${h}). Envoyé depuis EG Tiempo Real.`,ayMsgSin:h=>`J’ai besoin d’aide. Pas de position GPS pour l’instant (${h}). Appelle-moi. Envoyé depuis EG Tiempo Real.`,
+      rdT:'Résumé quotidien',rdS:'Recevez chaque jour, à l’heure choisie, un résumé de votre ville : coupures, carburant, coupures programmées et avis officiels.',rdTel:'Votre téléphone',rdOn:'Activer',rdOff:'Se désinscrire',
+      rdOk:(c,h)=>`Résumé activé : ${c}, chaque jour à ${h} h.`,rdBaja:'Vous êtes désinscrit du résumé quotidien.',rdLogin:'Connectez-vous pour recevoir le résumé.',rdShare:'📤 Partager le résumé du jour sur WhatsApp',rdTelMal:'Saisissez un numéro valide.',
+      resT:(c,f)=>`EG Tiempo Real · ${c} · ${f}`,resNada:'Aucun incident actif en ce moment.',resAv:'Avis officiels',
+      oTipos:{aviso:'Avis',corte:'Coupure programmée (électricité, eau ou réseau)',guardia:'Pharmacie de garde'},oFarm:'Choisissez la pharmacie',oFarmMi:'Utiliser ma position actuelle',oTel:'Téléphone de la pharmacie (facultatif)'},
+  en:{foto:'Photo',voz:'Voice note',grabando:s=>`Recording ${s} s · tap to stop`,micNo:'Microphone unavailable: check permissions.',
+      medPend:'Photo or voice note sent: it will be published after a moderator reviews it.',medErr:'The photo or voice note could not be sent.',medOff:'Offline: the report is queued, but the photo or voice note is not kept.',
+      verFoto:'📷 View photo',escuchar:'▶️ Listen',
+      gcT:'Duty pharmacies and scheduled cuts',gcS:c=>`Published by verified official bodies · ${c}`,gcF:'Duty pharmacies',gcC:'Scheduled cuts',gcNoF:'No duty pharmacies published for this city.',gcNoC:'No scheduled cuts.',
+      llamar:'📞 Call',llegar:'🧭 Directions',ahora:'Now',prox:'Upcoming',de:(a,b)=>`${a} – ${b}`,guardia:'Duty pharmacy',corte:'Scheduled cut',
+      plT:'Suggest a place',plS:'Is a fuel station, district, pharmacy or landmark missing? Suggest it: a moderator will review it and it will appear on the map for everyone.',
+      plTipos:{gasolinera:'Fuel station',barrio:'District',farmacia:'Pharmacy',referencia:'Landmark'},plNom:'Name (e.g. Central Pharmacy)',plDet:'Optional detail (e.g. next to the market)',
+      plAqui:'📍 I am here',plMapa:'🗺️ Pick on the map',plEnv:'Send suggestion',plPos:t=>`Location: ${t}`,plSin:'Choose the location: “I am here” or “Pick on the map”.',plGps:a=>`your position (±${a} m)`,plMap:'point picked on the map',
+      plOk:'Thank you! Your suggestion will be reviewed soon.',plDup:'That place is already on the map.',plLim:'Maximum 10 suggestions per day.',plFalta:'Type the name of the place.',pickTx:'Move the map until the marker is on the place.',pickOk:'Use this point',cancelar:'Cancel',
+      bGC:'💊 Duty pharmacies and cuts',bPL:'➕ Missing a place? Suggest it',
+      ayT:'I need help',ayS:'Sends your location to your trusted contacts by SMS or WhatsApp. Contacts are stored only on this phone. It does not alert the police.',ayB:'📍 Send my location to my contacts',
+      ayCT:'My trusted contacts (up to 3)',ayNom:'Name',ayTel:'Phone',ayAdd:'Add contact',aySin:'Add at least one trusted contact.',ayMax:'Up to 3 contacts.',aySms:'💬 SMS to all',ayWa:n=>`WhatsApp ${n}`,
+      ayMsg:(u,a,h)=>`I need help. My location: ${u} (±${a} m, ${h}). Sent from EG Tiempo Real.`,ayMsgSin:h=>`I need help. No GPS location right now (${h}). Call me. Sent from EG Tiempo Real.`,
+      rdT:'Daily summary',rdS:'Get a daily summary of your city at the time you choose: power cuts, fuel, scheduled cuts and official notices.',rdTel:'Your phone',rdOn:'Turn on',rdOff:'Unsubscribe',
+      rdOk:(c,h)=>`Summary on: ${c}, every day at ${h}:00.`,rdBaja:'You have unsubscribed from the daily summary.',rdLogin:'Sign in to receive the summary.',rdShare:'📤 Share today’s summary on WhatsApp',rdTelMal:'Enter a valid phone number.',
+      resT:(c,f)=>`EG Tiempo Real · ${c} · ${f}`,resNada:'No active incidents right now.',resAv:'Official notices',
+      oTipos:{aviso:'Notice',corte:'Scheduled cut (power, water or network)',guardia:'Duty pharmacy'},oFarm:'Choose the pharmacy',oFarmMi:'Use my current position',oTel:'Pharmacy phone (optional)'},
+  ar:{foto:'صورة',voz:'رسالة صوتية',grabando:s=>`تسجيل ${s} ث · المس للإنهاء`,micNo:'لا يمكن استخدام الميكروفون: تحقق من الأذونات.',
+      medPend:'أُرسلت الصورة أو الرسالة الصوتية: ستُنشر بعد مراجعة المشرف.',medErr:'تعذّر إرسال الصورة أو الرسالة الصوتية.',medOff:'بلا اتصال: البلاغ في الانتظار، لكن الصورة أو الرسالة الصوتية لا تُحفظ.',
+      verFoto:'📷 عرض الصورة',escuchar:'▶️ استماع',
+      gcT:'الصيدليات المناوبة والانقطاعات المبرمجة',gcS:c=>`تنشرها جهات رسمية موثقة · ${c}`,gcF:'الصيدليات المناوبة',gcC:'الانقطاعات المبرمجة',gcNoF:'لا توجد صيدليات مناوبة منشورة لهذه المدينة.',gcNoC:'لا توجد انقطاعات مبرمجة.',
+      llamar:'📞 اتصال',llegar:'🧭 الاتجاهات',ahora:'الآن',prox:'قريبًا',de:(a,b)=>`${a} – ${b}`,guardia:'صيدلية مناوبة',corte:'انقطاع مبرمج',
+      plT:'اقترح مكانًا',plS:'هل تنقص محطة وقود أو حي أو صيدلية أو معلم؟ اقترحه: سيراجعه مشرف ويظهر على الخريطة للجميع.',
+      plTipos:{gasolinera:'محطة وقود',barrio:'حي',farmacia:'صيدلية',referencia:'معلم'},plNom:'الاسم (مثال: الصيدلية المركزية)',plDet:'تفصيل اختياري (مثال: بجانب السوق)',
+      plAqui:'📍 أنا هنا',plMapa:'🗺️ اختر على الخريطة',plEnv:'إرسال الاقتراح',plPos:t=>`الموقع: ${t}`,plSin:'اختر الموقع: «أنا هنا» أو «اختر على الخريطة».',plGps:a=>`موقعك (±${a} م)`,plMap:'نقطة مختارة على الخريطة',
+      plOk:'شكرًا! سيُراجَع اقتراحك قريبًا.',plDup:'هذا المكان موجود على الخريطة.',plLim:'10 اقتراحات في اليوم كحد أقصى.',plFalta:'اكتب اسم المكان.',pickTx:'حرّك الخريطة حتى تصبح العلامة فوق المكان.',pickOk:'استخدم هذه النقطة',cancelar:'إلغاء',
+      bGC:'💊 الصيدليات المناوبة والانقطاعات',bPL:'➕ ينقص مكان؟ اقترحه',
+      ayT:'أحتاج إلى مساعدة',ayS:'يرسل موقعك إلى جهات الاتصال الموثوقة عبر الرسائل أو واتساب. تُحفظ جهات الاتصال على هذا الهاتف فقط. لا يُبلّغ الشرطة.',ayB:'📍 أرسل موقعي إلى جهات اتصالي',
+      ayCT:'جهات اتصالي الموثوقة (3 كحد أقصى)',ayNom:'الاسم',ayTel:'الهاتف',ayAdd:'إضافة جهة اتصال',aySin:'أضف جهة اتصال موثوقة واحدة على الأقل.',ayMax:'3 جهات اتصال كحد أقصى.',aySms:'💬 رسالة إلى الجميع',ayWa:n=>`واتساب إلى ${n}`,
+      ayMsg:(u,a,h)=>`أحتاج إلى مساعدة. موقعي: ${u} (±${a} م، ${h}). أُرسلت من EG Tiempo Real.`,ayMsgSin:h=>`أحتاج إلى مساعدة. لا يتوفر موقع GPS الآن (${h}). اتصل بي. أُرسلت من EG Tiempo Real.`,
+      rdT:'الملخص اليومي',rdS:'استلم كل يوم، في الوقت الذي تختاره، ملخصًا لمدينتك: انقطاعات الكهرباء والوقود والانقطاعات المبرمجة والإعلانات الرسمية.',rdTel:'هاتفك',rdOn:'تفعيل',rdOff:'إلغاء الاشتراك',
+      rdOk:(c,h)=>`تم تفعيل الملخص: ${c}، كل يوم الساعة ${h}:00.`,rdBaja:'ألغيت الاشتراك في الملخص اليومي.',rdLogin:'سجّل الدخول لاستلام الملخص.',rdShare:'📤 شارك ملخص اليوم عبر واتساب',rdTelMal:'أدخل رقم هاتف صالحًا.',
+      resT:(c,f)=>`EG Tiempo Real · ${c} · ${f}`,resNada:'لا توجد حوادث نشطة الآن.',resAv:'إعلانات رسمية',
+      oTipos:{aviso:'إعلان',corte:'انقطاع مبرمج (كهرباء أو ماء أو شبكة)',guardia:'صيدلية مناوبة'},oFarm:'اختر الصيدلية',oFarmMi:'استخدم موقعي الحالي',oTel:'هاتف الصيدلية (اختياري)'},
+  zh:{foto:'照片',voz:'语音留言',grabando:s=>`正在录音 ${s} 秒 · 点击结束`,micNo:'无法使用麦克风：请检查权限。',
+      medPend:'照片或语音已发送：审核员审核后发布。',medErr:'照片或语音发送失败。',medOff:'离线：报告已排队，但照片或语音不会保存。',
+      verFoto:'📷 查看照片',escuchar:'▶️ 收听',
+      gcT:'值班药店和计划停电停水',gcS:c=>`由经过验证的官方机构发布 · ${c}`,gcF:'值班药店',gcC:'计划停供',gcNoF:'本市暂无已发布的值班药店。',gcNoC:'暂无计划停供。',
+      llamar:'📞 致电',llegar:'🧭 导航',ahora:'进行中',prox:'即将',de:(a,b)=>`${a} – ${b}`,guardia:'值班药店',corte:'计划停供',
+      plT:'推荐地点',plS:'缺少加油站、街区、药店或地标？请推荐：审核员审核后将显示在地图上。',
+      plTipos:{gasolinera:'加油站',barrio:'街区',farmacia:'药店',referencia:'地标'},plNom:'名称（例如：中央药店）',plDet:'可选说明（例如：市场旁边）',
+      plAqui:'📍 我在这里',plMapa:'🗺️ 在地图上选择',plEnv:'发送推荐',plPos:t=>`位置：${t}`,plSin:'请选择位置：“我在这里”或“在地图上选择”。',plGps:a=>`您的位置（±${a} 米）`,plMap:'地图上选择的点',
+      plOk:'谢谢！我们会尽快审核您的推荐。',plDup:'该地点已在地图上。',plLim:'每天最多 10 条推荐。',plFalta:'请输入地点名称。',pickTx:'移动地图，使标记位于该地点上。',pickOk:'使用此点',cancelar:'取消',
+      bGC:'💊 值班药店和计划停供',bPL:'➕ 缺少地点？推荐一下',
+      ayT:'我需要帮助',ayS:'通过短信或 WhatsApp 将您的位置发送给信任的联系人。联系人只保存在本机。不会通知警方。',ayB:'📍 把我的位置发给联系人',
+      ayCT:'我的信任联系人（最多 3 个）',ayNom:'姓名',ayTel:'电话',ayAdd:'添加联系人',aySin:'请至少添加一个信任联系人。',ayMax:'最多 3 个联系人。',aySms:'💬 短信发给所有人',ayWa:n=>`WhatsApp 给 ${n}`,
+      ayMsg:(u,a,h)=>`我需要帮助。我的位置：${u}（±${a} 米，${h}）。来自 EG Tiempo Real。`,ayMsgSin:h=>`我需要帮助。目前没有 GPS 位置（${h}）。请给我打电话。来自 EG Tiempo Real。`,
+      rdT:'每日摘要',rdS:'每天在您选择的时间收到本市摘要：停电、燃油、计划停供和官方通知。',rdTel:'您的电话',rdOn:'开启',rdOff:'退订',
+      rdOk:(c,h)=>`摘要已开启：${c}，每天 ${h}:00。`,rdBaja:'您已退订每日摘要。',rdLogin:'请登录以接收摘要。',rdShare:'📤 通过 WhatsApp 分享今日摘要',rdTelMal:'请输入有效的电话号码。',
+      resT:(c,f)=>`EG Tiempo Real · ${c} · ${f}`,resNada:'目前没有进行中的事件。',resAv:'官方通知',
+      oTipos:{aviso:'通知',corte:'计划停供（电、水或网络）',guardia:'值班药店'},oFarm:'选择药店',oFarmMi:'使用我当前的位置',oTel:'药店电话（可选）'}
+};
+const fx = (k,...a) => { const v = (FX[lang]||FX.es)[k] ?? FX.es[k]; return typeof v==='function' ? v(...a) : v; };
+const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('');
+const telNorm = t => { const d = String(t||'').replace(/[^0-9+]/g,''); return d.startsWith('+') ? d : d.length===9 ? '+240'+d : d ? '+'+d : ''; };
+function fh(x){ const d = new Date(x); return d.toLocaleString(lang==='zh'?'zh-CN':lang==='ar'?'ar':lang, {weekday:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}); }
+
+// ---------- A. Foto y nota de voz en el reporte ----------
+let rec = null;
+function renderMedia(){
+  $('#mFotoT').textContent = fx('foto'); if(!rec) $('#mVozT').textContent = fx('voz');
+  const m = (pend && pend.media) || {}; const it = [];
+  if(m.foto) it.push(`<div class="it"><img src="${m.fotoUrl}" alt=""><button type="button" class="x" data-mx="foto">✕</button></div>`);
+  if(m.voz) it.push(`<div class="it"><audio controls src="${m.vozUrl}"></audio><button type="button" class="x" data-mx="voz">✕</button></div>`);
+  $('#mPrev').innerHTML = it.join('');
+}
+async function comprimir(file){
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width*k); c.height = Math.round(img.height*k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.72));     // re-codificar elimina los datos EXIF (incluida la posición GPS)
+}
+$('#mFoto').onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if(!f || !pend) return;
+  pauseP();
+  try{ const b = await comprimir(f); pend.media = pend.media || {}; if(pend.media.fotoUrl) URL.revokeObjectURL(pend.media.fotoUrl);
+    pend.media.foto = b; pend.media.fotoUrl = URL.createObjectURL(b); renderMedia(); }catch{ toast(fx('medErr')); }
+};
+$('#mFotoB').addEventListener('click', pauseP);
+function pararGrab(){ if(rec){ clearInterval(rec.iv); try{ rec.mr.state!=='inactive' && rec.mr.stop(); }catch{} } }
+$('#mVozB').onclick = async () => {
+  if(!pend) return; pauseP();
+  if(rec) return pararGrab();
+  let st; try{ st = await navigator.mediaDevices.getUserMedia({audio:true}); }catch{ return toast(fx('micNo')); }
+  const tipo = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) || '';
+  const mr = new MediaRecorder(st, tipo ? {mimeType:tipo, audioBitsPerSecond:32000} : undefined), partes = [], t0 = Date.now();
+  rec = {mr, iv:setInterval(()=>{ const s = Math.round((Date.now()-t0)/1000); $('#mVozT').textContent = fx('grabando', s); if(s >= 60) pararGrab(); }, 250)};
+  $('#mVozB').classList.add('rec'); buzz(30);
+  mr.ondataavailable = e => e.data && e.data.size && partes.push(e.data);
+  mr.onstop = () => {
+    st.getTracks().forEach(x => x.stop()); $('#mVozB').classList.remove('rec');
+    const b = new Blob(partes, {type: (mr.mimeType || tipo || 'audio/webm').split(';')[0]}); const dur = Math.round((Date.now()-t0)/1000); rec = null;
+    if(pend && b.size > 800){ pend.media = pend.media || {}; if(pend.media.vozUrl) URL.revokeObjectURL(pend.media.vozUrl);
+      pend.media.voz = b; pend.media.vozUrl = URL.createObjectURL(b); pend.media.vozDur = Math.min(dur, 120); }
+    renderMedia();
+  };
+  mr.start(1000);
+};
+$('#mPrev').onclick = e => { const b = e.target.closest('[data-mx]'); if(!b || !pend || !pend.media) return; const k = b.dataset.mx;
+  if(pend.media[k+'Url']) URL.revokeObjectURL(pend.media[k+'Url']); delete pend.media[k]; delete pend.media[k+'Url']; renderMedia(); };
+const EXT = {'image/jpeg':'jpg','image/webp':'webp','audio/webm':'webm','audio/mp4':'m4a','audio/ogg':'ogg','audio/mpeg':'mp3','audio/aac':'aac'};
+const blobUrl = b => new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); });
+async function subirMedios(id, m){
+  if(!m || (!m.foto && !m.voz)) return;
+  const items = [m.foto && {t:'foto', b:m.foto}, m.voz && {t:'voz', b:m.voz, d:m.vozDur}].filter(Boolean);
+  if(DEMO){
+    const d = store.get('egtr_demo2',[]), x = d.find(y => y.id===id); if(!x) return;
+    x.medios = (x.medios||[]).concat(await Promise.all(items.map(async i => ({t:i.t, p:await blobUrl(i.b), d:i.d||null}))));
+    store.set('egtr_demo2', d); toast(fx('medPend')); return load();
+  }
+  try{
+    for(const i of items){
+      const type = (i.b.type||'').split(';')[0], path = `r/${id}/${rnd(16)}.${EXT[type] || (i.t==='foto'?'jpg':'webm')}`;
+      const up = await sb.storage.from('medios').upload(path, i.b, {contentType:type || undefined, upsert:false}); if(up.error) throw up.error;
+      const { error } = await sb.rpc('adjuntar_medio', {p_report:id, p_tipo:i.t, p_path:path, p_duracion:i.d||null}); if(error) throw error;
+    }
+    toast(fx('medPend'));
+  }catch{ toast(fx('medErr')); }
+}
+async function verMedio(md){
+  let url = md.p;
+  if(!DEMO){ const { data, error } = await sb.storage.from('medios').createSignedUrl(md.p, 3600); if(error || !data) return toast(fx('medErr')); url = data.signedUrl; }
+  if(md.t==='foto'){ $('#lbImg').src = url; $('#lb').hidden = false; }
+  else { try{ new Audio(url).play(); }catch{ toast(fx('medErr')); } }
+}
+$('#lb').onclick = () => { $('#lb').hidden = true; $('#lbImg').removeAttribute('src'); };
+function mediosHtml(r){
+  const ms = Array.isArray(r.medios) ? r.medios : []; if(!ms.length) return '';
+  return `<div class="md">${ms.map((m,i)=>`<button type="button" data-md="${i}">${esc(m.t==='foto'?fx('verFoto'):fx('escuchar'))}</button>`).join('')}</div>`;
+}
+
+// ---------- B. Farmacias de guardia y cortes programados ----------
+const GD_IC = '<div class="gdi">✚</div>';
+function guardiasCortes(city){
+  const ref = me || map.getCenter(), now = Date.now();
+  const f = avisos.filter(a => a.tipo==='guardia' && (!city || a.ciudad===city) && new Date(a.inicio) <= now + 12*3600e3)
+    .map(a => ({...a, d: a.lat!=null ? dist(ref.lat, ref.lng ?? ref.lon, a.lat, a.lng) : 1e9})).sort((a,b)=>a.d-b.d);
+  const c = avisos.filter(a => a.tipo==='corte' && (!city || a.ciudad===city)).sort((a,b)=>new Date(a.inicio)-new Date(b.inicio));
+  return {f, c};
+}
+function renderGC(){
+  const city = $('#city').value, {f, c} = guardiasCortes(city), now = Date.now();
+  $('#gcT').textContent = fx('gcT'); $('#gcS').textContent = fx('gcS', city); $('#gcFT').textContent = fx('gcF'); $('#gcCT').textContent = fx('gcC');
+  $('#gcF').innerHTML = f.length ? f.map(a => `<div class="gc"><div class="e" style="background:#c2185b">✚</div><div style="flex:1;min-width:0">
+      <b>${esc(a.titulo)}</b><small>${esc(a.texto||'')}</small><small>✓ ${esc(a.organismo)} · ${esc(fx('de', fh(a.inicio), fh(a.fin)))}${a.d<1e8?' · '+esc(fmtD(a.d)):''}</small>
+      <div class="a">${a.telefono?`<a href="tel:${esc(telNorm(a.telefono))}">${esc(fx('llamar'))}</a>`:''}${a.lat!=null?`<a href="https://www.google.com/maps/dir/?api=1&destination=${a.lat},${a.lng}" target="_blank" rel="noopener">${esc(fx('llegar'))}</a>`:''}</div></div></div>`).join('')
+    : `<p class="s">${esc(fx('gcNoF'))}</p>`;
+  $('#gcC').innerHTML = c.length ? c.map(a => { const cat = CATS[a.categoria], ya = new Date(a.inicio) <= now;
+      return `<div class="gc"><div class="e" style="background:${cat?cat.c:'#555'}">${cat?cat.i:''}</div><div style="flex:1;min-width:0">
+      <b>${esc(a.titulo)}</b><small>${esc(a.texto||'')}</small><small><strong>${esc(ya?fx('ahora'):fx('prox'))}</strong> · ${esc(fx('de', fh(a.inicio), fh(a.fin)))} · ✓ ${esc(a.organismo)}</small></div></div>`; }).join('')
+    : `<p class="s">${esc(fx('gcNoC'))}</p>`;
+}
+const abrirGC = () => { renderGC(); openSheet('#sheetGC'); };
+$('#mGC').onclick = abrirGC; $('#bGC').onclick = abrirGC;
+
+// ---------- C. Resumen diario ----------
+function resumenTexto(city){
+  const rs = reports.filter(r => r.city===city && CATS[r.category]), cnt = {};
+  rs.forEach(r => cnt[r.category] = (cnt[r.category]||0) + 1);
+  const lin = Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,n]) => `• ${cs(k)}: ${n}`);
+  const av = avisos.filter(a => a.ciudad===city && new Date(a.inicio) < Date.now()+24*3600e3).slice(0,5)
+    .map(a => `• ${a.tipo==='corte'?fx('corte')+': ':a.tipo==='guardia'?fx('guardia')+': ':''}${a.titulo} (${fh(a.inicio)} – ${fh(a.fin)})`);
+  return [fx('resT', city, new Date().toLocaleDateString(lang==='zh'?'zh-CN':lang, {weekday:'long', day:'numeric', month:'long'})), lin.length ? lin.join('\n') : fx('resNada'),
+    av.length ? `${fx('resAv')}:\n${av.join('\n')}` : '', appUrl()].filter(Boolean).join('\n\n');
+}
+async function renderResumen(){
+  $('#rdT').textContent = fx('rdT'); $('#rdS').textContent = fx('rdS'); $('#rdTel').placeholder = fx('rdTel'); $('#rdOn').textContent = fx('rdOn'); $('#rdOff').textContent = fx('rdOff'); $('#rdShare').textContent = fx('rdShare');
+  if(!$('#rdCi').options.length){ $('#rdCi').innerHTML = cityOpts; $('#rdHora').innerHTML = Array.from({length:17},(_,i)=>i+5).map(h=>`<option value="${h}">${h}:00</option>`).join(''); $('#rdHora').value = '7'; }
+  $('#rdMsg').textContent = '';
+  if(!user){ $('#rdForm').hidden = true; $('#rdMsg').textContent = fx('rdLogin'); return; }
+  $('#rdForm').hidden = false;
+  let sub = null;
+  if(DEMO) sub = store.get('egtr_demo_resumen', null);
+  else { try{ const { data } = await sb.rpc('mi_resumen'); sub = data && data[0]; }catch{} }
+  $('#rdTel').value = sub ? sub.telefono : (profile && profile.telefono) || (user.phone||'');
+  $('#rdCi').value = sub ? sub.ciudad : ((profile && profile.ciudad) || $('#city').value);
+  if(sub){ $('#rdCanal').value = sub.canal; $('#rdHora').value = String(sub.hora); }
+  $('#rdOff').hidden = !(sub && sub.activo);
+  if(sub && sub.activo) $('#rdMsg').textContent = fx('rdOk', sub.ciudad, sub.hora);
+}
+$('#rdOn').onclick = async () => {
+  const tel = telNorm($('#rdTel').value); if(tel.replace(/\D/g,'').length < 8) return $('#rdMsg').textContent = fx('rdTelMal');
+  const d = {telefono:tel, ciudad:$('#rdCi').value, canal:$('#rdCanal').value, hora:+$('#rdHora').value, activo:true};
+  if(DEMO) store.set('egtr_demo_resumen', d);
+  else { const { error } = await sb.rpc('suscribir_resumen', {p_telefono:d.telefono, p_ciudad:d.ciudad, p_canal:d.canal, p_hora:d.hora, p_idioma:lang}); if(error) return $('#rdMsg').textContent = error.message; }
+  buzz(20); $('#rdMsg').textContent = fx('rdOk', d.ciudad, d.hora); $('#rdOff').hidden = false;
+};
+$('#rdOff').onclick = async () => { if(DEMO) store.set('egtr_demo_resumen', null); else try{ await sb.rpc('baja_resumen'); }catch{}
+  $('#rdMsg').textContent = fx('rdBaja'); $('#rdOff').hidden = true; };
+$('#rdShare').onclick = () => window.open(waLink(resumenTexto($('#rdCi').value || $('#city').value)), '_blank', 'noopener');
+
+// ---------- D. Lugares propuestos por los usuarios ----------
+let plTipo = 'farmacia', plLL = null, LUGS = [], POIS_OSM = [];
+function setPOIS(osm){ if(osm) POIS_OSM = osm; POIS = LUGS.concat(POIS_OSM); }
+async function cargarLugares(){
+  if(DEMO){ LUGS = store.get('egtr_demo_lugares', []); }
+  else { try{ const { data } = await sb.from('lugares').select('id,tipo,nombre,ciudad,lat,lng').in('tipo',['barrio','farmacia','referencia']).eq('activo',true).limit(3000);
+    if(data){ LUGS = data.map(l => ({g: l.tipo==='barrio'?'zona':l.tipo==='farmacia'?'farmacia':'ref', n:l.nombre, ne:l.nombre, lat:l.lat, lng:l.lng, h:'', tel:'', ad:'', src:'eg'})); store.set('egtr_cache_lug', LUGS); }
+    else LUGS = store.get('egtr_cache_lug', []); }catch{ LUGS = store.get('egtr_cache_lug', []); } }
+  setPOIS(); if(typeof drawPOI==='function') drawPOI();
+}
+function renderPL(){
+  $('#plT').textContent = fx('plT'); $('#plS').textContent = fx('plS'); $('#plNom').placeholder = fx('plNom'); $('#plDet').placeholder = fx('plDet');
+  $('#plAqui').textContent = fx('plAqui'); $('#plMapa').textContent = fx('plMapa'); $('#plEnv').textContent = fx('plEnv');
+  $('#plTipo').innerHTML = Object.entries(fx('plTipos')).map(([k,v])=>`<button type="button" data-pt="${k}" aria-pressed="${k===plTipo}">${esc(v)}</button>`).join('');
+  $('#plPos').textContent = plLL ? fx('plPos', plLL.gps ? fx('plGps', plLL.acc) : fx('plMap')) : fx('plSin');
+}
+const abrirPL = () => requireLogin(() => { plLL = null; $('#plMsg').textContent = ''; renderPL(); openSheet('#sheetPL'); });
+$('#mPL').onclick = abrirPL; $('#bPL').onclick = abrirPL;
+$('#plTipo').onclick = e => { const b = e.target.closest('[data-pt]'); if(!b) return; plTipo = b.dataset.pt; renderPL(); };
+$('#plAqui').onclick = () => { if(!me) return toast(t('esperaGps')); plLL = {lat:me.lat, lng:me.lng, acc:me.acc, gps:true}; renderPL(); };
+$('#plMapa').onclick = () => { closeSheets(); $('#pickTx').textContent = fx('pickTx'); $('#pickOk').textContent = fx('pickOk'); $('#pickNo').textContent = fx('cancelar');
+  if(map.getZoom() < 17) map.setZoom(17); $('#pick').hidden = false; };
+$('#pickNo').onclick = () => { $('#pick').hidden = true; openSheet('#sheetPL'); };
+$('#pickOk').onclick = () => { const c = map.getCenter(); plLL = {lat:c.lat, lng:c.lng, gps:false}; $('#pick').hidden = true; renderPL(); openSheet('#sheetPL'); };
+$('#plEnv').onclick = async () => {
+  const nom = $('#plNom').value.trim(); if(nom.length < 2) return $('#plMsg').textContent = fx('plFalta');
+  if(!plLL) return $('#plMsg').textContent = fx('plSin');
+  const city = nearestCity(plLL.lat, plLL.lng), det = $('#plDet').value.trim();
+  if(DEMO){ const l = store.get('egtr_demo_lugares', []);
+    l.push({g: plTipo==='barrio'?'zona':plTipo==='farmacia'?'farmacia':plTipo==='gasolinera'?'gasolina':'ref', n:nom, ne:nom, lat:plLL.lat, lng:plLL.lng, h:'', tel:'', ad:det, src:'eg'});
+    store.set('egtr_demo_lugares', l); cargarLugares(); }
+  else { const { error } = await sb.rpc('proponer_lugar', {p_tipo:plTipo, p_nombre:nom, p_ciudad:city, p_lat:plLL.lat, p_lng:plLL.lng, p_detalle:det||null});
+    if(error){ const m = String(error.message||''); return $('#plMsg').textContent = m.includes('YA_EXISTE') ? fx('plDup') : m.includes('PROP_LIMITE') ? fx('plLim') : m; } }
+  $('#plNom').value = ''; $('#plDet').value = ''; plLL = null; renderPL(); $('#plMsg').textContent = fx('plOk'); buzz([20,40,20]);
+};
+
+// ---------- E. Necesito ayuda: ubicación a los contactos de confianza ----------
+const ayCont = () => store.get('egtr_ayuda', []);
+function renderAyuda(){
+  ['ayT','ayS','ayB','ayCT','ayAdd'].forEach(k => $('#'+k).textContent = fx(k)); $('#ayNom').placeholder = fx('ayNom'); $('#ayTel').placeholder = fx('ayTel');
+  const l = ayCont();
+  $('#ayList').innerHTML = l.map((c,i)=>`<div class="ayc"><span><b>${esc(c.n)}</b> · ${esc(c.t)}</span><button class="btn sec" style="flex:none;width:44px;min-height:40px;padding:0" aria-label="✕" data-ayx="${i}">✕</button></div>`).join('');
+  $('#ayOpts').hidden = true;
+}
+$('#ayAdd').onclick = () => { const l = ayCont(); if(l.length >= 3) return toast(fx('ayMax'));
+  const n = $('#ayNom').value.trim(), tl = telNorm($('#ayTel').value); if(!n || tl.replace(/\D/g,'').length < 8) return toast(fx('rdTelMal'));
+  l.push({n, t:tl}); store.set('egtr_ayuda', l); $('#ayNom').value = ''; $('#ayTel').value = ''; renderAyuda(); };
+$('#ayList').onclick = e => { const b = e.target.closest('[data-ayx]'); if(!b) return; const l = ayCont(); l.splice(+b.dataset.ayx, 1); store.set('egtr_ayuda', l); renderAyuda(); };
+$('#ayB').onclick = () => {
+  const l = ayCont(); if(!l.length){ toast(fx('aySin')); return $('#ayNom').focus(); }
+  const h = new Date().toLocaleTimeString(lang==='zh'?'zh-CN':lang, {hour:'2-digit', minute:'2-digit'});
+  const msg = me ? fx('ayMsg', `https://maps.google.com/?q=${me.lat.toFixed(6)},${me.lng.toFixed(6)}`, me.acc, h) : fx('ayMsgSin', h);
+  const sep = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?';
+  const sms = `sms:${l.map(c=>c.t).join(',')}${sep}body=${encodeURIComponent(msg)}`;
+  $('#ayOpts').innerHTML = `<a class="btn pri" style="flex-basis:100%;display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(sms)}">${esc(fx('aySms'))}</a>`
+    + l.map(c=>`<a class="btn sec" style="flex-basis:100%;display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)" target="_blank" rel="noopener" href="https://wa.me/${esc(c.t.replace(/\D/g,''))}?text=${encodeURIComponent(msg)}">${esc(fx('ayWa', c.n))}</a>`).join('');
+  $('#ayOpts').hidden = false; buzz([40,60,40]);
+};
+$('#sos').addEventListener('click', renderAyuda);
+
+// Textos de los accesos según el idioma
+function textosV4(){ $('#mGC').textContent = fx('bGC'); $('#mPL').textContent = fx('bPL'); $('#bGC').textContent = fx('bGC'); $('#bPL').textContent = fx('bPL'); }
+
+textosV4(); setTimeout(cargarLugares, 0);
 
 // ---------- Invitar ----------
 $('#invB').onclick = () => { window.open(waLink(nt('invTxt', appUrl())), '_blank', 'noopener'); };

@@ -4,10 +4,10 @@
 import fs from 'fs';
 const man = 'android/app/src/main/AndroidManifest.xml';
 let s = fs.readFileSync(man, 'utf8');
-for (const x of ['ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','POST_NOTIFICATIONS','VIBRATE','ACCESS_NETWORK_STATE','INTERNET'])
+for (const x of ['ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','POST_NOTIFICATIONS','VIBRATE','ACCESS_NETWORK_STATE','INTERNET','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS','CAMERA'])
   if (!s.includes(`android.permission.${x}"`)) s = s.replace('</manifest>', `    <uses-permission android:name="android.permission.${x}" />\n</manifest>`);
 if (!s.includes('android.hardware.location.gps'))
-  s = s.replace('</manifest>', '    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n    <uses-feature android:name="android.hardware.telephony" android:required="false" />\n</manifest>');
+  s = s.replace('</manifest>', '    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n    <uses-feature android:name="android.hardware.telephony" android:required="false" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.microphone" android:required="false" />\n</manifest>');
 if (!s.includes('<queries>'))
   s = s.replace('</manifest>', `    <queries>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>

@@ -52,7 +52,9 @@ tr.oc td{opacity:.5}
   <section id="app" hidden>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="rep" aria-selected="true">Reportes</button>
-      <button role="tab" data-tab="lug" aria-selected="false">Gasolineras y barrios</button>
+      <button role="tab" data-tab="lug" aria-selected="false">Lugares</button>
+      <button role="tab" data-tab="pro" aria-selected="false">Propuestas de lugares <span id="proN"></span></button>
+      <button role="tab" data-tab="med" aria-selected="false">Fotos y audios <span id="medN"></span></button>
       <button role="tab" data-tab="kpi" aria-selected="false">Indicadores</button>
       <button role="tab" data-tab="den" aria-selected="false">Denuncias <span id="denN"></span></button>
       <button role="tab" data-tab="org" aria-selected="false">Organismos oficiales</button>
@@ -77,7 +79,7 @@ tr.oc td{opacity:.5}
     <div class="card" data-pane="lug" hidden>
       <p class="msg" style="margin:0 0 12px">Las gasolineras sirven para agrupar los reportes de combustible en la estación correcta (250 m). Los barrios dan nombre a cada reporte (1,5 km). Lo más fiable: ir al sitio y pulsar «Usar mi ubicación».</p>
       <form id="lgf" class="f">
-        <label>Tipo<select id="lt"><option value="gasolinera">Gasolinera</option><option value="barrio">Barrio</option></select></label>
+        <label>Tipo<select id="lt"><option value="gasolinera">Gasolinera</option><option value="barrio">Barrio</option><option value="farmacia">Farmacia</option><option value="referencia">Punto de referencia</option></select></label>
         <label>Nombre<input id="ln" required maxlength="80"></label>
         <label>Ciudad<select id="lc"></select></label>
         <label>Latitud<input id="lla" required inputmode="decimal"></label>
@@ -106,6 +108,17 @@ tr.oc td{opacity:.5}
       <p class="msg" style="margin:0 0 12px">Sugerencias de mejora enviadas por los ciudadanos (con o sin cuenta). Todos ven el texto, el estado y su respuesta; el contacto y el autor solo los ve usted. Si la persona tenía cuenta, recibe su respuesta como notificación.</p>
       <label>Estado <select id="sgF"><option value="">Todos</option><option value="nueva">Nuevas</option><option value="estudio">En estudio</option><option value="planificada">Planificadas</option><option value="hecha">Realizadas</option><option value="descartada">Descartadas</option></select></label>
       <div class="scroll"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Sugerencia</th><th>Apoyos</th><th>Autor / contacto</th><th>Estado y respuesta</th></tr></thead><tbody id="sgt"></tbody></table></div>
+    </div>
+
+    <div class="card" data-pane="pro" hidden>
+      <p class="msg" style="margin:0 0 12px">Lugares propuestos por los ciudadanos. Compruebe la ubicación en el mapa y si ya existe uno parecido cerca (columna «Ya hay cerca»). Puede corregir el nombre antes de aprobar. Quien lo propuso recibe una notificación.</p>
+      <div class="scroll"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Nombre (editable)</th><th>Ciudad</th><th>Ubicación</th><th>Ya hay cerca</th><th>Propuesto por</th><th>Decisión</th></tr></thead><tbody id="prt"></tbody></table></div>
+    </div>
+
+    <div class="card" data-pane="med" hidden>
+      <p class="msg" style="margin:0 0 12px">Fotos y notas de voz adjuntas a los reportes. No se publican hasta que usted las aprueba. Rechace las que muestren caras reconocibles, matrículas, heridos, datos personales o contenido ofensivo.</p>
+      <label>Mostrar <select id="mdF"><option value="pendiente">Pendientes</option><option value="aprobado">Aprobadas</option><option value="rechazado">Rechazadas</option></select></label>
+      <div id="mdL" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px"></div>
     </div>
 
     <div class="card" data-pane="org" hidden>
@@ -160,7 +173,7 @@ async function start(){
   const { data:adm } = await sb.from('admins').select('user_id').eq('user_id', session.user.id);
   if(!adm || !adm.length){ $('#lmsg').textContent = 'Este usuario no es moderador.'; await sb.auth.signOut(); return; }
   $('#who').textContent = session.user.email; $('#login').hidden = true; $('#app').hidden = false;
-  loadRep(); loadLug(); loadDev(); loadUsr(); loadKpi(); loadDen(); loadOrg(); loadSug();
+  loadRep(); loadLug(); loadDev(); loadUsr(); loadKpi(); loadDen(); loadOrg(); loadSug(); loadPro(); loadMed();
 }
 $('#lf').onsubmit = async e => { e.preventDefault(); if(!sb) return;
   const { error } = await sb.auth.signInWithPassword({ email:$('#em').value, password:$('#pw').value });
@@ -223,6 +236,41 @@ async function loadKpi(){
 $('#kpiR').onclick = loadKpi;
 
 // Denuncias
+// v4.0: propuestas de lugares
+const PT = {gasolinera:'Gasolinera',barrio:'Barrio',farmacia:'Farmacia',referencia:'Punto de referencia'};
+async function loadPro(){
+  const { data, error } = await sb.rpc('admin_propuestas', {p_estado:'pendiente'}); if(error) return;
+  $('#proN').textContent = data.length ? `(${data.length})` : '';
+  $('#prt').innerHTML = data.map(x => `<tr><td>${fdt(x.created_at)}</td><td>${esc(PT[x.tipo]||x.tipo)}</td>
+    <td><input data-prn="${x.id}" value="${esc(x.nombre)}" maxlength="80" style="min-width:180px">${x.detalle?'<br><small>'+esc(x.detalle)+'</small>':''}</td><td>${esc(x.ciudad||'')}</td>
+    <td><a href="https://www.openstreetmap.org/?mlat=${x.lat}&mlon=${x.lng}#map=18/${x.lat}/${x.lng}" target="_blank" rel="noopener">Ver en mapa</a></td>
+    <td>${esc(x.cerca||'—')}</td><td>${esc(x.autor||'—')}</td>
+    <td><button class="btn pri" data-pra="${x.id}">Aprobar</button> <button class="btn dan" data-prr="${x.id}">Rechazar</button></td></tr>`).join('') || '<tr><td colspan="8">No hay propuestas pendientes.</td></tr>';
+}
+$('#prt').onclick = async e => { const a = e.target.closest('[data-pra]'), r = e.target.closest('[data-prr]'); if(!a && !r) return;
+  const id = (a||r).dataset.pra || (a||r).dataset.prr;
+  const { error } = await sb.rpc('admin_resolver_propuesta', {p_id:id, p_aprobar:!!a, p_nombre: a ? $(`[data-prn="${id}"]`).value : null});
+  if(error) return alert(error.message); loadPro(); loadLug(); };
+// v4.0: fotos y notas de voz
+async function loadMed(){
+  const f = $('#mdF').value, { data, error } = await sb.rpc('admin_medios', {p_estado:f}); if(error) return;
+  if(f==='pendiente') $('#medN').textContent = data.length ? `(${data.length})` : '';
+  const urls = await Promise.all(data.map(m => sb.storage.from('medios').createSignedUrl(m.path, 3600).then(r => r.data && r.data.signedUrl).catch(()=>null)));
+  $('#mdL').innerHTML = data.map((m,i) => { const n = NAMES[m.category]||[m.category,'#555'];
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px">
+      <div><span class="tag" style="background:${n[1]}">${esc(n[0])}</span> ${esc([m.zona,m.city].filter(Boolean).join(', '))} · ${fdt(m.created_at)}</div>
+      ${!urls[i] ? '<em>No se pudo cargar el archivo.</em>' : m.tipo==='foto' ? `<a href="${urls[i]}" target="_blank" rel="noopener"><img src="${urls[i]}" alt="" style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;background:#0001"></a>` : `<audio controls src="${urls[i]}" style="width:100%"></audio>`}
+      ${m.note?`<small>«${esc(m.note)}»</small>`:''}<small>Autor: ${esc(m.autor||'—')}</small>
+      ${m.estado==='pendiente' ? `<div><button class="btn pri" data-mda="${m.id}">Aprobar</button> <button class="btn dan" data-mdr="${m.id}" data-mdp="${esc(m.path)}">Rechazar y borrar</button></div>` : `<small>Estado: ${esc(m.estado)}</small>`}
+    </div>`; }).join('') || '<p class="msg">No hay archivos en este estado.</p>';
+}
+$('#mdF').onchange = loadMed;
+$('#mdL').onclick = async e => { const a = e.target.closest('[data-mda]'), r = e.target.closest('[data-mdr]'); if(!a && !r) return;
+  const id = a ? a.dataset.mda : r.dataset.mdr;
+  const { error } = await sb.rpc('admin_moderar_medio', {p_id:id, p_aprobar:!!a}); if(error) return alert(error.message);
+  if(r) await sb.storage.from('medios').remove([r.dataset.mdp]);
+  loadMed(); };
+
 // Sugerencias de mejora
 const SG_T = {mejora:'Mejora',categoria:'Nueva categoría',error:'Error',otro:'Otro'};
 const SG_E = {nueva:'Nueva',estudio:'En estudio',planificada:'Planificada',hecha:'Realizada',descartada:'Descartada'};

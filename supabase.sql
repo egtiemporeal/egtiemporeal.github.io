@@ -27,6 +27,9 @@ create table if not exists public.lugares (
   created_at timestamptz not null default now()
 );
 create index if not exists lugares_geo_idx on public.lugares (tipo, lat, lng);
+-- v4.0: también farmacias y puntos de referencia (mercados, iglesias, colegios…) propuestos por los usuarios
+alter table public.lugares drop constraint if exists lugares_tipo_check;
+alter table public.lugares add constraint lugares_tipo_check check (tipo in ('gasolinera','barrio','farmacia','referencia'));
 
 -- ---------- 2. Reportes (públicos, sin datos del informante) ----------
 create table if not exists public.reports (
@@ -267,7 +270,7 @@ begin
     when 'via' then 12 when 'agua' then 12 when 'agua_si' then 3 when 'incendio' then 3 when 'bache' then 168
     when 'semaforo' then 24 when 'cajero_si' then 4 when 'cajero_no' then 6 when 'red' then 6
     when 'basura' then 72 when 'farmacia' then 12 else 12 end;
-  if p_category = 'otro' and char_length(trim(coalesce(p_note, ''))) < 3 then
+  if p_category = 'otro' and char_length(trim(coalesce(p_note, ''))) < 3 and coalesce(p_extra->>'voz', '') <> '1' then
     raise exception 'Describa el incidente';
   end if;
   v_radio := case p_category when 'policia' then 250 when 'accidente' then 200
@@ -546,6 +549,11 @@ alter table public.avisos drop constraint if exists avisos_categoria_check;
 alter table public.avisos add constraint avisos_categoria_check check (categoria in ('general','policia','gas_si','gas_no','apagon','luz','robo','accidente','via','agua',
                      'agua_si','incendio','bache','semaforo','cajero_si','cajero_no','red','basura','farmacia','otro'));
 create index if not exists avisos_fin_idx on public.avisos (fin);
+-- v4.0: tipos de publicación oficial: aviso, corte programado (luz, agua, red) y farmacia de guardia
+alter table public.avisos add column if not exists tipo     text not null default 'aviso';
+alter table public.avisos add column if not exists telefono text;
+alter table public.avisos drop constraint if exists avisos_tipo_check;
+alter table public.avisos add constraint avisos_tipo_check check (tipo in ('aviso','corte','guardia'));
 
 -- ---------- Respuestas oficiales a reportes ----------
 create table if not exists public.respuestas (
@@ -665,17 +673,27 @@ create trigger al_confirmarse after update of n_reportes, confirms on public.rep
   for each row execute function public.al_confirmarse();
 
 -- ---------- Funciones para organismos ----------
+drop function if exists public.publicar_aviso(text,text,text,text,double precision,double precision,integer,timestamptz,integer);
 create or replace function public.publicar_aviso(p_categoria text, p_titulo text, p_texto text, p_ciudad text,
-  p_lat double precision, p_lng double precision, p_radio integer, p_inicio timestamptz, p_horas integer)
+  p_lat double precision, p_lng double precision, p_radio integer, p_inicio timestamptz, p_horas integer,
+  p_tipo text default 'aviso', p_telefono text default null)
 returns uuid language plpgsql security definer set search_path = public as $$
-declare v_org uuid := mi_organismo(); v_id uuid;
+declare v_org uuid := mi_organismo(); v_id uuid; v_tipo text := coalesce(p_tipo, 'aviso'); v_cat text := coalesce(p_categoria, 'general');
 begin
   if v_org is null then raise exception 'NO_OFICIAL: su cuenta no pertenece a un organismo verificado'; end if;
   if p_horas is null or p_horas < 1 or p_horas > 720 then raise exception 'Duración no válida (1 a 720 horas)'; end if;
-  insert into avisos (organismo_id, categoria, titulo, texto, ciudad, lat, lng, radio_m, inicio, fin, created_by)
-  values (v_org, coalesce(p_categoria,'general'), p_titulo, coalesce(p_texto,''), p_ciudad, p_lat, p_lng,
-          case when p_lat is null then null else coalesce(p_radio, 1000) end,
-          coalesce(p_inicio, now()), coalesce(p_inicio, now()) + make_interval(hours => p_horas), auth.uid())
+  if v_tipo not in ('aviso','corte','guardia') then raise exception 'Tipo de publicación no válido'; end if;
+  if v_tipo = 'guardia' then
+    if p_lat is null then raise exception 'La farmacia de guardia necesita su ubicación'; end if;
+    v_cat := 'farmacia';
+  elsif v_tipo = 'corte' and v_cat not in ('apagon','agua','red') then
+    raise exception 'Un corte programado debe ser de luz, agua o red';
+  end if;
+  insert into avisos (organismo_id, categoria, titulo, texto, ciudad, lat, lng, radio_m, inicio, fin, created_by, tipo, telefono)
+  values (v_org, v_cat, p_titulo, coalesce(p_texto,''), p_ciudad, p_lat, p_lng,
+          case when p_lat is null then null when v_tipo = 'guardia' then 100 else coalesce(p_radio, 1000) end,
+          coalesce(p_inicio, now()), coalesce(p_inicio, now()) + make_interval(hours => p_horas), auth.uid(),
+          v_tipo, nullif(left(trim(coalesce(p_telefono,'')), 30), ''))
   returning id into v_id;
   return v_id;
 end $$;
@@ -800,7 +818,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------- Permisos v2.5 ----------
-revoke all on function public.publicar_aviso(text,text,text,text,double precision,double precision,integer,timestamptz,integer) from public, anon;
+revoke all on function public.publicar_aviso(text,text,text,text,double precision,double precision,integer,timestamptz,integer,text,text) from public, anon;
 revoke all on function public.responder_reporte(uuid,text,text) from public, anon;
 revoke all on function public.denunciar_reporte(uuid,text) from public, anon;
 revoke all on function public.mi_reputacion() from public, anon;
@@ -811,7 +829,7 @@ revoke all on function public.admin_miembros() from public, anon;
 revoke all on function public.admin_kpis() from public, anon;
 revoke all on function public.notificar_autores(uuid,text) from public, anon, authenticated;
 revoke all on function public.resumen_ciudad(text) from public, anon, authenticated;
-grant execute on function public.publicar_aviso(text,text,text,text,double precision,double precision,integer,timestamptz,integer) to authenticated;
+grant execute on function public.publicar_aviso(text,text,text,text,double precision,double precision,integer,timestamptz,integer,text,text) to authenticated;
 grant execute on function public.responder_reporte(uuid,text,text) to authenticated;
 grant execute on function public.denunciar_reporte(uuid,text) to authenticated;
 grant execute on function public.mi_reputacion() to authenticated;
@@ -958,6 +976,268 @@ grant execute on function public.votar_sugerencia(uuid,uuid) to anon, authentica
 grant execute on function public.admin_sugerencias() to authenticated;
 grant execute on function public.admin_actualizar_sugerencia(uuid,text,text,boolean) to authenticated;
 grant select on public.sugerencias_publicas to anon, authenticated;
+
+-- =====================================================================
+-- v4.0 · A. Fotos y notas de voz en los reportes
+-- Se guardan en un depósito privado («medios»). Nada se publica hasta que un moderador lo aprueba.
+-- La ruta no contiene datos del autor: r/<id del reporte>/<nombre aleatorio>.<ext>
+-- =====================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('medios', 'medios', false, 3145728,
+        array['image/jpeg','image/webp','audio/webm','audio/mp4','audio/ogg','audio/mpeg','audio/aac'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit,
+                               allowed_mime_types = excluded.allowed_mime_types;
+
+create table if not exists public.report_medios (
+  id          uuid primary key default gen_random_uuid(),
+  report_id   uuid not null references public.reports(id) on delete cascade,
+  user_id     uuid,
+  tipo        text not null check (tipo in ('foto','voz')),
+  path        text not null unique check (path ~ '^r/[0-9a-f-]{36}/[A-Za-z0-9_-]{8,40}\.(jpg|webp|webm|m4a|mp4|ogg|mp3|aac)$'),
+  duracion    integer check (duracion between 0 and 120),
+  estado      text not null default 'pendiente' check (estado in ('pendiente','aprobado','rechazado')),
+  created_at  timestamptz not null default now(),
+  revisado_at timestamptz
+);
+create index if not exists report_medios_rep_idx on public.report_medios (report_id);
+alter table public.report_medios enable row level security;
+drop policy if exists "medios aprobados" on public.report_medios;
+create policy "medios aprobados" on public.report_medios for select to anon, authenticated using (estado = 'aprobado');
+revoke all on public.report_medios from anon, authenticated;
+grant select (id, report_id, tipo, path, duracion, estado, created_at) on public.report_medios to anon, authenticated;
+
+-- ¿Es la cuenta actual autora de ese reporte? (para poder adjuntarle archivos)
+create or replace function public.es_autor(p_report uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from report_authors where report_id = p_report and device_id = auth.uid())
+$$;
+create or replace function public.medio_aprobado(p_path text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from report_medios where path = p_path and estado = 'aprobado')
+$$;
+
+drop policy if exists "egtr subir medios" on storage.objects;
+create policy "egtr subir medios" on storage.objects for insert to authenticated
+  with check (bucket_id = 'medios'
+    and name ~ '^r/[0-9a-f-]{36}/[A-Za-z0-9_-]{8,40}\.(jpg|webp|webm|m4a|mp4|ogg|mp3|aac)$'
+    and public.es_autor(split_part(name, '/', 2)::uuid));
+drop policy if exists "egtr ver medios aprobados" on storage.objects;
+create policy "egtr ver medios aprobados" on storage.objects for select to anon, authenticated
+  using (bucket_id = 'medios' and public.medio_aprobado(name));
+drop policy if exists "egtr moderar medios" on storage.objects;
+create policy "egtr moderar medios" on storage.objects for all to authenticated
+  using (bucket_id = 'medios' and public.is_admin()) with check (bucket_id = 'medios' and public.is_admin());
+
+create or replace function public.adjuntar_medio(p_report uuid, p_tipo text, p_path text, p_duracion integer default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if auth.uid() is null then raise exception 'NO_AUTH: inicie sesión'; end if;
+  if not es_autor(p_report) then raise exception 'Solo quien reporta puede adjuntar archivos'; end if;
+  if split_part(p_path, '/', 2) <> p_report::text then raise exception 'Ruta no válida'; end if;
+  if (select count(*) from report_medios where report_id = p_report and user_id = auth.uid()) >= 2 then
+    raise exception 'MEDIOS_LIMITE: máximo una foto y una nota de voz por reporte';
+  end if;
+  insert into report_medios (report_id, user_id, tipo, path, duracion)
+  values (p_report, auth.uid(), p_tipo, p_path, p_duracion) returning id into v_id;
+  return v_id;
+end $$;
+
+drop function if exists public.admin_medios(text);
+create or replace function public.admin_medios(p_estado text default 'pendiente')
+returns table (id uuid, report_id uuid, tipo text, path text, duracion int, estado text, created_at timestamptz,
+               category text, city text, zona text, note text, autor text)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  return query
+  select m.id, m.report_id, m.tipo, m.path, m.duracion, m.estado, m.created_at, r.category, r.city, r.zona, r.note,
+         nullif(trim(coalesce(p.nombre,'') || ' ' || coalesce(p.apellidos,'') || coalesce(' · ' || nullif(p.telefono,''), '')), '')
+    from report_medios m join reports r on r.id = m.report_id left join profiles p on p.user_id = m.user_id
+   where p_estado is null or m.estado = p_estado
+   order by m.created_at desc limit 500;
+end $$;
+
+create or replace function public.admin_moderar_medio(p_id uuid, p_aprobar boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  update report_medios set estado = case when p_aprobar then 'aprobado' else 'rechazado' end, revisado_at = now() where id = p_id;
+end $$;
+
+-- Reportes activos: ahora con sus fotos y notas de voz aprobadas
+drop view if exists public.reports_activos;
+create view public.reports_activos with (security_invoker = true) as
+  select r.id, r.category, r.lat, r.lng, r.accuracy_m, r.city, r.barrio, r.zona, r.lugar_id, r.lugar_nombre, r.note, r.extra,
+         r.n_reportes, r.confirms, r.denies, r.created_at, r.last_at, r.expires_at,
+         x.estado as resp_estado, x.texto as resp_texto, x.created_at as resp_at, o.nombre as resp_org,
+         coalesce((select json_agg(json_build_object('t', m.tipo, 'p', m.path, 'd', m.duracion) order by m.created_at)
+                     from public.report_medios m where m.report_id = r.id and m.estado = 'aprobado'), '[]'::json) as medios
+    from public.reports r
+    left join lateral (select * from public.respuestas q where q.report_id = r.id order by q.created_at desc limit 1) x on true
+    left join public.organismos o on o.id = x.organismo_id
+   where r.expires_at > now()
+     and r.denies < r.confirms + r.n_reportes + 2;
+grant select on public.reports_activos to anon, authenticated;
+
+-- =====================================================================
+-- v4.0 · B. Resumen diario de su ciudad por SMS o WhatsApp
+-- Lo envía la función «resumen-diario» (Twilio), que se ejecuta cada hora con pg_cron (README, apartado I).
+-- =====================================================================
+create table if not exists public.resumen_subs (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null unique,
+  telefono    text not null check (telefono ~ '^\+?[0-9 ]{8,16}$'),
+  ciudad      text not null,
+  canal       text not null default 'sms' check (canal in ('sms','whatsapp')),
+  hora        integer not null default 7 check (hora between 5 and 21),
+  idioma      text not null default 'es',
+  activo      boolean not null default true,
+  ultimo_envio date,
+  created_at  timestamptz not null default now()
+);
+alter table public.resumen_subs enable row level security;
+
+create or replace function public.suscribir_resumen(p_telefono text, p_ciudad text, p_canal text, p_hora integer, p_idioma text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'NO_AUTH: inicie sesión'; end if;
+  insert into resumen_subs (user_id, telefono, ciudad, canal, hora, idioma, activo)
+  values (auth.uid(), regexp_replace(trim(p_telefono), '[^0-9+]', '', 'g'), p_ciudad, coalesce(p_canal,'sms'), coalesce(p_hora,7), coalesce(p_idioma,'es'), true)
+  on conflict (user_id) do update set telefono = excluded.telefono, ciudad = excluded.ciudad, canal = excluded.canal,
+    hora = excluded.hora, idioma = excluded.idioma, activo = true;
+end $$;
+create or replace function public.baja_resumen() returns void
+language sql security definer set search_path = public as $$
+  update resumen_subs set activo = false where user_id = auth.uid()
+$$;
+drop function if exists public.mi_resumen();
+create or replace function public.mi_resumen()
+returns table (telefono text, ciudad text, canal text, hora int, activo boolean)
+language sql stable security definer set search_path = public as $$
+  select telefono, ciudad, canal, hora, activo from resumen_subs where user_id = auth.uid()
+$$;
+-- Para la función programada (service_role): a quién toca enviar ahora y qué contenido
+drop function if exists public.resumenes_pendientes();
+create or replace function public.resumenes_pendientes()
+returns table (id uuid, telefono text, ciudad text, canal text, idioma text, resumen json, avisos json)
+language sql stable security definer set search_path = public as $$
+  select s.id, s.telefono, s.ciudad, s.canal, s.idioma,
+         coalesce((select json_agg(json_build_object('c', x.category, 'n', x.n)) from resumen_ciudad(s.ciudad) x), '[]'),
+         coalesce((select json_agg(json_build_object('t', a.titulo, 'tipo', a.tipo, 'o', o.nombre, 'i', a.inicio, 'f', a.fin) order by a.inicio)
+                     from avisos a join organismos o on o.id = a.organismo_id
+                    where o.verificado and a.ciudad = s.ciudad and a.fin > now() and a.inicio < now() + interval '24 hours'), '[]')
+    from resumen_subs s
+   where s.activo and s.hora = extract(hour from now() at time zone 'Africa/Malabo')::int
+     and (s.ultimo_envio is null or s.ultimo_envio < (now() at time zone 'Africa/Malabo')::date)
+$$;
+create or replace function public.resumen_enviado(p_id uuid) returns void
+language sql security definer set search_path = public as $$
+  update resumen_subs set ultimo_envio = (now() at time zone 'Africa/Malabo')::date where id = p_id
+$$;
+
+-- =====================================================================
+-- v4.0 · C. Lugares propuestos por los usuarios (gasolineras, barrios, farmacias, puntos de referencia)
+-- =====================================================================
+create table if not exists public.propuestas_lugares (
+  id          uuid primary key default gen_random_uuid(),
+  tipo        text not null check (tipo in ('gasolinera','barrio','farmacia','referencia')),
+  nombre      text not null check (char_length(nombre) between 2 and 80),
+  ciudad      text,
+  lat         double precision not null,
+  lng         double precision not null,
+  detalle     text check (char_length(detalle) <= 200),
+  user_id     uuid,
+  estado      text not null default 'pendiente' check (estado in ('pendiente','aprobada','rechazada')),
+  lugar_id    uuid,
+  created_at  timestamptz not null default now(),
+  revisado_at timestamptz
+);
+alter table public.propuestas_lugares enable row level security;
+
+create or replace function public.proponer_lugar(p_tipo text, p_nombre text, p_ciudad text, p_lat double precision,
+  p_lng double precision, p_detalle text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if auth.uid() is null then raise exception 'NO_AUTH: inicie sesión'; end if;
+  if (select count(*) from propuestas_lugares where user_id = auth.uid() and created_at > now() - interval '24 hours') >= 10 then
+    raise exception 'PROP_LIMITE: máximo 10 propuestas al día';
+  end if;
+  if exists (select 1 from lugares where tipo = p_tipo and activo
+              and lat between p_lat - 0.001 and p_lat + 0.001 and lng between p_lng - 0.001 and p_lng + 0.001
+              and dist_m(lat, lng, p_lat, p_lng) <= 60) then
+    raise exception 'YA_EXISTE: ese lugar ya está en el mapa';
+  end if;
+  insert into propuestas_lugares (tipo, nombre, ciudad, lat, lng, detalle, user_id)
+  values (p_tipo, left(trim(p_nombre), 80), left(p_ciudad, 60), p_lat, p_lng, nullif(left(trim(coalesce(p_detalle,'')), 200), ''), auth.uid())
+  returning id into v_id;
+  return v_id;
+end $$;
+
+drop function if exists public.admin_propuestas(text);
+create or replace function public.admin_propuestas(p_estado text default 'pendiente')
+returns table (id uuid, tipo text, nombre text, ciudad text, lat double precision, lng double precision, detalle text,
+               estado text, created_at timestamptz, autor text, cerca text)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  return query
+  select q.id, q.tipo, q.nombre, q.ciudad, q.lat, q.lng, q.detalle, q.estado, q.created_at,
+         nullif(trim(coalesce(p.nombre,'') || ' ' || coalesce(p.apellidos,'')), ''),
+         (select string_agg(l.nombre || ' (' || round(dist_m(l.lat, l.lng, q.lat, q.lng)) || ' m)', ', ')
+            from lugares l where l.tipo = q.tipo and l.activo and dist_m(l.lat, l.lng, q.lat, q.lng) <= 300)
+    from propuestas_lugares q left join profiles p on p.user_id = q.user_id
+   where p_estado is null or q.estado = p_estado
+   order by q.created_at desc limit 500;
+end $$;
+
+create or replace function public.admin_resolver_propuesta(p_id uuid, p_aprobar boolean, p_nombre text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare q propuestas_lugares%rowtype; v_lugar uuid;
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  select * into q from propuestas_lugares where id = p_id; if not found then raise exception 'No existe'; end if;
+  if p_aprobar then
+    insert into lugares (tipo, nombre, ciudad, lat, lng)
+    values (q.tipo, coalesce(nullif(trim(p_nombre), ''), q.nombre), q.ciudad, q.lat, q.lng) returning id into v_lugar;
+  end if;
+  update propuestas_lugares set estado = case when p_aprobar then 'aprobada' else 'rechazada' end,
+         lugar_id = v_lugar, revisado_at = now() where id = p_id;
+  if q.user_id is not null then
+    insert into notificaciones (user_id, texto)
+    values (q.user_id, case when p_aprobar then format('Gracias: «%s» ya aparece en el mapa.', coalesce(nullif(trim(p_nombre), ''), q.nombre))
+                            else format('Su propuesta «%s» no se ha añadido al mapa.', q.nombre) end);
+  end if;
+end $$;
+
+-- ---------- Permisos v4.0 ----------
+revoke all on function public.es_autor(uuid) from public;
+revoke all on function public.medio_aprobado(text) from public;
+revoke all on function public.adjuntar_medio(uuid,text,text,integer) from public, anon;
+revoke all on function public.admin_medios(text) from public, anon;
+revoke all on function public.admin_moderar_medio(uuid,boolean) from public, anon;
+revoke all on function public.suscribir_resumen(text,text,text,integer,text) from public, anon;
+revoke all on function public.baja_resumen() from public, anon;
+revoke all on function public.mi_resumen() from public, anon;
+revoke all on function public.resumenes_pendientes() from public, anon, authenticated;
+revoke all on function public.resumen_enviado(uuid) from public, anon, authenticated;
+revoke all on function public.proponer_lugar(text,text,text,double precision,double precision,text) from public, anon;
+revoke all on function public.admin_propuestas(text) from public, anon;
+revoke all on function public.admin_resolver_propuesta(uuid,boolean,text) from public, anon;
+grant execute on function public.es_autor(uuid) to authenticated;
+grant execute on function public.medio_aprobado(text) to anon, authenticated;
+grant execute on function public.adjuntar_medio(uuid,text,text,integer) to authenticated;
+grant execute on function public.admin_medios(text) to authenticated;
+grant execute on function public.admin_moderar_medio(uuid,boolean) to authenticated;
+grant execute on function public.suscribir_resumen(text,text,text,integer,text) to authenticated;
+grant execute on function public.baja_resumen() to authenticated;
+grant execute on function public.mi_resumen() to authenticated;
+grant execute on function public.resumenes_pendientes() to service_role;
+grant execute on function public.resumen_enviado(uuid) to service_role;
+grant execute on function public.proponer_lugar(text,text,text,double precision,double precision,text) to authenticated;
+grant execute on function public.admin_propuestas(text) to authenticated;
+grant execute on function public.admin_resolver_propuesta(uuid,boolean,text) to authenticated;
 
 -- ---------- 18. Dar permisos de moderador (después de crear el usuario en Authentication) ----------
 -- insert into public.admins (user_id) select id from auth.users where email = 'su_correo@dominio' on conflict do nothing;
