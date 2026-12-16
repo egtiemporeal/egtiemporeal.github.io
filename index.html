@@ -10,7 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+SC:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1813);--ink:light-dark(#0f1c15,#eef4ef);--mut:light-dark(#4d5e54,#a9bcb0);--line:light-dark(#d5ded8,#2a3d31);--card:light-dark(#ffffff,#15231b);--soft:light-dark(#eef3ef,#1c2e23);--g:#24543a;--b:#1a5590;--r:#a8231b}
@@ -551,8 +551,8 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
 <script src="config.js"></script>
 <script src="nativo.js"></script>
 <script src="i18n.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="lib/leaflet.js"></script>
+<script src="lib/supabase.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -685,7 +685,15 @@ const CITIES = [
 ];
 
 const CFG = window.EGTR_CONFIG || {};
-const DEMO = !(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && window.supabase);
+// v4.4: con la base de datos configurada, la app NUNCA pasa sola a modo demo: si la conexión no carga, lo dice y permite reintentar
+if(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && !window.supabase){
+  const m = {es:['No se pudo cargar la conexión con el servidor.','Compruebe su conexión a internet.','Reintentar'], fr:['Impossible de charger la connexion au serveur.','Vérifiez votre connexion internet.','Réessayer'],
+    en:['Could not load the connection to the server.','Check your internet connection.','Try again']}[(navigator.language||'es').slice(0,2)] || ['No se pudo cargar la conexión con el servidor.','Compruebe su conexión a internet.','Reintentar'];
+  document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;z-index:9999;background:#fff;display:grid;place-items:center;padding:24px;text-align:center;font:17px Inter,sans-serif;color:#0f1c15">
+    <div><p style="font-weight:700;font-size:20px">${m[0]}</p><p>${m[1]}</p><button onclick="location.reload()" style="margin-top:12px;min-height:52px;padding:0 28px;border-radius:26px;background:#24543a;color:#fff;font-weight:700;font-size:17px;border:0">${m[2]}</button></div></div>`);
+  throw new Error('EG Tiempo Real: supabase-js no se ha cargado');
+}
+const DEMO = !(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 const sb = DEMO ? null : window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 let device = store.get('egtr_dev');
 if(!device){ device = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)); store.set('egtr_dev', device); }
@@ -702,7 +710,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '4.3');
+  $('#ver').textContent = t('version', '4.4');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
