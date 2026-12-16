@@ -189,6 +189,9 @@ create policy "editar mi perfil" on public.profiles for update to authenticated
 -- v3.1: localidad, barrio o zona que escribe quien reporta (además de las coordenadas)
 alter table public.reports        add column if not exists zona text;
 alter table public.report_authors add column if not exists zona text;
+-- v4.5: calle más cercana y localidad (OpenStreetMap), calculadas en el teléfono al reportar
+alter table public.reports add column if not exists calle     text;
+alter table public.reports add column if not exists localidad text;
 
 -- ---------- 9. Vista de reportes activos ----------
 drop view if exists public.reports_activos;
@@ -215,7 +218,7 @@ create view public.estadisticas as
 -- ---------- 10 bis. Informes: una fila por incidencia, sin coordenadas ni datos del informante ----------
 drop view if exists public.informe_reportes;
 create view public.informe_reportes as
-  select id, category, city, barrio, zona, lugar_nombre, extra, n_reportes, confirms, denies,
+  select id, category, city, barrio, zona, calle, localidad, lugar_nombre, extra, n_reportes, confirms, denies,
          created_at, last_at, expires_at,
          expires_at < created_at + make_interval(hours => case category when 'policia' then 2 when 'gas_si' then 6
            when 'gas_no' then 6 when 'apagon' then 12 when 'luz' then 3 when 'robo' then 24 when 'accidente' then 3
@@ -228,13 +231,15 @@ create view public.informe_reportes as
 drop function if exists public.enviar_reporte(text,double precision,double precision,integer,text,text,uuid,timestamptz);
 
 drop function if exists public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text);
+drop function if exists public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text,text);
 create or replace function public.enviar_reporte(
   p_category text,
   p_lat double precision, p_lng double precision,           -- dónde ocurre
   p_lat_inf double precision, p_lng_inf double precision,   -- dónde está quien reporta
   p_accuracy integer, p_city text, p_note text, p_device uuid,
   p_created timestamptz default now(), p_extra jsonb default '{}'::jsonb, p_canal text default 'app',
-  p_zona text default null                                  -- v3.1: localidad, barrio o zona escrita por el informante
+  p_zona text default null,                                 -- v3.1: localidad, barrio o zona escrita por el informante
+  p_calle text default null, p_localidad text default null  -- v4.5: calle y localidad automáticas
 ) returns uuid language plpgsql security definer set search_path = public as $$
 declare
   v_id uuid; v_hours int; v_n int; v_created timestamptz; v_radio int;
@@ -318,13 +323,16 @@ begin
            extra = extra || coalesce(p_extra, '{}'::jsonb),
            note = coalesce(note, left(p_note, 140)),
            zona = coalesce(zona, v_zona),
-           barrio = coalesce(barrio, v_zona)
+           barrio = coalesce(barrio, v_zona),
+           calle = coalesce(calle, nullif(left(trim(coalesce(p_calle,'')), 80), '')),
+           localidad = coalesce(localidad, nullif(left(trim(coalesce(p_localidad,'')), 60), ''))
      where id = v_id;
   else
     -- Barrio: el registrado más cercano; si no hay, la zona que indica el informante
-    insert into reports (category, lat, lng, accuracy_m, city, barrio, zona, lugar_id, lugar_nombre, note, extra,
+    insert into reports (category, lat, lng, accuracy_m, city, barrio, zona, calle, localidad, lugar_id, lugar_nombre, note, extra,
                          created_at, last_at, expires_at, oculto)
-    values (p_category, v_lat, v_lng, p_accuracy, left(p_city, 60), coalesce(v_barrio, v_zona), v_zona, v_lugar.id, v_lugar.nombre,
+    values (p_category, v_lat, v_lng, p_accuracy, left(p_city, 60), coalesce(v_barrio, v_zona), v_zona,
+            nullif(left(trim(coalesce(p_calle,'')), 80), ''), nullif(left(trim(coalesce(p_localidad,'')), 60), ''), v_lugar.id, v_lugar.nombre,
             left(p_note, 140), coalesce(p_extra, '{}'::jsonb), v_created, now(),
             v_created + make_interval(hours => v_hours), v_oculto)
     returning id into v_id;
@@ -415,7 +423,7 @@ end $$;
 
 drop function if exists public.admin_reportes(integer);
 create or replace function public.admin_reportes(p_horas integer default 48)
-returns table (id uuid, category text, city text, barrio text, zona text, lugar_nombre text, note text,
+returns table (id uuid, category text, city text, barrio text, zona text, calle text, localidad text, accuracy_m int, lugar_nombre text, note text,
                n_reportes int, confirms int, denies int, oculto boolean, created_at timestamptz,
                expires_at timestamptz, lat double precision, lng double precision,
                score_min int, bloqueados int, canales text, informantes text)
@@ -423,7 +431,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not is_admin() then raise exception 'No autorizado'; end if;
   return query
-  select r.id, r.category, r.city, r.barrio, r.zona, r.lugar_nombre, r.note, r.n_reportes, r.confirms, r.denies,
+  select r.id, r.category, r.city, r.barrio, r.zona, r.calle, r.localidad, r.accuracy_m, r.lugar_nombre, r.note, r.n_reportes, r.confirms, r.denies,
          r.oculto, r.created_at, r.expires_at, r.lat, r.lng,
          min(d.score)::int, count(*) filter (where d.bloqueado)::int, string_agg(distinct a.canal, ','),
          string_agg(distinct nullif(trim(p.nombre || ' ' || p.apellidos || coalesce(' · ' || nullif(p.telefono,''), '')), ''), '; ')
@@ -469,7 +477,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------- 15. Permisos ----------
-revoke all on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text,text) from public, anon;
+revoke all on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text,text,text,text) from public, anon;
 revoke all on function public.votar_reporte(uuid,uuid,integer) from public, anon;
 revoke all on function public.guardar_suscripcion(text,text,text,jsonb,jsonb,text) from public, anon;
 revoke all on function public.borrar_suscripcion(text) from public, anon;
@@ -480,7 +488,7 @@ revoke all on function public.admin_bloquear_usuario(uuid,boolean) from public, 
 revoke all on function public.usuario_por_telefono(text) from public, anon, authenticated;
 
 -- v2.4: todo exige sesión iniciada (rol authenticated)
-grant execute on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text,text) to authenticated;
+grant execute on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text,text,text,text) to authenticated;
 grant execute on function public.votar_reporte(uuid,uuid,integer) to authenticated;
 grant execute on function public.guardar_suscripcion(text,text,text,jsonb,jsonb,text) to authenticated;
 grant execute on function public.borrar_suscripcion(text) to authenticated;
@@ -489,7 +497,7 @@ grant execute on function public.admin_reportes(integer) to authenticated;
 grant execute on function public.admin_usuarios() to authenticated;
 grant execute on function public.admin_bloquear_usuario(uuid,boolean) to authenticated;
 -- canal SMS (función del servidor con la clave de servicio)
-grant execute on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text,text) to service_role;
+grant execute on function public.enviar_reporte(text,double precision,double precision,double precision,double precision,integer,text,text,uuid,timestamptz,jsonb,text,text,text,text) to service_role;
 grant execute on function public.usuario_por_telefono(text) to service_role;
 
 revoke all on public.profiles, public.devices from anon;
@@ -1068,7 +1076,7 @@ end $$;
 -- Reportes activos: ahora con sus fotos y notas de voz aprobadas
 drop view if exists public.reports_activos;
 create view public.reports_activos with (security_invoker = true) as
-  select r.id, r.category, r.lat, r.lng, r.accuracy_m, r.city, r.barrio, r.zona, r.lugar_id, r.lugar_nombre, r.note, r.extra,
+  select r.id, r.category, r.lat, r.lng, r.accuracy_m, r.city, r.barrio, r.zona, r.calle, r.localidad, r.lugar_id, r.lugar_nombre, r.note, r.extra,
          r.n_reportes, r.confirms, r.denies, r.created_at, r.last_at, r.expires_at,
          x.estado as resp_estado, x.texto as resp_texto, x.created_at as resp_at, o.nombre as resp_org,
          coalesce((select json_agg(json_build_object('t', m.tipo, 'p', m.path, 'd', m.duracion) order by m.created_at)

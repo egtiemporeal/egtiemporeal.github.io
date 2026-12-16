@@ -327,3 +327,11 @@ select cron.schedule('egtr-resumen', '2 * * * *', $$
 $$);
 ```
 Cada SMS tiene coste en Twilio: vigile el saldo. Sin Twilio, el botón «Compartir por WhatsApp» funciona gratis.
+
+## v4.5 — Ubicación lo más precisa posible
+- Mientras el usuario confirma el reporte, la app se queda con la **mejor señal GPS** que recibe (si mejora de ±120 m a ±9 m, se usa la de ±9 m)
+  y muestra la calidad: excelente (≤20 m), buena (≤50 m), aceptable (≤150 m) o baja, con la invitación a usar «Ajustar punto».
+- **Calle más cercana** (OpenStreetMap, a menos de 90 m) y **localidad** (ciudad, pueblo o aldea más cercana de todo el país) automáticas;
+  el **barrio** más cercano se propone como primera sugerencia de zona.
+- Se guardan en `reports.calle` y `reports.localidad` y se muestran en el mapa, la lista, los informes y el panel (con la precisión GPS).
+- Vuelva a ejecutar supabase.sql antes de publicar.

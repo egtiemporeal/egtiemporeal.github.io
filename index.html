@@ -263,6 +263,7 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
 <section id="sheetP" class="sheet" aria-label="Confirmar reporte">
   <div class="grip"></div>
   <div id="pHead"><div id="pIc"></div><div><h2 id="pName"></h2><div id="pCount"></div></div></div>
+  <div id="pLoc" class="ploc"></div>
   <div id="pBar"><i></i></div>
   <div id="pOpts"></div>
   <label id="zLbl" for="zona" style="display:block;font-weight:700;margin:14px 0 6px">Localidad, barrio o zona</label>
@@ -477,6 +478,9 @@ textarea.inp{font:inherit;font-size:16px;line-height:1.4}
 <style>
 #toast{position:fixed;z-index:1100;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);background:#0f1c15;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px #0006;font-weight:500}
 #toast.on{display:flex}
+.ploc{margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.35}
+.ploc b{display:block}.ploc small{display:block;font-weight:600;margin-top:2px}
+.ploc .q1{color:#1f7040}.ploc .q2{color:#1f7040}.ploc .q3{color:#8e5b00}.ploc .q4{color:var(--r)}
 .med{display:flex;gap:8px;margin-top:10px}.med .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
 #mVozB.rec{background:var(--r);color:#fff}
 #mPrev{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
@@ -710,7 +714,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '4.4');
+  $('#ver').textContent = t('version', '4.5');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -771,6 +775,8 @@ function onPos(p){
   const first = !me;
   me = {lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy), speed:p.coords.speed||0};
   gpsEl.textContent = t('gps', me.acc);
+  if(typeof pend!=='undefined' && pend && !pend.fijo && !pend.ajustado && pend.acc!=null && me.acc < pend.acc){   // v4.5: se queda con la posición más precisa
+    const lejos = dist(pend.lat, pend.lng, me.lat, me.lng) > 25; pend.lat = me.lat; pend.lng = me.lng; pend.acc = me.acc; renderPLoc(); if(lejos) geoInverso(); }
   gpsEl.style.color = me.acc>150 ? 'var(--r)' : 'var(--g)';
   const icon = L.divIcon({className:'', html:'<div class="me"></div>', iconSize:[24,24]});
   meMarker ? meMarker.setLatLng([me.lat,me.lng]) : (meMarker = L.marker([me.lat,me.lng],{icon, interactive:false, zIndexOffset:1000}).addTo(map));
@@ -862,7 +868,7 @@ function draw(){
   if(typeof drawPOI==='function' && poiLayer) drawPOI();
 }
 const detText = r => Object.entries(r.extra||{}).map(([k,v])=>detLabel(r.category,k,v)).filter(Boolean).join(' · ');
-const placeText = r => [r.lugar_nombre, r.zona, r.barrio && r.barrio!==r.zona ? r.barrio : null, r.city].filter(Boolean).join(', ');
+const placeText = r => [r.lugar_nombre, r.calle, r.zona, r.barrio && r.barrio!==r.zona ? r.barrio : null, r.localidad && r.localidad!==r.city && r.localidad!==r.zona ? r.localidad : null, r.city].filter(Boolean).join(', ');
 function popup(r){
   const n = r.n_reportes||1, conf = n + (r.confirms|0) >= 3, v = voted[r.id], own = mine.has(r.id);
   const el = document.createElement('div'); el.className='pop';
@@ -1009,12 +1015,72 @@ function renderEnvio(){
 }
 $('#envOpts').onclick = e => { const b = e.target.closest('[data-env]'); if(!b) return; store.set('egtr_envio', +b.dataset.env); buzz(10); renderEnvio(); };
 
+// v4.5: ubicación lo más precisa posible: mejor señal GPS, calle y localidad automáticas (OpenStreetMap)
+const LX = {es:{q:['Precisión excelente','Precisión buena','Precisión aceptable: puede afinar con «Ajustar punto»','Precisión baja: espere unos segundos o use «Ajustar punto»'],m:a=>`±${a} m`,fijo:'Punto de la gasolinera',aj:'Punto ajustado a mano',buscando:'Buscando calle y localidad…',cerca:'cerca de'},
+  fr:{q:['Précision excellente','Bonne précision','Précision acceptable : affinez avec « Ajuster le point »','Précision faible : attendez quelques secondes ou utilisez « Ajuster le point »'],m:a=>`±${a} m`,fijo:'Point de la station',aj:'Point ajusté à la main',buscando:'Recherche de la rue et de la localité…',cerca:'près de'},
+  en:{q:['Excellent accuracy','Good accuracy','Fair accuracy: refine with “Adjust point”','Low accuracy: wait a few seconds or use “Adjust point”'],m:a=>`±${a} m`,fijo:'Fuel station point',aj:'Point adjusted by hand',buscando:'Finding street and locality…',cerca:'near'},
+  ar:{q:['دقة ممتازة','دقة جيدة','دقة مقبولة: يمكنك ضبط النقطة','دقة منخفضة: انتظر ثوانٍ أو اضبط النقطة'],m:a=>`±${a} م`,fijo:'نقطة المحطة',aj:'نقطة مضبوطة يدويًا',buscando:'جارٍ البحث عن الشارع والبلدة…',cerca:'قرب'},
+  zh:{q:['精度极佳','精度良好','精度一般：可用“调整位置”微调','精度较低：请稍候或使用“调整位置”'],m:a=>`±${a} 米`,fijo:'加油站位置',aj:'手动调整的位置',buscando:'正在查找街道和地点…',cerca:'靠近'}};
+const lx = k => (LX[lang]||LX.es)[k];
+let LOCS = (store.get('egtr_locs', null) || {}).p || [];          // localidades y barrios de todo el país (OpenStreetMap), 30 días
+async function cargarLocalidades(){
+  const c = store.get('egtr_locs', null); if(c && Date.now()-c.t < 30*864e5) return;
+  if(!navigator.onLine) return;
+  const q = '[out:json][timeout:40];node["place"~"^(city|town|village|hamlet|isolated_dwelling|suburb|neighbourhood|quarter)$"]["name"](-1.70,5.40,4.00,11.40);out 4000;';
+  for(const u of OVERPASS){ try{ const r = await fetch(u, {method:'POST', body:'data='+encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    if(!r.ok) continue; const j = await r.json();
+    LOCS = (j.elements||[]).map(e => ({n:e.tags['name:'+lang]||e.tags.name, t:e.tags.place, lat:+e.lat.toFixed(5), lng:+e.lon.toFixed(5)})).filter(x=>x.n);
+    store.set('egtr_locs', {t:Date.now(), p:LOCS}); return; }catch{} }
+}
+setTimeout(cargarLocalidades, 4000);
+function localidadDe(lat, lng){
+  let loc = null, bl = 1e9, bar = null, bb = 1e9;
+  for(const x of LOCS){ const d = dist(lat,lng,x.lat,x.lng);
+    if(['suburb','neighbourhood','quarter'].includes(x.t)){ if(d < bb && d < 1500){ bb = d; bar = x.n; } }
+    else { const lim = x.t==='city' ? 12000 : x.t==='town' ? 6000 : 3000; if(d < lim && d < bl){ bl = d; loc = x.n; } } }
+  return {loc, bar};
+}
+// distancia (m) de un punto a una calle dibujada con su geometría
+function distCalle(lat, lng, geom){
+  const k = Math.cos(lat*Math.PI/180)*111320, X = g => (g.lon-lng)*k, Y = g => (g.lat-lat)*110540; let best = 1e9;
+  for(let i=1;i<geom.length;i++){ const ax=X(geom[i-1]), ay=Y(geom[i-1]), bx=X(geom[i]), by=Y(geom[i]), dx=bx-ax, dy=by-ay, L=dx*dx+dy*dy;
+    const tt = L ? Math.max(0, Math.min(1, -(ax*dx+ay*dy)/L)) : 0; best = Math.min(best, Math.hypot(ax+tt*dx, ay+tt*dy)); }
+  return best;
+}
+let geoSeq = 0;
+async function geoInverso(){
+  if(!pend) return; const my = ++geoSeq, lat = pend.lat, lng = pend.lng;
+  const l = localidadDe(lat, lng); pend.localidad = l.loc || null; pend.barrioSug = l.bar || null;
+  if(l.bar && !$('#zSug').querySelector(`[data-z="${CSS.escape(l.bar)}"]`))
+    $('#zSug').insertAdjacentHTML('afterbegin', `<button type="button" data-z="${esc(l.bar)}" aria-pressed="false">${esc(l.bar)}</button>`);
+  pend.buscando = navigator.onLine; renderPLoc(); if(!navigator.onLine) return;
+  const q = `[out:json][timeout:12];way(around:90,${lat.toFixed(6)},${lng.toFixed(6)})["highway"]["name"];out tags geom 20;`;
+  let calle = null;
+  for(const u of OVERPASS){ try{
+    const ctl = new AbortController(), to = setTimeout(()=>ctl.abort(), 12000);
+    const r = await fetch(u, {method:'POST', body:'data='+encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}, signal:ctl.signal}); clearTimeout(to);
+    if(!r.ok) continue; const j = await r.json(); let bd = 1e9;
+    for(const w of j.elements||[]){ if(!w.geometry || w.geometry.length < 2) continue; const d = distCalle(lat, lng, w.geometry);
+      if(d < bd){ bd = d; calle = w.tags['name:'+lang] || w.tags.name; } }
+    break; }catch{} }
+  if(!pend || my !== geoSeq) return;
+  pend.calle = calle; pend.buscando = false; renderPLoc();
+}
+function renderPLoc(){
+  if(!pend) return; const el = $('#pLoc');
+  const cerca = nearTxt(pend.lat, pend.lng), partes = [pend.calle, pend.localidad || repCity].filter(Boolean);
+  let q = '', cls = '';
+  if(pend.fijo) q = lx('fijo'); else if(pend.ajustado) q = lx('aj');
+  else if(pend.acc != null){ const a = pend.acc, i = a<=20?0:a<=50?1:a<=150?2:3; cls = 'q'+(i+1); q = `${lx('q')[i]} (${lx('m')(a)})`; }
+  el.innerHTML = `<b>📍 ${esc(partes.join(', ') || repCity || '')}</b>${cerca?`<small style="font-weight:500;color:var(--mut)">${esc(cerca)}</small>`:''}${pend.buscando?`<small style="font-weight:500;color:var(--mut)">${esc(lx('buscando'))}</small>`:''}${q?`<small class="${cls}">${esc(q)}</small>`:''}`;
+}
+
 // Confirmación con cuenta atrás: si no toca nada, se envía solo
 let pend = null;
 function openPending(cat, at){
   buzz(15);
   const secs = envioSecs();
-  pend = {cat, extra:{}, lat:at?at.lat:me.lat, lng:at?at.lng:me.lng, left:secs||1, total:secs||1, paused:!secs};
+  pend = {cat, extra:{}, lat:at?at.lat:me.lat, lng:at?at.lng:me.lng, acc: at ? null : me.acc, fijo: !!at, ajustado:false, left:secs||1, total:secs||1, paused:!secs};
   const c = CATS[cat];
   $('#pIc').style.background = c.c; $('#pIc').innerHTML = c.i; $('#pName').textContent = `${cn(cat)} · ${repCity}`;
   $('#pOpts').innerHTML = (DET[cat]||[]).map(([k,opts])=>`<div class="grp"><div class="opts" data-g="${k}">${
@@ -1026,6 +1092,7 @@ function openPending(cat, at){
   if(cat==='otro') pend.paused = true;              // «Otro»: hay que describirlo, no se envía solo
   openSheet('#sheetP'); tickP();
   if(cat==='otro') setTimeout(()=>$('#note').focus(), 300);
+  renderPLoc(); geoInverso();
   clearInterval(pend.iv); pend.iv = setInterval(()=>{ if(!pend || pend.paused) return; pend.left--; tickP(); if(pend.left<=0) sendPending(); }, 1000);
 }
 function tickP(){
@@ -1058,7 +1125,7 @@ $('#adjNo').onclick = () => { endAdj(); openSheet('#sheetP'); };
 $('#adjOk').onclick = () => {
   const p = adjMarker.getLatLng();
   if(dist(me.lat,me.lng,p.lat,p.lng) > 2000){ toast(t('lejos')); return; }
-  pend.lat = p.lat; pend.lng = p.lng; endAdj(); sendPending();
+  pend.lat = p.lat; pend.lng = p.lng; pend.ajustado = true; endAdj(); sendPending();
 };
 
 function sendPending(){
@@ -1068,7 +1135,7 @@ function sendPending(){
   const p = pend; pend = null; closeSheets();
   const cityUsed = repCity;
   const r = {category:p.cat, lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6), lat_inf:+me.lat.toFixed(6), lng_inf:+me.lng.toFixed(6),
-    accuracy_m:me.acc, city:cityUsed || nearestCity(p.lat,p.lng), note:$('#note').value.trim(), zona:normZ($('#zona').value), extra:p.extra, created_at:new Date().toISOString()};
+    accuracy_m: p.acc ?? me.acc, city:cityUsed || nearestCity(p.lat,p.lng), note:$('#note').value.trim(), zona:normZ($('#zona').value), calle:p.calle||null, localidad:p.localidad||null, extra:p.extra, created_at:new Date().toISOString()};
   rememberZona(r.zona, p.lat, p.lng);
   if(p.media && (p.media.foto || p.media.voz)){ r.media = p.media; if(p.media.voz) r.extra = {...r.extra, voz:'1'}; }
   buzz([30,40,30]);
@@ -1099,7 +1166,7 @@ async function send(r){
   try{
     if(!navigator.onLine) throw new Error('offline');
     const { data, error } = await sb.rpc('enviar_reporte',{p_category:r.category, p_lat:r.lat, p_lng:r.lng, p_lat_inf:r.lat_inf, p_lng_inf:r.lng_inf,
-      p_accuracy:r.accuracy_m, p_city:r.city, p_note:r.note||null, p_device:device, p_created:r.created_at, p_extra:r.extra||{}, p_canal:'app', p_zona:r.zona||null});
+      p_accuracy:r.accuracy_m, p_city:r.city, p_note:r.note||null, p_device:device, p_created:r.created_at, p_extra:r.extra||{}, p_canal:'app', p_zona:r.zona||null, p_calle:r.calle||null, p_localidad:r.localidad||null});
     if(error) throw error;
     if(data){ mine.add(data); saveMine(); }
     load();
