@@ -40,5 +40,5 @@ window.EGTR_CONFIG = {
     { n: "Ambulancia", t: "3101" }
   ],
 
-  VERSION: "2.7"
+  VERSION: "2.8"
 };

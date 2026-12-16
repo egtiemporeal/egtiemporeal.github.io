@@ -205,3 +205,10 @@ git push
 - **Publicación** en Play Store (apartado F) y como app web en la dirección pública.
 - **Campaña**: radio y TVGE, redes sociales, carteles con QR (`cartel.html`) en gasolineras, mercados y paradas, y el botón «Invitar por WhatsApp» de la app.
 - **Ampliación** a Bata y al resto de ciudades cuando se cumplan los objetivos del piloto.
+
+## v2.8 — Lugares identificables y búsqueda
+- Capa **Lugares** (chip en la barra de filtros): hospitales, farmacias, policía, bomberos, bancos y cajeros, mercados, escuelas, iglesias y mezquitas, administración, embajadas, correos, aeropuerto, puerto, hoteles, lugares de interés, restaurantes, estadios y parques.
+- Datos de OpenStreetMap (API Overpass), descargados por ciudad y guardados 7 días en el teléfono. Los nombres aparecen a partir del zoom 16.
+- Botón de **búsqueda** (lupa): busca lugares, gasolineras y ciudades, ordenados por distancia.
+- Cada reporte indica «Cerca de …» (lugar con nombre a menos de 200 m).
+- Para completar lugares que falten, basta con añadirlos en openstreetmap.org: aparecerán en la app al refrescar la caché.

@@ -161,6 +161,17 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 [dir=rtl] #mapSt{right:auto;left:12px}
 body[data-mapa=n] .leaflet-tile-pane,body[data-mapa=d] .leaflet-tile-pane{filter:contrast(1.18) saturate(1.35) brightness(.97)}
 body[data-mapa=s] .leaflet-tile-pane{filter:contrast(1.08) saturate(1.1)}
+#findB{position:fixed;z-index:900;right:12px;bottom:calc(env(safe-area-inset-bottom) + 264px)}
+[dir=rtl] #findB{right:auto;left:12px}
+.poi{width:30px;height:30px;border-radius:50%;background:#fff;border:2.5px solid var(--pc,#455a64);display:grid;place-items:center;font-size:16px;line-height:1;box-shadow:0 0 0 1px #0004,0 2px 5px #0006}
+.poi.big{width:34px;height:34px;font-size:19px}
+.leaflet-tooltip.poil{background:#ffffffee;border:0;border-radius:6px;padding:1px 6px;font:700 12px Inter,sans-serif;color:#13241b;box-shadow:0 1px 3px #0005;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.leaflet-tooltip.poil:before{display:none}
+#map.nolbl .leaflet-tooltip.poil{display:none}
+#bQ{width:100%;height:50px;border:2px solid var(--line);border-radius:14px;padding:0 14px;font:16px Inter,sans-serif;margin:8px 0 4px;background:var(--card);color:var(--ink)}
+#bRes .row{cursor:pointer}
+#bRes .e{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#fff;border:2.5px solid var(--pc,#455a64);flex:none}
+#bRes small{display:block;color:var(--mut,#667)}
 #demo{position:fixed;z-index:900;left:12px;bottom:calc(env(safe-area-inset-bottom) + 94px);font-size:12px;font-weight:600;background:#fff3cc;color:#5c4600;border-radius:10px;padding:4px 8px;display:none}
 #adj{position:fixed;z-index:950;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);background:var(--card);border:2px solid var(--b);border-radius:16px;padding:12px;display:none;box-shadow:0 8px 24px #0004}
 #adj.on{display:block}
@@ -170,6 +181,7 @@ body[data-mapa=s] .leaflet-tile-pane{filter:contrast(1.08) saturate(1.1)}
 <div id="demo" data-t="demo">Modo demo · datos de ejemplo</div>
 <div id="gps">GPS…</div>
 <button id="loc" class="round" aria-label="Mi posición"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+<button id="findB" class="round" aria-label="Buscar lugar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 <button id="mapSt" class="round" aria-label="Estilo de mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg></button>
 <div id="adj"><p data-t="ajusteAyuda">Arrastre el punto o toque el mapa donde ocurre el suceso.</p><div><button class="btn sec" id="adjNo" data-t="cancelar">Cancelar</button><button class="btn pri" id="adjOk" data-t="confirmarEnviar">Confirmar y enviar</button></div></div>
 <nav id="bar">
@@ -273,6 +285,14 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
   <h2 data-n="notifT">Notificaciones</h2>
   <p class="s" data-n="notifS">Respuestas a sus reportes y avisos.</p>
   <div id="nList"></div>
+</section>
+
+<section id="sheetB" class="sheet" aria-label="Buscar lugar">
+  <div class="grip"></div>
+  <h2 id="bT">Buscar lugar</h2>
+  <input id="bQ" type="search" autocomplete="off" enterkeyhint="search">
+  <p class="s" id="bInfo" style="margin:4px 0"></p>
+  <div id="bRes"></div>
 </section>
 
 <section id="sheetG" class="sheet" aria-label="Gasolinera">
@@ -525,7 +545,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '2.7');
+  $('#ver').textContent = t('version', '2.8');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -571,6 +591,7 @@ $('#city').onchange = e => { const c = CITIES.find(x=>x[0]===e.target.value); ma
 const on = store.get('egtr_filters', {});
 function buildChips(){
   $('#chips').innerHTML = `<button data-k="_av" aria-pressed="${on._av!==false}"><span class="dot" style="background:#fff;border:3px solid var(--b)"></span>${esc(t('avisosOf'))}</button>`
+    + `<button data-k="_poi" aria-pressed="${on._poi!==false}"><span class="dot" style="background:#fff;border:3px solid #455a64"></span>${esc(px('lugares'))}</button>`
     + `<button data-k="_gas" aria-pressed="${on._gas!==false}"><span class="dot" style="background:#555;border-radius:3px"></span>${esc(t('gasolineras'))}</button>`
     + Object.entries(CATS).map(([k,c])=>
     `<button data-k="${k}" aria-pressed="${on[k]!==false}"><span class="dot" style="background:${c.c}"></span>${esc(cn(k))}</button>`).join('');
@@ -672,6 +693,7 @@ function draw(){
     markers[r.id] = L.marker([r.lat,r.lng],{icon, title:cn(r.category)}).bindPopup(()=>popup(r)).addTo(layer);
   }
   if($('#sheetL').classList.contains('open')) rows();
+  if(typeof drawPOI==='function' && poiLayer) drawPOI();
 }
 const detText = r => Object.entries(r.extra||{}).map(([k,v])=>detLabel(r.category,k,v)).filter(Boolean).join(' · ');
 const placeText = r => [r.lugar_nombre, r.barrio, r.city].filter(Boolean).join(', ');
@@ -679,7 +701,7 @@ function popup(r){
   const n = r.n_reportes||1, conf = n + (r.confirms|0) >= 3, v = voted[r.id], own = mine.has(r.id);
   const el = document.createElement('div'); el.className='pop';
   el.innerHTML = `<b>${esc(cn(r.category))}</b><br>${conf?`<span class="ok">${esc(t('confirmado'))}</span> `:''}${esc(t('reportes',n))}
-    <br>${esc(placeText(r))}<br>${esc(ago(r.created_at))}${n>1?` · ${esc(t('ultimo'))} ${esc(ago(r.last_at))}`:''}
+    <br>${esc(placeText(r))}${nearTxt(r.lat,r.lng)?`<br><small>${esc(nearTxt(r.lat,r.lng))}</small>`:''}<br>${esc(ago(r.created_at))}${n>1?` · ${esc(t('ultimo'))} ${esc(ago(r.last_at))}`:''}
     ${detText(r)?`<br><strong>${esc(detText(r))}</strong>`:''}${r.note?`<br>«${esc(r.note)}»`:''}
     <br><small>${esc(t('votos', r.confirms|0, r.denies|0))}</small>
     ${r.resp_estado?`<span class="of"><b>✓ ${esc(r.resp_org)}</b> · ${esc(nt('est_'+r.resp_estado))}${r.resp_texto?' — '+esc(r.resp_texto):''}<br><small>${esc(ago(r.resp_at))}</small></span>`:''}
@@ -964,6 +986,167 @@ $('#pushB').onclick = async () => {
     await savePush(); $('#pushS').textContent = t('pushOk');
   }catch{ $('#pushS').textContent = t('pushLocal'); }
 };
+
+// ---------- Lugares identificables (OpenStreetMap) ----------
+// Hospitales, farmacias, policía, bancos, mercados, escuelas, templos, ministerios, hoteles, transporte…
+// Se descargan por ciudad desde la API Overpass de OpenStreetMap y se guardan 7 días en el teléfono.
+var poiLayer = L.layerGroup().addTo(map), POIS = [], poiCity = '', poiBusy = false;
+const PG = { // grupo: [emoji, color, zoom mínimo, destacado]
+  salud:['🏥','#c62828',14,1], farmacia:['💊','#2e7d32',15,0], seguridad:['👮','#1a3a8f',14,1], bomberos:['🚒','#d84315',14,1],
+  gasolina:['⛽','#6d4c41',14,0], banco:['🏦','#00695c',15,0], cajero:['🏧','#00897b',16,0], mercado:['🛒','#ef6c00',14,1],
+  educacion:['🎓','#6a1b9a',15,0], culto:['⛪','#5d4037',15,0], mezquita:['🕌','#5d4037',15,0], admin:['🏛️','#37474f',14,1],
+  embajada:['🏳️','#455a64',15,0], correos:['🏤','#455a64',15,0], aeropuerto:['✈️','#0277bd',12,1], transporte:['🚌','#0277bd',15,0],
+  puerto:['⛴️','#0277bd',13,1], hotel:['🏨','#ad1457',15,0], turismo:['📷','#8e24aa',15,0], ocio:['🍽️','#8d6e63',17,0],
+  deporte:['🏟️','#558b2f',14,1], parque:['🌳','#388e3c',16,0]
+};
+const PXT = {
+  es:{lugares:'Lugares',buscar:'Buscar lugar',buscarPh:'Hospital, farmacia, mercado, barrio…',cargando:'Cargando lugares del mapa…',sinRes:'Sin resultados.',nLug:n=>`${n} lugares en el mapa`,cerca:(n,m)=>`Cerca de ${n} (${m} m)`,repCerca:n=>`${n} reporte(s) activo(s) a menos de 300 m`,horario:'Horario',tel:'Teléfono',ciudad:'Ciudad',sinDatos:'No se pudieron descargar los lugares. Se reintentará más tarde.',
+    g:{salud:'Hospital o clínica',farmacia:'Farmacia',seguridad:'Policía / Gendarmería',bomberos:'Bomberos',gasolina:'Gasolinera',banco:'Banco',cajero:'Cajero automático',mercado:'Mercado / supermercado',educacion:'Centro educativo',culto:'Iglesia / templo',mezquita:'Mezquita',admin:'Administración pública',embajada:'Embajada',correos:'Correos',aeropuerto:'Aeropuerto',transporte:'Estación de transporte',puerto:'Puerto',hotel:'Hotel',turismo:'Lugar de interés',ocio:'Restaurante / bar',deporte:'Estadio / deporte',parque:'Parque'}},
+  fr:{lugares:'Lieux',buscar:'Chercher un lieu',buscarPh:'Hôpital, pharmacie, marché, quartier…',cargando:'Chargement des lieux…',sinRes:'Aucun résultat.',nLug:n=>`${n} lieux sur la carte`,cerca:(n,m)=>`Près de ${n} (${m} m)`,repCerca:n=>`${n} signalement(s) actif(s) à moins de 300 m`,horario:'Horaires',tel:'Téléphone',ciudad:'Ville',sinDatos:'Impossible de télécharger les lieux. Nouvel essai plus tard.',
+    g:{salud:'Hôpital ou clinique',farmacia:'Pharmacie',seguridad:'Police / Gendarmerie',bomberos:'Pompiers',gasolina:'Station-service',banco:'Banque',cajero:'Distributeur',mercado:'Marché / supermarché',educacion:'Établissement scolaire',culto:'Église / temple',mezquita:'Mosquée',admin:'Administration publique',embajada:'Ambassade',correos:'Poste',aeropuerto:'Aéroport',transporte:'Gare routière',puerto:'Port',hotel:'Hôtel',turismo:'Lieu d’intérêt',ocio:'Restaurant / bar',deporte:'Stade / sport',parque:'Parc'}},
+  en:{lugares:'Places',buscar:'Find a place',buscarPh:'Hospital, pharmacy, market, district…',cargando:'Loading map places…',sinRes:'No results.',nLug:n=>`${n} places on the map`,cerca:(n,m)=>`Near ${n} (${m} m)`,repCerca:n=>`${n} active report(s) within 300 m`,horario:'Hours',tel:'Phone',ciudad:'City',sinDatos:'Places could not be downloaded. Will retry later.',
+    g:{salud:'Hospital or clinic',farmacia:'Pharmacy',seguridad:'Police / Gendarmerie',bomberos:'Fire station',gasolina:'Fuel station',banco:'Bank',cajero:'ATM',mercado:'Market / supermarket',educacion:'School',culto:'Church / temple',mezquita:'Mosque',admin:'Government office',embajada:'Embassy',correos:'Post office',aeropuerto:'Airport',transporte:'Bus station',puerto:'Port',hotel:'Hotel',turismo:'Point of interest',ocio:'Restaurant / bar',deporte:'Stadium / sports',parque:'Park'}},
+  ar:{lugares:'أماكن',buscar:'ابحث عن مكان',buscarPh:'مستشفى، صيدلية، سوق، حي…',cargando:'جارٍ تحميل الأماكن…',sinRes:'لا توجد نتائج.',nLug:n=>`${n} مكانًا على الخريطة`,cerca:(n,m)=>`قرب ${n} (${m} م)`,repCerca:n=>`${n} بلاغ نشط على بعد أقل من 300 م`,horario:'ساعات العمل',tel:'الهاتف',ciudad:'المدينة',sinDatos:'تعذّر تنزيل الأماكن. ستتم إعادة المحاولة لاحقًا.',
+    g:{salud:'مستشفى أو عيادة',farmacia:'صيدلية',seguridad:'شرطة / درك',bomberos:'إطفاء',gasolina:'محطة وقود',banco:'مصرف',cajero:'صراف آلي',mercado:'سوق / متجر كبير',educacion:'مؤسسة تعليمية',culto:'كنيسة / معبد',mezquita:'مسجد',admin:'إدارة عامة',embajada:'سفارة',correos:'بريد',aeropuerto:'مطار',transporte:'محطة نقل',puerto:'ميناء',hotel:'فندق',turismo:'مكان مهم',ocio:'مطعم / مقهى',deporte:'ملعب / رياضة',parque:'حديقة'}},
+  zh:{lugares:'地点',buscar:'搜索地点',buscarPh:'医院、药店、市场、街区…',cargando:'正在加载地图地点…',sinRes:'没有结果。',nLug:n=>`地图上有 ${n} 个地点`,cerca:(n,m)=>`靠近 ${n}（${m} 米）`,repCerca:n=>`300 米内有 ${n} 条有效报告`,horario:'营业时间',tel:'电话',ciudad:'城市',sinDatos:'无法下载地点，稍后重试。',
+    g:{salud:'医院或诊所',farmacia:'药店',seguridad:'警察 / 宪兵',bomberos:'消防站',gasolina:'加油站',banco:'银行',cajero:'自动取款机',mercado:'市场 / 超市',educacion:'学校',culto:'教堂 / 寺庙',mezquita:'清真寺',admin:'政府机构',embajada:'大使馆',correos:'邮局',aeropuerto:'机场',transporte:'车站',puerto:'港口',hotel:'酒店',turismo:'景点',ocio:'餐厅 / 酒吧',deporte:'体育场',parque:'公园'}}
+};
+const px = (k,...a) => { const v = (PXT[lang]||PXT.es)[k] ?? PXT.es[k]; return typeof v==='function' ? v(...a) : v; };
+const pgName = g => ((PXT[lang]||PXT.es).g||{})[g] || PXT.es.g[g] || g;
+function poiGroup(tg){
+  const a = tg.amenity, sh = tg.shop, tu = tg.tourism;
+  if(a==='hospital'||a==='clinic'||a==='doctors'||tg.healthcare==='hospital') return 'salud';
+  if(a==='pharmacy'||tg.healthcare==='pharmacy') return 'farmacia';
+  if(a==='police') return 'seguridad';
+  if(a==='fire_station') return 'bomberos';
+  if(a==='fuel') return 'gasolina';
+  if(a==='bank'||a==='bureau_de_change') return 'banco';
+  if(a==='atm') return 'cajero';
+  if(a==='marketplace'||sh==='supermarket'||sh==='mall'||sh==='department_store') return 'mercado';
+  if(a==='school'||a==='university'||a==='college'||a==='kindergarten') return 'educacion';
+  if(a==='place_of_worship') return tg.religion==='muslim' ? 'mezquita' : 'culto';
+  if(a==='townhall'||a==='courthouse'||tg.office==='government'||a==='ministry') return 'admin';
+  if(a==='embassy'||tg.office==='diplomatic'||tg.diplomatic) return 'embajada';
+  if(a==='post_office') return 'correos';
+  if(tg.aeroway==='aerodrome') return 'aeropuerto';
+  if(a==='bus_station') return 'transporte';
+  if(a==='ferry_terminal'||tg.harbour||tg.landuse==='port'||tg.industrial==='port') return 'puerto';
+  if(tu==='hotel'||tu==='guest_house') return 'hotel';
+  if(tu==='museum'||tu==='attraction'||tu==='viewpoint'||tg.historic) return 'turismo';
+  if(a==='restaurant'||a==='cafe'||a==='bar'||a==='fast_food'||a==='nightclub'||a==='cinema') return 'ocio';
+  if(tg.leisure==='stadium'||tg.leisure==='sports_centre') return 'deporte';
+  if(tg.leisure==='park') return 'parque';
+  return null;
+}
+const OVERPASS = CFG.OVERPASS_URLS || ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function loadPOI(city, force){
+  const c = CITIES.find(x=>x[0]===city); if(!c || poiBusy) return;
+  const key = 'egtr_poi_'+city, cached = store.get(key, null);
+  if(!force && cached && Date.now()-cached.t < 7*864e5){ poiLayer.clearLayers(); POIS = cached.p; poiCity = city; drawPOI(); return; }
+  if(cached){ poiLayer.clearLayers(); POIS = cached.p; poiCity = city; drawPOI(); }
+  if(!navigator.onLine) return;
+  const d = ['Malabo','Bata'].includes(city) ? .07 : .035, bb = `${c[1]-d},${c[2]-d},${c[1]+d},${c[2]+d}`;
+  const q = `[out:json][timeout:30];(
+nwr["amenity"~"^(hospital|clinic|doctors|pharmacy|police|fire_station|fuel|bank|bureau_de_change|atm|marketplace|school|university|college|kindergarten|place_of_worship|townhall|courthouse|ministry|embassy|post_office|bus_station|ferry_terminal|restaurant|cafe|bar|fast_food|nightclub|cinema)$"](${bb});
+nwr["healthcare"~"^(hospital|pharmacy)$"](${bb});
+nwr["shop"~"^(supermarket|mall|department_store)$"](${bb});
+nwr["tourism"~"^(hotel|guest_house|museum|attraction|viewpoint)$"](${bb});
+nwr["office"~"^(government|diplomatic)$"](${bb});
+nwr["aeroway"="aerodrome"](${bb});
+nwr["leisure"~"^(stadium|sports_centre|park)$"]["name"](${bb});
+nwr["historic"]["name"](${bb});
+);out center tags 3000;`;
+  poiBusy = true;
+  try{
+    if(!cached) toast(px('cargando'));
+    let js = null;
+    for(const u of OVERPASS){
+      try{
+        const ctl = new AbortController(), to = setTimeout(()=>ctl.abort(), 35000);
+        const r = await fetch(u, {method:'POST', body:'data='+encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}, signal:ctl.signal});
+        clearTimeout(to); if(r.ok){ js = await r.json(); break; }
+      }catch{}
+    }
+    if(!js){ if(!cached) toast(px('sinDatos')); return; }
+    const seen = new Set(), out = [];
+    for(const e of js.elements||[]){
+      const tg = e.tags||{}, g = poiGroup(tg); if(!g) continue;
+      const lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon; if(lat==null) continue;
+      const name = tg['name:'+lang] || tg.name || tg['name:es'] || tg['name:fr'] || tg.brand || tg.operator || '';
+      if(!name && !['farmacia','gasolina','cajero','salud','seguridad','mercado'].includes(g)) continue;
+      const k = g+'|'+(name||'')+'|'+lat.toFixed(4)+lng.toFixed(4); if(seen.has(k)) continue; seen.add(k);
+      out.push({g, n:name, ne:tg.name||'', lat:+lat.toFixed(6), lng:+lng.toFixed(6), h:tg.opening_hours||'', tel:tg.phone||tg['contact:phone']||'', ad:[tg['addr:street'],tg['addr:housenumber']].filter(Boolean).join(' ')});
+    }
+    poiLayer.clearLayers(); POIS = out; poiCity = city; store.set(key, {t:Date.now(), p:out}); drawPOI();
+  } finally { poiBusy = false; }
+}
+function drawPOI(){
+  if(on._poi===false){ poiLayer.clearLayers(); return; }
+  const z = map.getZoom(), b = map.getBounds().pad(.3);
+  map.getContainer().classList.toggle('nolbl', z < 16);
+  for(const p of POIS){
+    const g = PG[p.g]; if(!g) continue;
+    const vis = z >= g[2] && b.contains([p.lat,p.lng]) &&
+      !(p.g==='gasolina' && on._gas!==false && estaciones.some(s=>dist(s.lat,s.lng,p.lat,p.lng)<80));   // ya está como gasolinera de la app
+    if(vis && !p._m){
+      const sz = g[3] ? 34 : 30;
+      p._m = L.marker([p.lat,p.lng], {icon:L.divIcon({className:'', iconSize:[sz,sz], iconAnchor:[sz/2,sz/2], popupAnchor:[0,-sz/2],
+        html:`<div class="poi${g[3]?' big':''}" style="--pc:${g[1]}">${g[0]}</div>`}), title:p.n||pgName(p.g), zIndexOffset:-200, keyboard:false})
+        .bindPopup(()=>poiPopup(p));
+      if(p.n) p._m.bindTooltip(p.n, {permanent:true, direction:'right', offset:[sz/2,0], className:'poil'});
+    }
+    if(p._m){ const has = poiLayer.hasLayer(p._m); if(vis && !has) poiLayer.addLayer(p._m); else if(!vis && has) poiLayer.removeLayer(p._m); }
+  }
+}
+function poiPopup(p){
+  const g = PG[p.g], near = reports.filter(r => dist(r.lat,r.lng,p.lat,p.lng) < 300);
+  const el = document.createElement('div'); el.className = 'pop';
+  el.innerHTML = `<b>${g[0]} ${esc(p.n || pgName(p.g))}</b><br>${esc(pgName(p.g))}${p.ad?`<br>${esc(p.ad)}`:''}
+    ${p.h?`<br><small>${esc(px('horario'))}: ${esc(p.h)}</small>`:''}${p.tel?`<br><a href="tel:${esc(p.tel.replace(/[^\d+]/g,''))}">📞 ${esc(p.tel)}</a>`:''}
+    ${near.length?`<br><strong>${esc(px('repCerca', near.length))}</strong><br><small>${esc([...new Set(near.map(r=>cn(r.category)))].join(' · '))}</small>`:''}
+    <div class="x"><a class="wa" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">${esc(nt('comoLlegar'))}</a></div>`;
+  return el;
+}
+function nearTxt(lat,lng){
+  let best = null, bd = 200;
+  for(const p of POIS){ if(!p.n || p.g==='ocio' || p.g==='cajero') continue; const d = dist(lat,lng,p.lat,p.lng); if(d < bd){ bd = d; best = p; } }
+  return best ? px('cerca', best.n, Math.round(bd/10)*10) : '';
+}
+map.on('zoomend moveend', () => {
+  drawPOI();
+  const c = map.getCenter(), n = nearestCity(c.lat, c.lng);
+  if(n && n !== poiCity) loadPOI(n);
+});
+// Búsqueda de lugares
+const norm = s => (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function findRender(){
+  const q = norm($('#bQ').value.trim()), out = [];
+  if(q.length >= 2){
+    for(const c of CITIES) if(norm(c[0]).includes(q)) out.push({t:'c', n:c[0], lat:c[1], lng:c[2]});
+    for(const p of POIS){ if(norm(p.n).includes(q) || norm(p.ne).includes(q) || norm(pgName(p.g)).includes(q)) out.push({t:'p', p}); if(out.length > 60) break; }
+    for(const g of estaciones) if(norm(g.nombre).includes(q)) out.push({t:'g', g});
+  }
+  $('#bInfo').textContent = q.length < 2 ? (POIS.length ? px('nLug', POIS.length) : px('cargando')) : out.length ? '' : px('sinRes');
+  const ref = me || map.getCenter(), dd = o => { const x = o.p||o.g||o; return dist(ref.lat, ref.lng ?? ref.lon, x.lat, x.lng); };
+  out.sort((a,b)=>dd(a)-dd(b));
+  $('#bRes').innerHTML = out.slice(0,40).map((o,i)=>{
+    const x = o.p||o.g||o, km = dd(o), dTxt = km<1000 ? Math.round(km)+' m' : (km/1000).toFixed(1)+' km';
+    const e = o.t==='p' ? PG[o.p.g][0] : o.t==='g' ? '⛽' : '🏙️', col = o.t==='p' ? PG[o.p.g][1] : '#455a64';
+    const sub = o.t==='p' ? pgName(o.p.g) : o.t==='g' ? t('gasolineras') : px('ciudad');
+    return `<div class="row" data-i="${i}"><span class="e" style="--pc:${col}">${e}</span><div style="flex:1;min-width:0"><b>${esc(x.n||x.nombre||pgName(o.p?.g))}</b><small>${esc(sub)} · ${dTxt}</small></div></div>`;
+  }).join('');
+  $('#bRes').onclick = ev => { const r = ev.target.closest('.row'); if(!r) return; const o = out.slice(0,40)[+r.dataset.i];
+    closeSheets();
+    if(o.t==='c'){ $('#city').value = o.n; map.setView([o.lat,o.lng],14); summary(); return; }
+    if(o.t==='g'){ map.setView([o.g.lat,o.g.lng],17); openStation(o.g); return; }
+    if(on._poi===false){ on._poi = true; store.set('egtr_filters',on); buildChips(); }
+    map.setView([o.p.lat,o.p.lng], Math.max(17, PG[o.p.g][2]));
+    setTimeout(()=>{ drawPOI(); o.p._m && o.p._m.openPopup(); }, 350);
+  };
+}
+$('#findB').onclick = () => { $('#bT').textContent = px('buscar'); $('#bQ').placeholder = px('buscarPh'); $('#bQ').value = ''; findRender(); openSheet('#sheetB'); setTimeout(()=>$('#bQ').focus(), 250); };
+$('#bQ').oninput = findRender;
+setTimeout(() => loadPOI(nearestCity(map.getCenter().lat, map.getCenter().lng)), 0);
 
 // ---------- Mapa sin conexión ----------
 function renderDl(){ $('#dlInfo').textContent = CFG.DESCARGA_MAPAS ? t('dlSi') : t('dlNo'); $('#dlB').disabled = !CFG.DESCARGA_MAPAS; $('#dlB').style.opacity = CFG.DESCARGA_MAPAS?1:.5; }
