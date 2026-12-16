@@ -32,7 +32,10 @@ window.EGTR_CONFIG = {
     { n: "Policía", t: "666 303030" },
     { n: "Ambulancia", t: "3101" }
   ],
-
+  PUSH_NATIVO: false,
+  APK_URL: "https://github.com/egtiemporeal/egtiemporeal.github.io/releases/latest/download/EG-Tiempo-Real.apk",
+  PLAY_URL: "",
   VERSION: "2.1"
 };
+
 

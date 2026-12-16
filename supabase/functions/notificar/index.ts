@@ -5,6 +5,9 @@
 //   Cabecera HTTP añadida: x-egtr-secret: <WEBHOOK_SECRET>
 //
 // Variables (Secrets): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_CONTACT (mailto:...), WEBHOOK_SECRET
+// v3 (app nativa): FCM_SERVICE_ACCOUNT = contenido completo del JSON de la cuenta de servicio de Firebase
+//   (Firebase > Configuración del proyecto > Cuentas de servicio > Generar nueva clave privada).
+//   Las suscripciones de la app nativa se guardan con endpoint «fcm:<token>».
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import webpush from "npm:web-push@3.6.7";
 
@@ -21,8 +24,54 @@ const dist = (a: number, b: number, c: number, d: number) => {
 };
 const fmt = (m: number) => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
 
-webpush.setVapidDetails(Deno.env.get("VAPID_CONTACT") ?? "mailto:admin@example.org",
-  Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
+if (Deno.env.get("VAPID_PUBLIC_KEY") && Deno.env.get("VAPID_PRIVATE_KEY"))
+  webpush.setVapidDetails(Deno.env.get("VAPID_CONTACT") ?? "mailto:admin@example.org",
+    Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
+
+// ---------- Firebase Cloud Messaging (API HTTP v1) para la app nativa ----------
+let fcmTok: { t: string; exp: number } | null = null;
+const SA = (() => { try { return JSON.parse(Deno.env.get("FCM_SERVICE_ACCOUNT") ?? ""); } catch { return null; } })();
+const b64u = (b: ArrayBuffer | Uint8Array | string) => {
+  const bytes = typeof b === "string" ? new TextEncoder().encode(b) : new Uint8Array(b as ArrayBuffer);
+  let s = ""; for (const x of bytes) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+async function fcmAccess(): Promise<string> {
+  if (fcmTok && fcmTok.exp > Date.now() + 60_000) return fcmTok.t;
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64u(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const body = b64u(JSON.stringify({ iss: SA.client_email, scope: "https://www.googleapis.com/auth/firebase.messaging",
+    aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 }));
+  const pem = String(SA.private_key).replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(`${head}.${body}`));
+  const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: `${head}.${body}.${b64u(sig)}` }) });
+  const j = await r.json(); if (!j.access_token) throw new Error("FCM: no se obtuvo token de acceso");
+  fcmTok = { t: j.access_token, exp: Date.now() + (j.expires_in ?? 3600) * 1000 };
+  return fcmTok.t;
+}
+// Envía a una suscripción (web push o FCM). Devuelve false si la suscripción ya no existe y debe borrarse.
+async function enviar(s: any, msg: { title: string; body: string; tag: string; url: string }, ttl: number): Promise<boolean | null> {
+  if (String(s.endpoint).startsWith("fcm:")) {
+    if (!SA) return null;
+    const r = await fetch(`https://fcm.googleapis.com/v1/projects/${SA.project_id}/messages:send`, {
+      method: "POST", headers: { authorization: `Bearer ${await fcmAccess()}`, "content-type": "application/json" },
+      body: JSON.stringify({ message: { token: String(s.endpoint).slice(4),
+        notification: { title: msg.title, body: msg.body }, data: { url: msg.url, tag: msg.tag },
+        android: { priority: "high", ttl: `${ttl}s`, collapse_key: msg.tag.slice(0, 60),
+          notification: { channel_id: "avisos", tag: msg.tag, default_sound: true, default_vibrate_timings: true } } } }) });
+    if (r.ok) return true;
+    const t = await r.text();
+    return r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT.*registration/i.test(t) ? false : null;
+  }
+  if (!Deno.env.get("VAPID_PRIVATE_KEY") || s.p256dh === "-") return null;
+  try {
+    await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { TTL: ttl });
+    return true;
+  } catch (e: any) { return e?.statusCode === 404 || e?.statusCode === 410 ? false : null; }
+}
 
 Deno.serve(async (req) => {
   if (req.headers.get("x-egtr-secret") !== Deno.env.get("WEBHOOK_SECRET")) return new Response("No autorizado", { status: 401 });
@@ -42,14 +91,8 @@ Deno.serve(async (req) => {
     if (!near) continue;
     const fr = s.idioma === "fr", n = NAMES[r.category]?.[fr ? 1 : 0] ?? r.category;
     const body = fr ? `${n} à ${fmt(near.d)} de « ${near.p.nombre} »` : `${n} a ${fmt(near.d)} de «${near.p.nombre}»`;
-    try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ title: "EG Tiempo Real", body: confirmado ? `${body} · ${fr ? "confirmé" : "confirmado"}` : body, tag: r.id, url: "./" }),
-        { TTL: 3600 });
-      enviados++;
-    } catch (e: any) {
-      if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("push_subs").delete().eq("endpoint", s.endpoint);
-    }
+    const ok = await enviar(s, { title: "EG Tiempo Real", body: confirmado ? `${body} · ${fr ? "confirmé" : "confirmado"}` : body, tag: r.id, url: `./?rep=${r.id}` }, 3600);
+    if (ok) enviados++; else if (ok === false) await sb.from("push_subs").delete().eq("endpoint", s.endpoint);
   }
   return new Response(JSON.stringify({ enviados }), { headers: { "content-type": "application/json" } });
 });
@@ -70,13 +113,8 @@ async function avisoOficial(a: any) {
     const hit = (s.lugares as any[]).some(p => a.lat != null ? dist(p.lat, p.lng, a.lat, a.lng) <= (a.radio_m ?? 1000) + (p.radio ?? 1000)
                                                      : c ? dist(p.lat, p.lng, c[1], c[2]) <= 15000 : false);
     if (!hit) continue;
-    try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ title: `✓ ${org.nombre}`, body: a.titulo, tag: "aviso-" + a.id, url: `./?aviso=${a.id}` }), { TTL: 6 * 3600 });
-      enviados++;
-    } catch (e: any) {
-      if (e?.statusCode === 404 || e?.statusCode === 410) await sb.from("push_subs").delete().eq("endpoint", s.endpoint);
-    }
+    const ok = await enviar(s, { title: `✓ ${org.nombre}`, body: a.titulo, tag: "aviso-" + a.id, url: `./?aviso=${a.id}` }, 6 * 3600);
+    if (ok) enviados++; else if (ok === false) await sb.from("push_subs").delete().eq("endpoint", s.endpoint);
   }
   return new Response(JSON.stringify({ enviados }), { headers: { "content-type": "application/json" } });
 }

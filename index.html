@@ -367,6 +367,7 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
   <h3 data-t="mapaOff">Mapa sin conexión</h3>
   <p class="s" id="dlInfo"></p>
   <div class="acts"><button class="btn sec" id="dlB" data-t="descargar">Descargar mapa de esta ciudad</button></div>
+  <div id="apkBox" hidden><h3 id="apkT">App para Android</h3><p class="s" id="apkS"></p><div class="acts"><a class="btn pri" id="apkB" style="flex-basis:100%;display:flex;align-items:center;justify-content:center;text-decoration:none" rel="noopener">Descargar</a></div></div>
   <h3 data-t="idioma">Idioma</h3>
   <div class="opts"><button data-lang="es">Español</button><button data-lang="fr">Français</button><button data-lang="en">English</button><button data-lang="ar" lang="ar">العربية</button><button data-lang="zh" lang="zh">中文</button></div>
   <h3 data-n="voz">Ayuda por voz</h3>
@@ -396,6 +397,20 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 <style>
 #toast{position:fixed;z-index:1100;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);background:#0f1c15;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px #0006;font-weight:500}
 #toast.on{display:flex}
+/* Tabletas y pantallas grandes: las ventanas no ocupan todo el ancho y el mapa sigue a la vista */
+@media (min-width:760px){
+  .sheet{left:50%;right:auto;width:min(560px,94vw);transform:translate(-50%,105%);max-height:82vh}
+  .sheet.open{transform:translate(-50%,0)}
+  #bar{left:50%;right:auto;width:min(620px,94vw);transform:translateX(-50%)}
+  #toast{left:50%;right:auto;width:min(560px,92vw);transform:translateX(-50%)}
+  #adj{left:50%;right:auto;width:min(560px,92vw);transform:translateX(-50%)}
+  #top{padding-left:20px;padding-right:20px}
+  .leaflet-popup-content{font-size:15px;min-width:240px}
+}
+@media (min-width:1100px) and (orientation:landscape){
+  .sheet{left:16px;transform:translateY(105%);width:440px;max-height:calc(100vh - 140px);bottom:12px;border-radius:22px}
+  .sheet.open{transform:none}
+}
 #toast span{flex:1}
 #toast button{color:#9fd8b0;font-weight:700;padding:8px;white-space:nowrap}
 .pin{position:relative;width:46px;height:46px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:3px solid #fff;box-shadow:0 0 0 1.5px #0006,0 3px 10px #0008}
@@ -426,6 +441,7 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 <div id="toast" role="status"><span id="tmsg"></span><button id="tAct"></button></div>
 
 <script src="config.js"></script>
+<script src="nativo.js"></script>
 <script src="i18n.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
@@ -545,7 +561,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '2.8');
+  $('#ver').textContent = t('version', '3.0');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -966,7 +982,11 @@ async function checkAlert(r){
 
 // Avisos en segundo plano (push)
 const b64 = s => { const p='='.repeat((4-s.length%4)%4); const r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); };
+const NAT = window.EGTR_NATIVE;
 async function savePush(){
+  if(NAT){ const ep = NAT.push.endpoint(); if(DEMO || !ep) return;
+    try{ await sb.rpc('guardar_suscripcion',{p_endpoint:ep, p_p256dh:'-', p_auth:'-', p_lugares:places, p_categorias:alertCats, p_idioma:lang}); }catch{}
+    return; }
   if(DEMO || !CFG.VAPID_PUBLIC_KEY || !('serviceWorker' in navigator)) return;
   try{ const reg = await navigator.serviceWorker.getRegistration(); const s = reg && await reg.pushManager.getSubscription(); if(!s) return;
     const j = s.toJSON();
@@ -974,6 +994,13 @@ async function savePush(){
   }catch{}
 }
 $('#pushB').onclick = async () => {
+  if(NAT){
+    if(NAT.push.estado()==='on'){ const ep = await NAT.push.desactivar(); if(sb && ep) try{ await sb.rpc('borrar_suscripcion',{p_endpoint:ep}); }catch{}
+      return $('#pushS').textContent = t('pushOff'); }
+    const r = DEMO ? 'local' : await NAT.push.activar();
+    if(r==='ok'){ await savePush(); return $('#pushS').textContent = t('pushOk'); }
+    return $('#pushS').textContent = t(r==='denied' ? 'pushDen' : 'pushLocal');
+  }
   if(!('Notification' in window)) return $('#pushS').textContent = t('pushNo');
   try{ const reg = await navigator.serviceWorker?.getRegistration(); const sub = reg && await reg.pushManager?.getSubscription();
     if(sub){ const ep = sub.endpoint; await sub.unsubscribe(); if(sb) await sb.rpc('borrar_suscripcion',{p_endpoint:ep});
@@ -1163,7 +1190,18 @@ $('#dlB').onclick = async () => {
   $('#dlInfo').textContent = t('dlFin', done); $('#dlB').disabled = false;
 };
 
-$('#menuB').onclick = () => { renderPlaces(); renderQueue(); renderDl(); openSheet('#sheetM'); };
+const APK = {es:['App para Android','Instale la app nativa: avisos más fiables, GPS más preciso y funciona mejor con poca conexión.','Descargar la app (APK)'],
+  fr:['Application Android','Installez l’application native : alertes plus fiables, GPS plus précis, meilleure avec peu de réseau.','Télécharger l’application (APK)'],
+  en:['Android app','Install the native app: more reliable alerts, more precise GPS and better on weak connections.','Download the app (APK)'],
+  ar:['تطبيق أندرويد','ثبّت التطبيق الأصلي: تنبيهات أكثر موثوقية وموقع أدق وأداء أفضل مع اتصال ضعيف.','تنزيل التطبيق (APK)'],
+  zh:['安卓应用','安装原生应用：通知更可靠，定位更精确，网络差时也更好用。','下载应用（APK）']};
+function renderApk(){
+  const show = !NAT && !!(CFG.APK_URL || CFG.PLAY_URL) && /android/i.test(navigator.userAgent);
+  $('#apkBox').hidden = !show; if(!show) return;
+  const x = APK[lang] || APK.es; $('#apkT').textContent = x[0]; $('#apkS').textContent = x[1];
+  $('#apkB').textContent = CFG.PLAY_URL ? 'Google Play' : x[2]; $('#apkB').href = CFG.PLAY_URL || CFG.APK_URL;
+}
+$('#menuB').onclick = () => { renderApk(); renderPlaces(); renderQueue(); renderDl(); openSheet('#sheetM'); };
 
 // ---------- Aviso breve ----------
 let tt, tFn;

@@ -1,0 +1,120 @@
+# EG Tiempo Real · compila la app nativa de Android (teléfonos y tabletas) en los servidores de GitHub.
+# Se ejecuta sola cada vez que se publica un cambio en la app, o a mano desde la pestaña «Actions».
+# Resultado: un APK (instalación directa) y, si hay clave de firma, un AAB para Google Play, publicados en «Releases».
+#
+# Secretos opcionales (Settings → Secrets and variables → Actions):
+#   EGTR_KEYSTORE_BASE64   archivo .jks de firma en Base64      EGTR_KEYSTORE_PASSWORD   contraseña del almacén
+#   EGTR_KEY_ALIAS         alias de la clave (p. ej. egtr)      EGTR_KEY_PASSWORD        contraseña de la clave
+#   GOOGLE_SERVICES_JSON   contenido de google-services.json (Firebase) para las notificaciones nativas
+name: App móvil (Android)
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'i18n.js', 'nativo.js', 'config.js', 'datos.html', 'privacidad.html', 'acerca.html', 'sw.js',
+            'app-movil/**', '.github/workflows/app-movil.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-movil
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EGTR_VERSION_CODE: ${{ github.run_number }}
+      EGTR_VERSION_NAME: 3.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Plataforma Android
+        run: yes | sdkmanager --licenses > /dev/null || true; sdkmanager "platforms;android-37" || true
+
+      - name: Preparar proyecto nativo
+        working-directory: app-movil
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          npm install --no-audit --no-fund
+          node copiar-web.mjs
+          npx cap add android
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; echo "Firebase: sí"; else echo "Firebase: no (sin notificaciones nativas)"; fi
+          npx cap sync android
+          npx capacitor-assets generate --android --iconBackgroundColor '#24543a' --iconBackgroundColorDark '#24543a' --splashBackgroundColor '#24543a' --splashBackgroundColorDark '#0e1813'
+          node preparar-android.mjs
+
+      - name: Clave de firma
+        env:
+          KS: ${{ secrets.EGTR_KEYSTORE_BASE64 }}
+          KSP: ${{ secrets.EGTR_KEYSTORE_PASSWORD }}
+          KA: ${{ secrets.EGTR_KEY_ALIAS }}
+          KP: ${{ secrets.EGTR_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KS" ]; then
+            printf '%s' "$KS" | base64 -d > "$RUNNER_TEMP/egtr.jks"
+            { echo "EGTR_KEYSTORE=$RUNNER_TEMP/egtr.jks"; echo "EGTR_KEYSTORE_PASSWORD=$KSP"; echo "EGTR_KEY_ALIAS=$KA"; echo "EGTR_KEY_PASSWORD=${KP:-$KSP}"; echo "FIRMADA=1"; } >> "$GITHUB_ENV"
+            echo "Se firmará con la clave de EG Tiempo Real."
+          else
+            echo "FIRMADA=0" >> "$GITHUB_ENV"
+            echo "::warning::Sin clave de firma: se genera una versión de PRUEBA. Para distribuirla a la población, configure la clave (README, apartado H)."
+          fi
+
+      - name: Compilar
+        working-directory: app-movil/android
+        run: |
+          chmod +x gradlew
+          mkdir -p ../../salida
+          if [ "$FIRMADA" = "1" ]; then
+            ./gradlew --no-daemon assembleRelease bundleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../../salida/EG-Tiempo-Real.apk
+            cp app/build/outputs/bundle/release/app-release.aab ../../salida/EG-Tiempo-Real.aab
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../../salida/EG-Tiempo-Real.apk
+          fi
+          ls -la ../../salida
+
+      - name: Enlaces verificados (assetlinks.json)
+        if: env.FIRMADA == '1'
+        run: |
+          FP=$(keytool -list -v -keystore "$EGTR_KEYSTORE" -storepass "$EGTR_KEYSTORE_PASSWORD" -alias "$EGTR_KEY_ALIAS" | grep -m1 "SHA256:" | sed 's/.*SHA256: *//')
+          mkdir -p .well-known
+          printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"gq.egtiemporeal.app","sha256_cert_fingerprints":["%s"]}}]\n' "$FP" > .well-known/assetlinks.json
+          cat .well-known/assetlinks.json
+          if ! git diff --quiet -- .well-known 2>/dev/null || [ -n "$(git status --porcelain .well-known)" ]; then
+            git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+            git add .well-known/assetlinks.json && git commit -m "assetlinks.json para abrir los enlaces en la app" && git push || true
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EG-Tiempo-Real-${{ env.EGTR_VERSION_NAME }}
+          path: salida/*
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v${{ env.EGTR_VERSION_NAME }}
+          name: EG Tiempo Real ${{ env.EGTR_VERSION_NAME }} (Android)
+          body: |
+            App nativa de EG Tiempo Real para teléfonos y tabletas Android (8.0 o superior).
+            Descarga directa: EG-Tiempo-Real.apk. ${{ env.FIRMADA == '1' && 'Versión firmada.' || 'VERSIÓN DE PRUEBA (sin firma definitiva): no la distribuya a la población.' }}
+          files: salida/*
+          make_latest: true

@@ -1,0 +1,12 @@
+{
+  "appId": "gq.egtiemporeal.app",
+  "appName": "EG Tiempo Real",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never", "backgroundColor": "#24543a" },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "launchShowDuration": 3000, "backgroundColor": "#24543a", "showSpinner": false, "androidScaleType": "CENTER_CROP" },
+    "SystemBars": { "style": "DARK" },
+    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+  }
+}

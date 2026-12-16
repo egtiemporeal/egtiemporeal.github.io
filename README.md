@@ -212,3 +212,46 @@ git push
 - Botón de **búsqueda** (lupa): busca lugares, gasolineras y ciudades, ordenados por distancia.
 - Cada reporte indica «Cerca de …» (lugar con nombre a menos de 200 m).
 - Para completar lugares que falten, basta con añadirlos en openstreetmap.org: aparecerán en la app al refrescar la caché.
+
+## H. App nativa para teléfonos y tabletas (v3.0, carpeta `app-movil`)
+La app nativa es la misma app web empaquetada con Capacitor 9, con GPS nativo, notificaciones nativas, vibración,
+botón «Atrás», enlaces que abren la app, Leaflet y Supabase incluidos (abre sin conexión) y diseño adaptado a tabletas.
+
+### H.1 Android: compilación automática en GitHub (sin instalar nada en su PC)
+1. Publique los cambios (`git push`). GitHub compila la app sola (pestaña **Actions → App móvil (Android)**, unos 10 minutos).
+2. El APK queda en **Releases** y siempre en esta dirección (es la de `APK_URL` en config.js):
+   `https://github.com/egtiemporeal/egtiemporeal.github.io/releases/latest/download/EG-Tiempo-Real.apk`
+3. En el teléfono: abra ese enlace, descargue e instale (Android pedirá permitir «instalar apps de origen desconocido»).
+Sin clave de firma la versión es de PRUEBA: no la distribuya; cada compilación obliga a desinstalar la anterior.
+
+### H.2 Clave de firma (una sola vez, antes de distribuir)
+En PowerShell (necesita Java: `winget install EclipseAdoptium.Temurin.21.JDK`, y abrir una ventana nueva):
+```powershell
+cd D:\
+keytool -genkeypair -v -keystore egtr.jks -alias egtr -keyalg RSA -keysize 2048 -validity 10000
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("D:\egtr.jks")) | Set-Clipboard
+```
+En GitHub → Settings → Secrets and variables → Actions → New repository secret, cree:
+`EGTR_KEYSTORE_BASE64` (pegue el portapapeles), `EGTR_KEYSTORE_PASSWORD`, `EGTR_KEY_ALIAS` (= egtr), `EGTR_KEY_PASSWORD`.
+GUARDE egtr.jks y sus contraseñas fuera del repositorio y con copia: sin ellos no podrá actualizar la app nunca más.
+Con la clave, cada compilación también genera `EG-Tiempo-Real.aab` (para Google Play) y `.well-known/assetlinks.json`
+(los enlaces https://egtiemporeal.github.io/?rep=… se abren directamente en la app).
+
+### H.3 Notificaciones nativas (Firebase, gratuito)
+1. https://console.firebase.google.com → Crear proyecto «EG Tiempo Real» → Añadir app Android, paquete `gq.egtiemporeal.app`.
+2. Descargue `google-services.json` y pegue su contenido en el secreto de GitHub `GOOGLE_SERVICES_JSON`.
+3. Firebase → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada (JSON).
+   Supabase → Edge Functions → Secrets: `FCM_SERVICE_ACCOUNT` = contenido completo de ese JSON. Vuelva a desplegar `notificar`.
+4. En config.js: `PUSH_NATIVO: true,` y publique.
+
+### H.4 Google Play
+Cuenta de desarrollador (pago único de 25 USD) → Crear app → subir `EG-Tiempo-Real.aab` de Releases.
+Cuando esté publicada, ponga su enlace en `PLAY_URL` de config.js: la web lo ofrecerá en lugar del APK.
+
+### H.5 iPhone y iPad
+Requiere un Mac con Xcode y una cuenta Apple Developer (99 USD/año). En el Mac, dentro de `app-movil`:
+`npm install`, `npm run ios`, `npm run abrir-ios`; en Xcode elija su equipo en «Signing & Capabilities» y publique con Archive.
+El proyecto admite iPhone y iPad. Las notificaciones nativas en iOS necesitan además una clave APNs en Firebase (fase siguiente).
+
+### H.6 Compilar en su PC (opcional)
+Con Node 24, JDK 21 y Android Studio: `cd app-movil`, `npm install`, `npm run android`, `npm run abrir-android`.

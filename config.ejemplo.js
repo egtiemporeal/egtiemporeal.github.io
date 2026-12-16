@@ -9,7 +9,7 @@ window.EGTR_CONFIG = {
   SUPABASE_ANON_KEY: "",
 
   // --- Dirección pública de la app (para el cartel con código QR y los enlaces compartidos) ---
-  APP_URL: "https://joseeko2006.github.io/eg-tiempo-real/",
+  APP_URL: "https://egtiemporeal.github.io/",
 
   // --- Registro con teléfono (código por SMS o WhatsApp) ---
   // Póngalo en true cuando haya configurado un proveedor de SMS/WhatsApp en Supabase (ver README, apartado «C ter»).
@@ -32,6 +32,14 @@ window.EGTR_CONFIG = {
   // Descarga de la ciudad para uso sin conexión: actívela solo si su proveedor lo permite.
   DESCARGA_MAPAS: false,
 
+  // --- App nativa (carpeta app-movil) ---
+  // true cuando haya configurado Firebase (google-services.json) y el secreto FCM_SERVICE_ACCOUNT en Supabase (README, apartado H).
+  PUSH_NATIVO: false,
+  // Enlace de descarga del APK que se muestra en la web a quien usa Android. Vacío = no se muestra.
+  APK_URL: "https://github.com/egtiemporeal/egtiemporeal.github.io/releases/latest/download/EG-Tiempo-Real.apk",
+  // Cuando la app esté en Google Play, ponga aquí su enlace (tiene prioridad sobre el APK).
+  PLAY_URL: "",
+
   // --- Teléfonos de emergencia ---
   // Tomados de la guía de viaje de GOV.UK: VERIFÍQUELOS con fuentes oficiales nacionales.
   EMERGENCIAS: [
@@ -40,5 +48,5 @@ window.EGTR_CONFIG = {
     { n: "Ambulancia", t: "3101" }
   ],
 
-  VERSION: "2.8"
+  VERSION: "3.0"
 };
