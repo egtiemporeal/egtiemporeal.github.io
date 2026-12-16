@@ -255,3 +255,12 @@ El proyecto admite iPhone y iPad. Las notificaciones nativas en iOS necesitan ad
 
 ### H.6 Compilar en su PC (opcional)
 Con Node 24, JDK 21 y Android Studio: `cd app-movil`, `npm install`, `npm run android`, `npm run abrir-android`.
+
+## v3.1 — Localidad, barrio o zona en cada reporte
+- Al reportar aparece el campo opcional «Localidad, barrio o zona». Las coordenadas se siguen registrando automáticamente.
+- Sugerencias con un toque: las zonas que el usuario ya escribió cerca y los barrios y localidades de OpenStreetMap.
+  Si ya reportó desde el mismo sitio (a menos de 400 m), se le propone la misma zona.
+- Escribir en el campo pausa la cuenta atrás, igual que el detalle.
+- Base de datos: columnas `reports.zona` y `report_authors.zona`. Si no hay un barrio registrado a menos de 1,5 km,
+  el barrio del reporte es la zona indicada (así cuenta en las estadísticas por barrio). Vuelva a ejecutar supabase.sql.
+- SMS de respaldo: la zona se envía al final tras « @» (ej.: `EGTR apagon 3.75 8.78 @Ela Nguema`).

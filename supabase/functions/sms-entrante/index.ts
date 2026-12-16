@@ -54,7 +54,9 @@ Deno.serve(async (req) => {
   const device = uid as string;
   let ok = 0; const errores: string[] = [];
 
-  for (const line of text.split(/\r?\n/)) {
+  for (const raw of text.split(/\r?\n/)) {
+    // v3.1: «EGTR apagon 3.75 8.78 [clave=valor…] @Ela Nguema» → todo lo que va tras « @» es la localidad, barrio o zona
+    const at = raw.indexOf(" @"), line = at >= 0 ? raw.slice(0, at) : raw, zona = at >= 0 ? raw.slice(at + 2).trim().slice(0, 60) : "";
     const p = line.trim().split(/\s+/);
     if (p[0]?.toUpperCase() !== "EGTR") continue;
     const cat = (p[1] ?? "").toLowerCase(), lat = parseFloat(p[2]), lng = parseFloat(p[3]);
@@ -63,7 +65,7 @@ Deno.serve(async (req) => {
     for (const kv of p.slice(4)) { const [k, v] = kv.split("="); if (k && v && /^[a-z]{2,12}$/.test(k)) extra[k] = v.slice(0, 20); }
     const { error } = await sb.rpc("enviar_reporte", {
       p_category: cat, p_lat: lat, p_lng: lng, p_lat_inf: lat, p_lng_inf: lng, p_accuracy: null,
-      p_city: nearest(lat, lng), p_note: null, p_device: device, p_extra: extra, p_canal: "sms",
+      p_city: nearest(lat, lng), p_note: null, p_device: device, p_extra: extra, p_canal: "sms", p_zona: zona || null,
     });
     if (error) errores.push(`${cat}: ${error.message}`); else ok++;
   }

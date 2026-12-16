@@ -248,7 +248,7 @@ function draw(){
   $('#nowList').innerHTML = a.slice(0,200).map(r=>{ const c = CATS[r.category]||[r.category,'#555'];
     const det = Object.entries(r.extra||{}).map(([k,v])=>DET[k]?.[v]).filter(Boolean).join(' · ');
     return `<div class="row"><span class="dot" style="background:${c[1]}"></span><div><b>${esc(c[0])}${(r.n_reportes||1)>1?` · ${r.n_reportes} reportes`:''}</b>
-      <small>${esc([r.lugar_nombre,r.barrio,r.city].filter(Boolean).join(', '))}${det?' · '+esc(det):''}${r.note?' · «'+esc(r.note)+'»':''}</small></div>
+      <small>${esc([r.lugar_nombre,r.zona,r.barrio!==r.zona?r.barrio:null,r.city].filter(Boolean).join(', '))}${det?' · '+esc(det):''}${r.note?' · «'+esc(r.note)+'»':''}</small></div>
       <div class="d">${esc(ago(r.created_at))}</div></div>`; }).join('');
 
   // Resumen

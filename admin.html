@@ -172,7 +172,7 @@ function drawRep(){
     (!st || (st==='oc' ? r.oculto : (r.denies > r.confirms || (r.score_min ?? 0) < 0))));
   $('#rt').innerHTML = list.map(r => { const n = NAMES[r.category]||[r.category,'#555'];
     return `<tr class="${r.oculto?'oc':''}"><td>${fdt(r.created_at)}</td><td><span class="tag" style="background:${n[1]}">${esc(n[0])}</span></td>
-    <td>${esc([r.lugar_nombre,r.barrio,r.city].filter(Boolean).join(', '))}<br><a href="https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=18/${r.lat}/${r.lng}" target="_blank" rel="noopener">Ver en mapa</a></td>
+    <td>${esc([r.lugar_nombre,r.zona,r.barrio!==r.zona?r.barrio:null,r.city].filter(Boolean).join(', '))}${r.zona?'<br><small>Zona indicada por el informante: '+esc(r.zona)+'</small>':''}<br><a href="https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=18/${r.lat}/${r.lng}" target="_blank" rel="noopener">Ver en mapa</a></td>
     <td>${esc(r.note||'')}</td><td>${r.n_reportes} / ${r.confirms} / ${r.denies}</td><td>${esc(r.informantes||'—')}</td><td>${r.score_min ?? 0}${r.bloqueados?' · bloqueado':''}</td><td>${esc(r.canales||'')}</td>
     <td><button class="btn" data-hide="${r.id}" data-v="${!r.oculto}">${r.oculto?'Mostrar':'Ocultar'}</button>
     <button class="btn dan" data-ban="${r.id}">Bloquear informante</button></td></tr>`; }).join('') || '<tr><td colspan="9">Sin reportes.</td></tr>';

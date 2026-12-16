@@ -258,7 +258,10 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
   <div id="pHead"><div id="pIc"></div><div><h2 id="pName"></h2><div id="pCount"></div></div></div>
   <div id="pBar"><i></i></div>
   <div id="pOpts"></div>
-  <input id="note" class="inp" style="margin-top:14px" maxlength="140">
+  <label id="zLbl" for="zona" style="display:block;font-weight:700;margin:14px 0 6px">Localidad, barrio o zona</label>
+  <input id="zona" class="inp" maxlength="60" autocomplete="off" enterkeyhint="done">
+  <div id="zSug" class="opts" style="margin-top:8px"></div>
+  <input id="note" class="inp" style="margin-top:12px" maxlength="140">
   <div class="acts">
     <button class="btn sec" id="pAdj" data-t="ajustar">Ajustar punto</button>
     <button class="btn dan" id="pNo" data-t="cancelar">Cancelar</button>
@@ -561,7 +564,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '3.0');
+  $('#ver').textContent = t('version', '3.1');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -712,7 +715,7 @@ function draw(){
   if(typeof drawPOI==='function' && poiLayer) drawPOI();
 }
 const detText = r => Object.entries(r.extra||{}).map(([k,v])=>detLabel(r.category,k,v)).filter(Boolean).join(' · ');
-const placeText = r => [r.lugar_nombre, r.barrio, r.city].filter(Boolean).join(', ');
+const placeText = r => [r.lugar_nombre, r.zona, r.barrio && r.barrio!==r.zona ? r.barrio : null, r.city].filter(Boolean).join(', ');
 function popup(r){
   const n = r.n_reportes||1, conf = n + (r.confirms|0) >= 3, v = voted[r.id], own = mine.has(r.id);
   const el = document.createElement('div'); el.className='pop';
@@ -809,6 +812,36 @@ function startReport(cat){
 }
 $('#dNo').onclick = () => { repCity=null; repCat=null; closeSheets(); };
 
+// v3.1: localidad, barrio o zona escrita por quien reporta (además de las coordenadas automáticas)
+const ZX = {es:['Localidad, barrio o zona (opcional)','Ej.: Ela Nguema, Los Ángeles, Sampaka…'], fr:['Localité, quartier ou zone (facultatif)','Ex. : Ela Nguema, Los Ángeles, Sampaka…'],
+  en:['Town, district or area (optional)','E.g. Ela Nguema, Los Ángeles, Sampaka…'], ar:['البلدة أو الحي أو المنطقة (اختياري)','مثال: إيلا نغيما، لوس أنخيليس، سامباكا…'], zh:['地点、街区或区域（可选）','例如：Ela Nguema、Los Ángeles、Sampaka…']};
+const normZ = z => (z||'').replace(/\s+/g,' ').trim().slice(0,60);
+const myZonas = () => store.get('egtr_zonas', []);   // [{n, lat, lng, t}] zonas que el usuario ha escrito antes
+function rememberZona(z, lat, lng){
+  if(!z) return;
+  const l = myZonas().filter(x => !(x.n.toLowerCase()===z.toLowerCase() && dist(x.lat,x.lng,lat,lng) < 400));
+  l.unshift({n:z, lat:+lat.toFixed(5), lng:+lng.toFixed(5), t:Date.now()}); store.set('egtr_zonas', l.slice(0,30));
+}
+function zonaSugerencias(lat, lng){
+  const out = [], seen = new Set(), add = n => { const k = (n||'').toLowerCase(); if(n && !seen.has(k)){ seen.add(k); out.push(n); } };
+  myZonas().filter(x => dist(x.lat,x.lng,lat,lng) < 1500).sort((a,b)=>dist(a.lat,a.lng,lat,lng)-dist(b.lat,b.lng,lat,lng)).forEach(x => add(x.n));
+  (typeof POIS!=='undefined' ? POIS : []).filter(p => p.g==='zona' && dist(p.lat,p.lng,lat,lng) < 2500)
+    .sort((a,b)=>dist(a.lat,a.lng,lat,lng)-dist(b.lat,b.lng,lat,lng)).forEach(p => add(p.n));
+  return out.slice(0,5);
+}
+function prepZona(lat, lng){
+  const zx = ZX[lang] || ZX.es; $('#zLbl').textContent = zx[0]; $('#zona').placeholder = zx[1];
+  const prev = myZonas().find(x => dist(x.lat,x.lng,lat,lng) < 400);   // si ya reportó desde aquí, se propone la misma zona
+  $('#zona').value = prev ? prev.n : '';
+  $('#zSug').innerHTML = zonaSugerencias(lat, lng).map(n => `<button type="button" data-z="${esc(n)}" aria-pressed="${prev && prev.n===n}">${esc(n)}</button>`).join('');
+}
+$('#zSug').onclick = e => { const b = e.target.closest('[data-z]'); if(!b) return;
+  const same = $('#zona').value === b.dataset.z; $('#zona').value = same ? '' : b.dataset.z;
+  $('#zSug').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', !same && x===b));
+  buzz(10); if(pend && !pend.paused){ pend.left = Math.max(pend.left,4); tickP(); } };
+$('#zona').addEventListener('focus', pauseP);
+$('#zona').addEventListener('input', () => $('#zSug').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.z===$('#zona').value)));
+
 // Confirmación con cuenta atrás: si no toca nada, se envía solo
 let pend = null;
 function openPending(cat, at){
@@ -818,7 +851,7 @@ function openPending(cat, at){
   $('#pIc').style.background = c.c; $('#pIc').innerHTML = c.i; $('#pName').textContent = `${cn(cat)} · ${repCity}`;
   $('#pOpts').innerHTML = (DET[cat]||[]).map(([k,opts])=>`<div class="grp"><div class="opts" data-g="${k}">${
     opts.map(o=>`<button data-v="${o[0]}" aria-pressed="false">${esc(optL(o))}</button>`).join('')}</div></div>`).join('');
-  $('#note').value = '';
+  $('#note').value = ''; prepZona(pend.lat, pend.lng);
   openSheet('#sheetP'); tickP();
   clearInterval(pend.iv); pend.iv = setInterval(()=>{ if(!pend || pend.paused) return; pend.left--; tickP(); if(pend.left<=0) sendPending(); }, 1000);
 }
@@ -860,7 +893,8 @@ function sendPending(){
   const p = pend; pend = null; closeSheets();
   const cityUsed = repCity;
   const r = {category:p.cat, lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6), lat_inf:+me.lat.toFixed(6), lng_inf:+me.lng.toFixed(6),
-    accuracy_m:me.acc, city:cityUsed || nearestCity(p.lat,p.lng), note:$('#note').value.trim(), extra:p.extra, created_at:new Date().toISOString()};
+    accuracy_m:me.acc, city:cityUsed || nearestCity(p.lat,p.lng), note:$('#note').value.trim(), zona:normZ($('#zona').value), extra:p.extra, created_at:new Date().toISOString()};
+  rememberZona(r.zona, p.lat, p.lng);
   buzz([30,40,30]);
   const tmp = {...r, id:'tmp'+Date.now(), n_reportes:1, last_at:r.created_at, expires_at:new Date(Date.now()+CATS[r.category].h*3600e3).toISOString(), confirms:0, denies:0};
   reports.push(tmp); draw(); summary();
@@ -876,7 +910,8 @@ function demoSubmit(r){
   if(r.category==='robo'){ r.lat += (Math.random()-.5)*.0018; r.lng += (Math.random()-.5)*.0018; }
   const ex = d.find(x=>x.category===r.category && new Date(x.expires_at)>now && dist(r.lat,r.lng,x.lat,x.lng)<=rad);
   let id;
-  if(ex){ ex.n_reportes=(ex.n_reportes||1)+1; ex.last_at=new Date().toISOString(); ex.extra={...ex.extra,...r.extra};
+  if(r.zona && !r.barrio) r.barrio = r.zona;
+  if(ex){ ex.n_reportes=(ex.n_reportes||1)+1; ex.last_at=new Date().toISOString(); ex.extra={...ex.extra,...r.extra}; ex.zona = ex.zona || r.zona; ex.barrio = ex.barrio || r.zona;
     ex.expires_at=new Date(Math.max(new Date(ex.expires_at), now+h)).toISOString(); id=ex.id; }
   else { id='d'+now; d.push({...r, id, n_reportes:1, last_at:r.created_at, expires_at:new Date(now+h).toISOString(), confirms:0, denies:0}); }
   const close = r.category==='luz' ? ['apagon',600] : r.category==='gas_si' ? ['gas_no',150] : r.category==='gas_no' ? ['gas_si',150] : null;
@@ -888,7 +923,7 @@ async function send(r){
   try{
     if(!navigator.onLine) throw new Error('offline');
     const { data, error } = await sb.rpc('enviar_reporte',{p_category:r.category, p_lat:r.lat, p_lng:r.lng, p_lat_inf:r.lat_inf, p_lng_inf:r.lng_inf,
-      p_accuracy:r.accuracy_m, p_city:r.city, p_note:r.note||null, p_device:device, p_created:r.created_at, p_extra:r.extra||{}, p_canal:'app'});
+      p_accuracy:r.accuracy_m, p_city:r.city, p_note:r.note||null, p_device:device, p_created:r.created_at, p_extra:r.extra||{}, p_canal:'app', p_zona:r.zona||null});
     if(error) throw error;
     if(data){ mine.add(data); saveMine(); }
     load();
@@ -908,7 +943,7 @@ async function flush(){
 }
 function smsQueue(){
   const q = store.get('egtr_queue',[]); if(!q.length || !CFG.SMS_NUMERO) return;
-  const body = q.map(r=>['EGTR', r.category, r.lat.toFixed(5), r.lng.toFixed(5), ...Object.entries(r.extra||{}).map(([k,v])=>`${k}=${v}`)].join(' ')).join('\n');
+  const body = q.map(r=>['EGTR', r.category, r.lat.toFixed(5), r.lng.toFixed(5), ...Object.entries(r.extra||{}).map(([k,v])=>`${k}=${v}`)].join(' ') + (r.zona ? ' @'+r.zona : '')).join('\n');
   const sep = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '&' : '?';
   location.href = `sms:${CFG.SMS_NUMERO.replace(/\s/g,'')}${sep}body=${encodeURIComponent(body)}`;
   store.set('egtr_queue',[]); renderQueue(); toast(t('smsHecho'));
@@ -1028,19 +1063,20 @@ const PG = { // grupo: [emoji, color, zoom mínimo, destacado]
 };
 const PXT = {
   es:{lugares:'Lugares',buscar:'Buscar lugar',buscarPh:'Hospital, farmacia, mercado, barrio…',cargando:'Cargando lugares del mapa…',sinRes:'Sin resultados.',nLug:n=>`${n} lugares en el mapa`,cerca:(n,m)=>`Cerca de ${n} (${m} m)`,repCerca:n=>`${n} reporte(s) activo(s) a menos de 300 m`,horario:'Horario',tel:'Teléfono',ciudad:'Ciudad',sinDatos:'No se pudieron descargar los lugares. Se reintentará más tarde.',
-    g:{salud:'Hospital o clínica',farmacia:'Farmacia',seguridad:'Policía / Gendarmería',bomberos:'Bomberos',gasolina:'Gasolinera',banco:'Banco',cajero:'Cajero automático',mercado:'Mercado / supermercado',educacion:'Centro educativo',culto:'Iglesia / templo',mezquita:'Mezquita',admin:'Administración pública',embajada:'Embajada',correos:'Correos',aeropuerto:'Aeropuerto',transporte:'Estación de transporte',puerto:'Puerto',hotel:'Hotel',turismo:'Lugar de interés',ocio:'Restaurante / bar',deporte:'Estadio / deporte',parque:'Parque'}},
+    g:{salud:'Hospital o clínica',farmacia:'Farmacia',seguridad:'Policía / Gendarmería',bomberos:'Bomberos',gasolina:'Gasolinera',banco:'Banco',cajero:'Cajero automático',mercado:'Mercado / supermercado',educacion:'Centro educativo',culto:'Iglesia / templo',mezquita:'Mezquita',admin:'Administración pública',embajada:'Embajada',correos:'Correos',aeropuerto:'Aeropuerto',transporte:'Estación de transporte',puerto:'Puerto',hotel:'Hotel',turismo:'Lugar de interés',ocio:'Restaurante / bar',deporte:'Estadio / deporte',parque:'Parque',zona:'Barrio / localidad'}},
   fr:{lugares:'Lieux',buscar:'Chercher un lieu',buscarPh:'Hôpital, pharmacie, marché, quartier…',cargando:'Chargement des lieux…',sinRes:'Aucun résultat.',nLug:n=>`${n} lieux sur la carte`,cerca:(n,m)=>`Près de ${n} (${m} m)`,repCerca:n=>`${n} signalement(s) actif(s) à moins de 300 m`,horario:'Horaires',tel:'Téléphone',ciudad:'Ville',sinDatos:'Impossible de télécharger les lieux. Nouvel essai plus tard.',
-    g:{salud:'Hôpital ou clinique',farmacia:'Pharmacie',seguridad:'Police / Gendarmerie',bomberos:'Pompiers',gasolina:'Station-service',banco:'Banque',cajero:'Distributeur',mercado:'Marché / supermarché',educacion:'Établissement scolaire',culto:'Église / temple',mezquita:'Mosquée',admin:'Administration publique',embajada:'Ambassade',correos:'Poste',aeropuerto:'Aéroport',transporte:'Gare routière',puerto:'Port',hotel:'Hôtel',turismo:'Lieu d’intérêt',ocio:'Restaurant / bar',deporte:'Stade / sport',parque:'Parc'}},
+    g:{salud:'Hôpital ou clinique',farmacia:'Pharmacie',seguridad:'Police / Gendarmerie',bomberos:'Pompiers',gasolina:'Station-service',banco:'Banque',cajero:'Distributeur',mercado:'Marché / supermarché',educacion:'Établissement scolaire',culto:'Église / temple',mezquita:'Mosquée',admin:'Administration publique',embajada:'Ambassade',correos:'Poste',aeropuerto:'Aéroport',transporte:'Gare routière',puerto:'Port',hotel:'Hôtel',turismo:'Lieu d’intérêt',ocio:'Restaurant / bar',deporte:'Stade / sport',parque:'Parc',zona:'Quartier / localité'}},
   en:{lugares:'Places',buscar:'Find a place',buscarPh:'Hospital, pharmacy, market, district…',cargando:'Loading map places…',sinRes:'No results.',nLug:n=>`${n} places on the map`,cerca:(n,m)=>`Near ${n} (${m} m)`,repCerca:n=>`${n} active report(s) within 300 m`,horario:'Hours',tel:'Phone',ciudad:'City',sinDatos:'Places could not be downloaded. Will retry later.',
-    g:{salud:'Hospital or clinic',farmacia:'Pharmacy',seguridad:'Police / Gendarmerie',bomberos:'Fire station',gasolina:'Fuel station',banco:'Bank',cajero:'ATM',mercado:'Market / supermarket',educacion:'School',culto:'Church / temple',mezquita:'Mosque',admin:'Government office',embajada:'Embassy',correos:'Post office',aeropuerto:'Airport',transporte:'Bus station',puerto:'Port',hotel:'Hotel',turismo:'Point of interest',ocio:'Restaurant / bar',deporte:'Stadium / sports',parque:'Park'}},
+    g:{salud:'Hospital or clinic',farmacia:'Pharmacy',seguridad:'Police / Gendarmerie',bomberos:'Fire station',gasolina:'Fuel station',banco:'Bank',cajero:'ATM',mercado:'Market / supermarket',educacion:'School',culto:'Church / temple',mezquita:'Mosque',admin:'Government office',embajada:'Embassy',correos:'Post office',aeropuerto:'Airport',transporte:'Bus station',puerto:'Port',hotel:'Hotel',turismo:'Point of interest',ocio:'Restaurant / bar',deporte:'Stadium / sports',parque:'Park',zona:'District / locality'}},
   ar:{lugares:'أماكن',buscar:'ابحث عن مكان',buscarPh:'مستشفى، صيدلية، سوق، حي…',cargando:'جارٍ تحميل الأماكن…',sinRes:'لا توجد نتائج.',nLug:n=>`${n} مكانًا على الخريطة`,cerca:(n,m)=>`قرب ${n} (${m} م)`,repCerca:n=>`${n} بلاغ نشط على بعد أقل من 300 م`,horario:'ساعات العمل',tel:'الهاتف',ciudad:'المدينة',sinDatos:'تعذّر تنزيل الأماكن. ستتم إعادة المحاولة لاحقًا.',
-    g:{salud:'مستشفى أو عيادة',farmacia:'صيدلية',seguridad:'شرطة / درك',bomberos:'إطفاء',gasolina:'محطة وقود',banco:'مصرف',cajero:'صراف آلي',mercado:'سوق / متجر كبير',educacion:'مؤسسة تعليمية',culto:'كنيسة / معبد',mezquita:'مسجد',admin:'إدارة عامة',embajada:'سفارة',correos:'بريد',aeropuerto:'مطار',transporte:'محطة نقل',puerto:'ميناء',hotel:'فندق',turismo:'مكان مهم',ocio:'مطعم / مقهى',deporte:'ملعب / رياضة',parque:'حديقة'}},
+    g:{salud:'مستشفى أو عيادة',farmacia:'صيدلية',seguridad:'شرطة / درك',bomberos:'إطفاء',gasolina:'محطة وقود',banco:'مصرف',cajero:'صراف آلي',mercado:'سوق / متجر كبير',educacion:'مؤسسة تعليمية',culto:'كنيسة / معبد',mezquita:'مسجد',admin:'إدارة عامة',embajada:'سفارة',correos:'بريد',aeropuerto:'مطار',transporte:'محطة نقل',puerto:'ميناء',hotel:'فندق',turismo:'مكان مهم',ocio:'مطعم / مقهى',deporte:'ملعب / رياضة',parque:'حديقة',zona:'حي / بلدة'}},
   zh:{lugares:'地点',buscar:'搜索地点',buscarPh:'医院、药店、市场、街区…',cargando:'正在加载地图地点…',sinRes:'没有结果。',nLug:n=>`地图上有 ${n} 个地点`,cerca:(n,m)=>`靠近 ${n}（${m} 米）`,repCerca:n=>`300 米内有 ${n} 条有效报告`,horario:'营业时间',tel:'电话',ciudad:'城市',sinDatos:'无法下载地点，稍后重试。',
-    g:{salud:'医院或诊所',farmacia:'药店',seguridad:'警察 / 宪兵',bomberos:'消防站',gasolina:'加油站',banco:'银行',cajero:'自动取款机',mercado:'市场 / 超市',educacion:'学校',culto:'教堂 / 寺庙',mezquita:'清真寺',admin:'政府机构',embajada:'大使馆',correos:'邮局',aeropuerto:'机场',transporte:'车站',puerto:'港口',hotel:'酒店',turismo:'景点',ocio:'餐厅 / 酒吧',deporte:'体育场',parque:'公园'}}
+    g:{salud:'医院或诊所',farmacia:'药店',seguridad:'警察 / 宪兵',bomberos:'消防站',gasolina:'加油站',banco:'银行',cajero:'自动取款机',mercado:'市场 / 超市',educacion:'学校',culto:'教堂 / 寺庙',mezquita:'清真寺',admin:'政府机构',embajada:'大使馆',correos:'邮局',aeropuerto:'机场',transporte:'车站',puerto:'港口',hotel:'酒店',turismo:'景点',ocio:'餐厅 / 酒吧',deporte:'体育场',parque:'公园',zona:'街区 / 地点'}}
 };
 const px = (k,...a) => { const v = (PXT[lang]||PXT.es)[k] ?? PXT.es[k]; return typeof v==='function' ? v(...a) : v; };
 const pgName = g => ((PXT[lang]||PXT.es).g||{})[g] || PXT.es.g[g] || g;
 function poiGroup(tg){
+  if(tg.place) return 'zona';   // barrios y localidades: solo para sugerencias y búsqueda, sin icono
   const a = tg.amenity, sh = tg.shop, tu = tg.tourism;
   if(a==='hospital'||a==='clinic'||a==='doctors'||tg.healthcare==='hospital') return 'salud';
   if(a==='pharmacy'||tg.healthcare==='pharmacy') return 'farmacia';
@@ -1082,6 +1118,7 @@ nwr["office"~"^(government|diplomatic)$"](${bb});
 nwr["aeroway"="aerodrome"](${bb});
 nwr["leisure"~"^(stadium|sports_centre|park)$"]["name"](${bb});
 nwr["historic"]["name"](${bb});
+node["place"~"^(suburb|neighbourhood|quarter|village|hamlet|locality|town|city_block)$"]["name"](${bb});
 );out center tags 3000;`;
   poiBusy = true;
   try{
@@ -1136,7 +1173,7 @@ function poiPopup(p){
 }
 function nearTxt(lat,lng){
   let best = null, bd = 200;
-  for(const p of POIS){ if(!p.n || p.g==='ocio' || p.g==='cajero') continue; const d = dist(lat,lng,p.lat,p.lng); if(d < bd){ bd = d; best = p; } }
+  for(const p of POIS){ if(!p.n || p.g==='ocio' || p.g==='cajero' || p.g==='zona') continue; const d = dist(lat,lng,p.lat,p.lng); if(d < bd){ bd = d; best = p; } }
   return best ? px('cerca', best.n, Math.round(bd/10)*10) : '';
 }
 map.on('zoomend moveend', () => {
@@ -1158,7 +1195,7 @@ function findRender(){
   out.sort((a,b)=>dd(a)-dd(b));
   $('#bRes').innerHTML = out.slice(0,40).map((o,i)=>{
     const x = o.p||o.g||o, km = dd(o), dTxt = km<1000 ? Math.round(km)+' m' : (km/1000).toFixed(1)+' km';
-    const e = o.t==='p' ? PG[o.p.g][0] : o.t==='g' ? '⛽' : '🏙️', col = o.t==='p' ? PG[o.p.g][1] : '#455a64';
+    const pg = o.t==='p' ? (PG[o.p.g] || ['📍','#455a64']) : null, e = pg ? pg[0] : o.t==='g' ? '⛽' : '🏙️', col = pg ? pg[1] : '#455a64';
     const sub = o.t==='p' ? pgName(o.p.g) : o.t==='g' ? t('gasolineras') : px('ciudad');
     return `<div class="row" data-i="${i}"><span class="e" style="--pc:${col}">${e}</span><div style="flex:1;min-width:0"><b>${esc(x.n||x.nombre||pgName(o.p?.g))}</b><small>${esc(sub)} · ${dTxt}</small></div></div>`;
   }).join('');
@@ -1167,6 +1204,7 @@ function findRender(){
     if(o.t==='c'){ $('#city').value = o.n; map.setView([o.lat,o.lng],14); summary(); return; }
     if(o.t==='g'){ map.setView([o.g.lat,o.g.lng],17); openStation(o.g); return; }
     if(on._poi===false){ on._poi = true; store.set('egtr_filters',on); buildChips(); }
+    if(!PG[o.p.g]){ map.setView([o.p.lat,o.p.lng], 16); return; }
     map.setView([o.p.lat,o.p.lng], Math.max(17, PG[o.p.g][2]));
     setTimeout(()=>{ drawPOI(); o.p._m && o.p._m.openPopup(); }, 350);
   };
