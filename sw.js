@@ -1,5 +1,5 @@
 // EG Tiempo Real — service worker v2: funcionamiento sin conexión y avisos push
-const V = 'egtr-v2-6-2';
+const V = 'egtr-v2-7';
 const TILES = 'egtr-tiles-2';   // la caché anterior podía contener teselas bloqueadas: se descarta
 const SHELL = ['./', 'index.html', 'config.js', 'i18n.js', 'manifest.webmanifest', 'datos.html', 'privacidad.html', 'acerca.html',
   'icon.svg', 'icon-192.png', 'icon-512.png', 'sc-apagon.png', 'sc-gas_si.png', 'sc-policia.png', 'sc-robo.png'];
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.hostname.endsWith('supabase.co')) return;   // datos siempre en vivo
   if (u.hostname.endsWith('openstreetmap.org')) return;                            // OSM: el navegador directo, sin caché propia
-  if (TILE.test(u.pathname)) {                                                      // teselas: caché primero
+  if (TILE.test(u.pathname) || u.hostname.endsWith('arcgisonline.com')) {                                                      // teselas: caché primero
     e.respondWith(caches.open(TILES).then(async c => {
       const hit = await c.match(e.request);
       if (hit) return hit;

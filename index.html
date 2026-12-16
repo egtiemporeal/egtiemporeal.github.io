@@ -157,6 +157,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 #go svg{width:28px;height:28px}
 #gps{position:fixed;z-index:900;right:12px;bottom:calc(env(safe-area-inset-bottom) + 94px);font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 8px}
 #loc{position:fixed;z-index:900;right:12px;bottom:calc(env(safe-area-inset-bottom) + 128px)}
+#mapSt{position:fixed;z-index:900;right:12px;bottom:calc(env(safe-area-inset-bottom) + 196px)}
+[dir=rtl] #mapSt{right:auto;left:12px}
+body[data-mapa=n] .leaflet-tile-pane,body[data-mapa=d] .leaflet-tile-pane{filter:contrast(1.18) saturate(1.35) brightness(.97)}
+body[data-mapa=s] .leaflet-tile-pane{filter:contrast(1.08) saturate(1.1)}
 #demo{position:fixed;z-index:900;left:12px;bottom:calc(env(safe-area-inset-bottom) + 94px);font-size:12px;font-weight:600;background:#fff3cc;color:#5c4600;border-radius:10px;padding:4px 8px;display:none}
 #adj{position:fixed;z-index:950;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 64px);background:var(--card);border:2px solid var(--b);border-radius:16px;padding:12px;display:none;box-shadow:0 8px 24px #0004}
 #adj.on{display:block}
@@ -166,6 +170,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 <div id="demo" data-t="demo">Modo demo · datos de ejemplo</div>
 <div id="gps">GPS…</div>
 <button id="loc" class="round" aria-label="Mi posición"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+<button id="mapSt" class="round" aria-label="Estilo de mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg></button>
 <div id="adj"><p data-t="ajusteAyuda">Arrastre el punto o toque el mapa donde ocurre el suceso.</p><div><button class="btn sec" id="adjNo" data-t="cancelar">Cancelar</button><button class="btn pri" id="adjOk" data-t="confirmarEnviar">Confirmar y enviar</button></div></div>
 <nav id="bar">
   <button id="list" class="round" aria-label="Cerca de mí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
@@ -373,13 +378,13 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 #toast.on{display:flex}
 #toast span{flex:1}
 #toast button{color:#9fd8b0;font-weight:700;padding:8px;white-space:nowrap}
-.pin{position:relative;width:38px;height:38px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:3px solid #fff;box-shadow:0 2px 8px #0007}
-.pin svg{transform:rotate(45deg);width:19px;height:19px;color:#fff}
-.pin.old{opacity:.6}
-.pin .n{position:absolute;top:-10px;right:-10px;transform:rotate(45deg);background:#fff;color:#0f1c15;font:700 12px Inter,sans-serif;min-width:22px;height:22px;border-radius:11px;display:grid;place-items:center;padding:0 4px;box-shadow:0 1px 4px #0006}
-.av{width:36px;height:36px;border-radius:10px;background:#fff;border:3px solid var(--b);display:grid;place-items:center;box-shadow:0 2px 8px #0007;color:var(--b)}
+.pin{position:relative;width:46px;height:46px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;border:3px solid #fff;box-shadow:0 0 0 1.5px #0006,0 3px 10px #0008}
+.pin svg{transform:rotate(45deg);width:24px;height:24px;color:#fff;filter:drop-shadow(0 1px 1px #0005)}
+.pin.old{opacity:.75;filter:saturate(.6)}
+.pin .n{position:absolute;top:-10px;right:-10px;transform:rotate(45deg);background:#fff;color:#0f1c15;font:800 13px Inter,sans-serif;min-width:24px;height:24px;border-radius:12px;border:1.5px solid #0f1c15;display:grid;place-items:center;padding:0 4px;box-shadow:0 1px 4px #0006}
+.av{width:42px;height:42px;border-radius:11px;background:#fff;border:3px solid var(--b);display:grid;place-items:center;box-shadow:0 2px 8px #0007;color:var(--b)}
 .av svg{width:20px;height:20px}
-.gs{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 5px #0006;color:#fff}
+.gs{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 0 0 1.5px #0005,0 2px 6px #0007;color:#fff}
 .gs svg{width:16px;height:16px}
 .of{display:block;background:#e6eef8;color:#163f6b;border-radius:10px;padding:8px 10px;margin:8px 0 0;font-size:13px}
 .of b{font:700 13px Inter,sans-serif}
@@ -390,7 +395,7 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 .nrow{padding:12px 0;border-bottom:1px solid var(--line)}
 .nrow.new b{color:var(--g)}
 .nrow small{color:var(--mut)}
-.me{width:20px;height:20px;border-radius:50%;background:var(--b);border:3px solid #fff;box-shadow:0 0 0 7px #1a559033}
+.me{width:24px;height:24px;border-radius:50%;background:var(--b);border:3.5px solid #fff;box-shadow:0 0 0 1.5px #0005,0 0 0 9px #1a559040}
 .pop b{font:700 17px Outfit,sans-serif}
 .pop .ok{display:inline-block;background:#e3f0e6;color:#24543a;font-weight:700;font-size:12px;border-radius:8px;padding:2px 8px;margin:4px 0}
 .pop .v{display:flex;gap:8px;margin-top:10px}
@@ -520,7 +525,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '2.6.2');
+  $('#ver').textContent = t('version', '2.7');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -530,7 +535,30 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-lang
 const map = L.map('map',{zoomControl:false}).setView([3.7504,8.7832],14);
 const TILE = CFG.TILE_URL || (CFG.CARTO_KEY ? `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CFG.CARTO_KEY)}` : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
 const ATTR = CFG.TILE_ATRIBUCION || (CFG.TILE_URL ? '' : CFG.CARTO_KEY ? '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attribution/">CARTO</a>' : '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>');
-L.tileLayer(TILE,{maxZoom:19, attribution:ATTR, crossOrigin:true, referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map);
+// Estilos de mapa: «Nítido» (letra grande y más contraste), «Detallado» y «Satélite»
+const CARTO = CFG.CARTO_KEY && !CFG.TILE_URL;
+const cartoUrl = st => `https://basemaps.cartocdn.com/rastertiles/${st}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CFG.CARTO_KEY)}`;
+const BIG = {tileSize:512, zoomOffset:-1, maxZoom:20, detectRetina:false};
+const OPT = {maxZoom:19, crossOrigin:true, referrerPolicy:'strict-origin-when-cross-origin'};
+const ESRI = '© <a href="https://www.esri.com/">Esri</a>, Maxar, Earthstar Geographics';
+const MSTY = {
+  n: () => [L.tileLayer(CARTO ? cartoUrl('voyager').replace('{r}','@2x') : TILE, {...OPT, ...(CARTO?BIG:{}), attribution:ATTR})],
+  d: () => [L.tileLayer(TILE, {...OPT, attribution:ATTR})],
+  s: () => [L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {...OPT, maxZoom:19, attribution:ESRI}),
+            ...(CARTO ? [L.tileLayer(cartoUrl('voyager_only_labels').replace('{r}','@2x'), {...OPT, ...BIG, attribution:ATTR, pane:'overlayPane'})] : [])]
+};
+const MS_NAME = {es:{n:'Mapa nítido (letra grande)',d:'Mapa detallado',s:'Satélite'}, fr:{n:'Carte nette (gros texte)',d:'Carte détaillée',s:'Satellite'},
+  en:{n:'Clear map (large text)',d:'Detailed map',s:'Satellite'}, ar:{n:'خريطة واضحة (خط كبير)',d:'خريطة مفصلة',s:'قمر صناعي'}, zh:{n:'清晰地图（大字）',d:'详细地图',s:'卫星图'}};
+let mStyle = store.get('egtr_mapa', 'n'), mLayers = [];
+function setMapStyle(k, say){
+  if(!MSTY[k]) k = 'n';
+  mLayers.forEach(l => map.removeLayer(l)); mLayers = MSTY[k](); mLayers.forEach(l => l.addTo(map));
+  mStyle = k; store.set('egtr_mapa', k); document.body.dataset.mapa = k;
+  $('#mapSt').setAttribute('aria-label', (MS_NAME[lang]||MS_NAME.es)[k]);
+  if(say) toast((MS_NAME[lang]||MS_NAME.es)[k]);
+}
+$('#mapSt').onclick = () => setMapStyle({n:'d', d:'s', s:'n'}[mStyle], true);
+setMapStyle(mStyle);
 if(!CFG.TILE_URL && !CFG.CARTO_KEY && /^(localhost|127\.)/.test(location.hostname)) setTimeout(()=>toast(lang==='fr'?'Carte : ajoutez une clé CARTO dans config.js (OpenStreetMap bloque localhost).':'Mapa: ponga una clave CARTO en config.js (OpenStreetMap bloquea localhost).'), 1500);
 const layer = L.layerGroup().addTo(map);
 const avLayer = L.layerGroup().addTo(map), gasLayer = L.layerGroup().addTo(map);
@@ -558,7 +586,7 @@ function onPos(p){
   me = {lat:p.coords.latitude, lng:p.coords.longitude, acc:Math.round(p.coords.accuracy), speed:p.coords.speed||0};
   gpsEl.textContent = t('gps', me.acc);
   gpsEl.style.color = me.acc>150 ? 'var(--r)' : 'var(--g)';
-  const icon = L.divIcon({className:'', html:'<div class="me"></div>', iconSize:[20,20]});
+  const icon = L.divIcon({className:'', html:'<div class="me"></div>', iconSize:[24,24]});
   meMarker ? meMarker.setLatLng([me.lat,me.lng]) : (meMarker = L.marker([me.lat,me.lng],{icon, interactive:false, zIndexOffset:1000}).addTo(map));
   if(first){ map.setView([me.lat,me.lng],15); $('#city').value = nearestCity(me.lat,me.lng); summary(); renderDl(); }
   if(first && $('#sheetR').classList.contains('open') && !$('#stepC').hidden) cityStep(repCat);   // reordenar al llegar el GPS
@@ -627,19 +655,19 @@ function draw(){
     const ll = a.lat!=null ? [a.lat,a.lng] : (()=>{ const c = CITIES.find(x=>x[0]===a.ciudad); return c ? [c[1],c[2]] : null; })();
     if(!ll) continue;
     if(a.lat!=null && a.radio_m) L.circle(ll,{radius:a.radio_m, color:'#1a5590', weight:2, dashArray:'6 6', fillOpacity:.06, interactive:false}).addTo(avLayer);
-    const m = L.marker(ll,{icon:L.divIcon({className:'', iconSize:[36,36], iconAnchor:[18,18], popupAnchor:[0,-16], html:`<div class="av">${AV_IC}</div>`}), zIndexOffset:500, title:a.titulo})
+    const m = L.marker(ll,{icon:L.divIcon({className:'', iconSize:[42,42], iconAnchor:[21,21], popupAnchor:[0,-19], html:`<div class="av">${AV_IC}</div>`}), zIndexOffset:500, title:a.titulo})
       .bindPopup(()=>avPopup(a)).addTo(avLayer);
     markers['av:'+a.id] = m;
   }
   if(on._gas!==false) for(const g of estaciones){
-    L.marker([g.lat,g.lng],{icon:L.divIcon({className:'', iconSize:[28,28], iconAnchor:[14,14], html:`<div class="gs" style="background:${gsColor(g)}">${GS_IC}</div>`}), title:g.nombre})
+    L.marker([g.lat,g.lng],{icon:L.divIcon({className:'', iconSize:[34,34], iconAnchor:[17,17], html:`<div class="gs" style="background:${gsColor(g)}">${GS_IC}</div>`}), title:g.nombre})
       .on('click', ()=>openStation(g)).addTo(gasLayer);
   }
   for(const r of reports){
     const c = CATS[r.category]; if(!c || on[r.category]===false) continue;
     const old = (Date.now()-new Date(r.last_at||r.created_at)) > c.h*3600e3/2;
     const n = r.n_reportes||1;
-    const icon = L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,38], popupAnchor:[0,-36],
+    const icon = L.divIcon({className:'', iconSize:[46,46], iconAnchor:[23,46], popupAnchor:[0,-44],
       html:`<div class="pin${old?' old':''}" style="background:${c.c}">${c.i}${n>1?`<span class="n">${n}</span>`:''}</div>`});
     markers[r.id] = L.marker([r.lat,r.lng],{icon, title:cn(r.category)}).bindPopup(()=>popup(r)).addTo(layer);
   }
@@ -776,7 +804,7 @@ let adjMarker = null;
 $('#pAdj').onclick = () => {
   if(!pend) return; pend.paused = true; closeSheets(); $('#adj').classList.add('on');
   const c = CATS[pend.cat];
-  const icon = L.divIcon({className:'', iconSize:[38,38], iconAnchor:[19,38], html:`<div class="pin" style="background:${c.c}">${c.i}</div>`});
+  const icon = L.divIcon({className:'', iconSize:[46,46], iconAnchor:[23,46], html:`<div class="pin" style="background:${c.c}">${c.i}</div>`});
   adjMarker = L.marker([pend.lat,pend.lng],{icon, draggable:true, zIndexOffset:2000}).addTo(map);
   map.setView([pend.lat,pend.lng], Math.max(map.getZoom(),17));
 };
@@ -943,8 +971,9 @@ $('#dlB').onclick = async () => {
   if(!CFG.DESCARGA_MAPAS) return;
   const c = CITIES.find(x=>x[0]===$('#city').value), d = .035, urls = [];
   const tx = (lng,z)=>Math.floor((lng+180)/360*2**z), ty = (lat,z)=>Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*2**z);
-  for(let z=12; z<=16; z++) for(let x=tx(c[2]-d,z); x<=tx(c[2]+d,z); x++) for(let y=ty(c[1]+d,z); y<=ty(c[1]-d,z); y++)
-    urls.push(TILE.replace('{s}','a').replace('{r}','').replace('{z}',z).replace('{x}',x).replace('{y}',y));
+  const big = mStyle==='n' && CARTO, base = big ? cartoUrl('voyager').replace('{r}','@2x') : TILE;
+  for(let z=big?11:12; z<=(big?15:16); z++) for(let x=tx(c[2]-d,z); x<=tx(c[2]+d,z); x++) for(let y=ty(c[1]+d,z); y<=ty(c[1]-d,z); y++)
+    urls.push(base.replace('{s}','a').replace('{r}','').replace('{z}',z).replace('{x}',x).replace('{y}',y));
   let done = 0; $('#dlB').disabled = true;
   const work = async () => { while(urls.length){ const u = urls.pop(); try{ await fetch(u,{mode:'cors'}); }catch{} done++; if(done%10===0) $('#dlInfo').textContent = t('dlProg', done, done+urls.length); } };
   await Promise.all([work(),work(),work(),work()]);
