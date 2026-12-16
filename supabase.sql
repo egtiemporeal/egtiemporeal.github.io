@@ -52,7 +52,8 @@ alter table public.reports add column if not exists oculto       boolean not nul
 
 alter table public.reports drop constraint if exists reports_category_check;
 alter table public.reports add constraint reports_category_check
-  check (category in ('policia','gas_si','gas_no','apagon','luz','robo','accidente','via','agua'));
+  check (category in ('policia','gas_si','gas_no','apagon','luz','robo','accidente','via','agua',
+                     'agua_si','incendio','bache','semaforo','cajero_si','cajero_no','red','basura','farmacia','otro'));
 alter table public.reports drop constraint if exists reports_lat_check;
 alter table public.reports add constraint reports_lat_check check (lat between -1.70 and 4.00);
 alter table public.reports drop constraint if exists reports_lng_check;
@@ -215,7 +216,8 @@ create view public.informe_reportes as
          created_at, last_at, expires_at,
          expires_at < created_at + make_interval(hours => case category when 'policia' then 2 when 'gas_si' then 6
            when 'gas_no' then 6 when 'apagon' then 12 when 'luz' then 3 when 'robo' then 24 when 'accidente' then 3
-           else 12 end) as cerrado_antes
+           when 'agua_si' then 3 when 'incendio' then 3 when 'bache' then 168 when 'semaforo' then 24 when 'cajero_si' then 4
+           when 'cajero_no' then 6 when 'red' then 6 when 'basura' then 72 else 12 end) as cerrado_antes
     from public.reports
    where not oculto and created_at > now() - interval '400 days';
 
@@ -238,7 +240,8 @@ declare
   v_lugar lugares%rowtype; v_barrio text; v_score int; v_bloq boolean; v_oculto boolean := false;
   v_zona text := nullif(left(regexp_replace(trim(coalesce(p_zona, '')), '\s+', ' ', 'g'), 60), '');
 begin
-  if p_category not in ('policia','gas_si','gas_no','apagon','luz','robo','accidente','via','agua') then
+  if p_category not in ('policia','gas_si','gas_no','apagon','luz','robo','accidente','via','agua',
+                     'agua_si','incendio','bache','semaforo','cajero_si','cajero_no','red','basura','farmacia','otro') then
     raise exception 'Categoría no válida';
   end if;
 
@@ -261,9 +264,16 @@ begin
   v_created := greatest(least(coalesce(p_created, now()), now()), now() - interval '6 hours');
   v_hours := case p_category when 'policia' then 2 when 'gas_si' then 6 when 'gas_no' then 6
     when 'apagon' then 12 when 'luz' then 3 when 'robo' then 24 when 'accidente' then 3
-    when 'via' then 12 when 'agua' then 12 end;
+    when 'via' then 12 when 'agua' then 12 when 'agua_si' then 3 when 'incendio' then 3 when 'bache' then 168
+    when 'semaforo' then 24 when 'cajero_si' then 4 when 'cajero_no' then 6 when 'red' then 6
+    when 'basura' then 72 when 'farmacia' then 12 else 12 end;
+  if p_category = 'otro' and char_length(trim(coalesce(p_note, ''))) < 3 then
+    raise exception 'Describa el incidente';
+  end if;
   v_radio := case p_category when 'policia' then 250 when 'accidente' then 200
-    when 'gas_si' then 150 when 'gas_no' then 150 when 'robo' then 300 else 400 end;
+    when 'gas_si' then 150 when 'gas_no' then 150 when 'robo' then 300
+    when 'incendio' then 300 when 'bache' then 80 when 'semaforo' then 100 when 'cajero_si' then 80 when 'cajero_no' then 80
+    when 'red' then 1000 when 'basura' then 150 when 'farmacia' then 80 when 'otro' then 200 else 400 end;
 
   -- Ajustar a la gasolinera conocida más cercana (250 m)
   if p_category in ('gas_si','gas_no') then
@@ -290,7 +300,7 @@ begin
 
   -- ¿Ya existe un reporte activo igual muy cerca? Se suma en lugar de duplicar
   select id into v_id from reports
-   where category = p_category and not oculto and expires_at > now()
+   where category = p_category and p_category <> 'otro' and not oculto and expires_at > now()
      and lat between v_lat - 0.005 and v_lat + 0.005 and lng between v_lng - 0.005 and v_lng + 0.005
      and (v_lugar.id is null or lugar_id = v_lugar.id)
      and dist_m(v_lat, v_lng, lat, lng) <= v_radio
@@ -331,6 +341,14 @@ begin
        and expires_at > now()
        and ((v_lugar.id is not null and lugar_id = v_lugar.id)
             or dist_m(v_lat, v_lng, lat, lng) <= 100);
+  elsif p_category = 'agua_si' then                       -- v3.2: vuelve el agua → se cierran los cortes de agua cercanos
+    update reports set expires_at = now() where category = 'agua' and expires_at > now()
+       and lat between v_lat - 0.006 and v_lat + 0.006 and lng between v_lng - 0.006 and v_lng + 0.006
+       and dist_m(v_lat, v_lng, lat, lng) <= 600;
+  elsif p_category in ('cajero_si','cajero_no') then      -- el estado contrario del mismo cajero deja de valer
+    update reports set expires_at = now()
+     where category = case p_category when 'cajero_si' then 'cajero_no' else 'cajero_si' end
+       and expires_at > now() and dist_m(v_lat, v_lng, lat, lng) <= 80;
   end if;
 
   return v_id;
@@ -511,7 +529,8 @@ $$;
 create table if not exists public.avisos (
   id           uuid primary key default gen_random_uuid(),
   organismo_id uuid not null references public.organismos(id) on delete cascade,
-  categoria    text not null default 'general' check (categoria in ('general','policia','gas_si','gas_no','apagon','luz','robo','accidente','via','agua')),
+  categoria    text not null default 'general' check (categoria in ('general','policia','gas_si','gas_no','apagon','luz','robo','accidente','via','agua',
+                     'agua_si','incendio','bache','semaforo','cajero_si','cajero_no','red','basura','farmacia','otro')),
   titulo       text not null check (char_length(titulo) between 3 and 100),
   texto        text not null default '' check (char_length(texto) <= 500),
   ciudad       text,
@@ -523,6 +542,9 @@ create table if not exists public.avisos (
   created_by   uuid,
   created_at   timestamptz not null default now()
 );
+alter table public.avisos drop constraint if exists avisos_categoria_check;
+alter table public.avisos add constraint avisos_categoria_check check (categoria in ('general','policia','gas_si','gas_no','apagon','luz','robo','accidente','via','agua',
+                     'agua_si','incendio','bache','semaforo','cajero_si','cajero_no','red','basura','farmacia','otro'));
 create index if not exists avisos_fin_idx on public.avisos (fin);
 
 -- ---------- Respuestas oficiales a reportes ----------
@@ -628,7 +650,11 @@ declare n_old int := old.n_reportes + old.confirms; n_new int := new.n_reportes 
 begin
   nom := case new.category when 'policia' then 'control en vía' when 'gas_si' then 'gasolinera con combustible'
     when 'gas_no' then 'gasolinera sin combustible' when 'apagon' then 'apagón' when 'luz' then 'vuelta de la luz'
-    when 'robo' then 'robo' when 'accidente' then 'accidente' when 'via' then 'vía cortada' else 'corte de agua' end;
+    when 'robo' then 'robo' when 'accidente' then 'accidente' when 'via' then 'vía cortada' when 'agua' then 'corte de agua'
+    when 'agua_si' then 'vuelta del agua' when 'incendio' then 'incendio' when 'bache' then 'bache u obra peligrosa'
+    when 'semaforo' then 'semáforo averiado' when 'cajero_si' then 'cajero con dinero' when 'cajero_no' then 'cajero sin dinero'
+    when 'red' then 'falta de red móvil' when 'basura' then 'basura acumulada' when 'farmacia' then 'farmacia de guardia'
+    else 'incidente' end;
   if (n_old < 3 and n_new >= 3) or (n_old < 10 and n_new >= 10) then
     perform notificar_autores(new.id, format('Su reporte de %s en %s ya lo confirman %s personas. Gracias por avisar.', nom, coalesce(new.city,'su ciudad'), n_new));
   end if;
@@ -825,6 +851,113 @@ $$;
 revoke all on function public.limpieza() from public;
 -- Programarla cada noche (Supabase > Database > Extensions: activar pg_cron, y luego ejecutar):
 -- select cron.schedule('egtr-limpieza', '30 2 * * *', 'select public.limpieza()');
+
+-- =====================================================================
+-- v3.2 · Buzón de sugerencias de mejora (gratuito, con o sin cuenta)
+-- Los ciudadanos proponen mejoras, nuevas categorías o avisan de errores; todos pueden ver las
+-- propuestas y apoyarlas con un voto; los moderadores responden y marcan su estado.
+-- =====================================================================
+create table if not exists public.sugerencias (
+  id          uuid primary key default gen_random_uuid(),
+  tipo        text not null default 'mejora' check (tipo in ('mejora','categoria','error','otro')),
+  texto       text not null check (char_length(texto) between 10 and 1000),
+  contacto    text check (char_length(contacto) <= 120),          -- opcional; solo lo ven los moderadores
+  ciudad      text, idioma text, version text, plataforma text,
+  user_id     uuid,                                               -- si tenía sesión
+  device_id   uuid,
+  estado      text not null default 'nueva' check (estado in ('nueva','estudio','planificada','hecha','descartada')),
+  respuesta   text check (char_length(respuesta) <= 500),
+  votos       integer not null default 0,
+  oculta      boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists sugerencias_fecha_idx on public.sugerencias (created_at desc);
+create table if not exists public.sugerencia_votos (
+  sugerencia_id uuid not null references public.sugerencias(id) on delete cascade,
+  device_id     uuid not null,
+  created_at    timestamptz not null default now(),
+  primary key (sugerencia_id, device_id)
+);
+alter table public.sugerencias      enable row level security;   -- sin políticas: solo mediante las funciones y la vista
+alter table public.sugerencia_votos enable row level security;
+
+-- Vista pública: sin contacto ni datos de quien la envió
+drop view if exists public.sugerencias_publicas;
+create view public.sugerencias_publicas as
+  select id, tipo, texto, ciudad, estado, respuesta, votos, created_at, updated_at
+    from public.sugerencias where not oculta;
+
+create or replace function public.enviar_sugerencia(p_tipo text, p_texto text, p_contacto text default null,
+  p_ciudad text default null, p_idioma text default null, p_version text default null, p_plataforma text default null,
+  p_device uuid default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_dev uuid := coalesce(auth.uid(), p_device); v_n int; v_id uuid;
+begin
+  if v_dev is null then raise exception 'Falta el identificador del dispositivo'; end if;
+  if char_length(trim(coalesce(p_texto,''))) < 10 then raise exception 'SUG_CORTA: escriba al menos 10 caracteres'; end if;
+  select count(*) into v_n from sugerencias where device_id = v_dev and created_at > now() - interval '24 hours';
+  if v_n >= 5 then raise exception 'SUG_LIMITE: máximo 5 sugerencias al día'; end if;
+  insert into sugerencias (tipo, texto, contacto, ciudad, idioma, version, plataforma, user_id, device_id)
+  values (case when p_tipo in ('mejora','categoria','error','otro') then p_tipo else 'otro' end,
+          left(trim(p_texto), 1000), nullif(left(trim(coalesce(p_contacto,'')), 120), ''), left(p_ciudad, 60),
+          left(p_idioma, 5), left(p_version, 20), left(p_plataforma, 20), auth.uid(), v_dev)
+  returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.votar_sugerencia(p_id uuid, p_device uuid default null)
+returns integer language plpgsql security definer set search_path = public as $$
+declare v_dev uuid := coalesce(auth.uid(), p_device); v_n int;
+begin
+  if v_dev is null then raise exception 'Falta el identificador del dispositivo'; end if;
+  insert into sugerencia_votos (sugerencia_id, device_id) values (p_id, v_dev) on conflict do nothing;
+  get diagnostics v_n = row_count;
+  if v_n > 0 then update sugerencias set votos = votos + 1 where id = p_id; end if;
+  return (select votos from sugerencias where id = p_id);
+end $$;
+
+drop function if exists public.admin_sugerencias();
+create or replace function public.admin_sugerencias()
+returns table (id uuid, tipo text, texto text, contacto text, autor text, ciudad text, idioma text, version text,
+               plataforma text, estado text, respuesta text, votos int, oculta boolean, created_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  return query
+  select s.id, s.tipo, s.texto, s.contacto,
+         nullif(trim(coalesce(p.nombre,'') || ' ' || coalesce(p.apellidos,'') || coalesce(' · ' || nullif(p.telefono,''), '')), ''),
+         s.ciudad, s.idioma, s.version, s.plataforma, s.estado, s.respuesta, s.votos, s.oculta, s.created_at
+    from sugerencias s left join profiles p on p.user_id = s.user_id
+   order by (s.estado = 'nueva') desc, s.votos desc, s.created_at desc
+   limit 1000;
+end $$;
+
+create or replace function public.admin_actualizar_sugerencia(p_id uuid, p_estado text, p_respuesta text, p_oculta boolean default false)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_user uuid; v_old text;
+begin
+  if not is_admin() then raise exception 'No autorizado'; end if;
+  select user_id, coalesce(respuesta,'') into v_user, v_old from sugerencias where id = p_id;
+  update sugerencias set estado = p_estado, respuesta = nullif(left(trim(coalesce(p_respuesta,'')), 500), ''),
+         oculta = coalesce(p_oculta, false), updated_at = now()
+   where id = p_id;
+  -- Avisar a quien la envió (si tenía cuenta) cuando hay respuesta nueva
+  if v_user is not null and coalesce(trim(p_respuesta),'') <> '' and trim(p_respuesta) <> v_old then
+    insert into notificaciones (user_id, texto)
+    values (v_user, 'Respuesta a su sugerencia de mejora: ' || left(trim(p_respuesta), 300));
+  end if;
+end $$;
+
+revoke all on function public.enviar_sugerencia(text,text,text,text,text,text,text,uuid) from public;
+revoke all on function public.votar_sugerencia(uuid,uuid) from public;
+revoke all on function public.admin_sugerencias() from public, anon;
+revoke all on function public.admin_actualizar_sugerencia(uuid,text,text,boolean) from public, anon;
+grant execute on function public.enviar_sugerencia(text,text,text,text,text,text,text,uuid) to anon, authenticated;
+grant execute on function public.votar_sugerencia(uuid,uuid) to anon, authenticated;
+grant execute on function public.admin_sugerencias() to authenticated;
+grant execute on function public.admin_actualizar_sugerencia(uuid,text,text,boolean) to authenticated;
+grant select on public.sugerencias_publicas to anon, authenticated;
 
 -- ---------- 18. Dar permisos de moderador (después de crear el usuario en Authentication) ----------
 -- insert into public.admins (user_id) select id from auth.users where email = 'su_correo@dominio' on conflict do nothing;

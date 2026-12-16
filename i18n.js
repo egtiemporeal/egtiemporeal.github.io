@@ -54,9 +54,9 @@ en: {
   invTxt:u=>`I recommend EG Tiempo Real: power cuts, fuel, checkpoints and more in your city, in real time. ${u}`,
   shareRep:(c,l,n,a,u)=>`EG Tiempo Real: ${c} in ${l} (${n}, ${a}). See it on the map: ${u}`,shareAv:(o,t2,c,u)=>`Official notice from ${o}: ${t2}${c?' ('+c+')':''}. ${u}`,
   codigoEnviado:(t2,c)=>`We sent a code by ${c} to ${t2}.`,eCodigo:'The code is wrong or has expired.',demoCodigo:'Demo mode: the code is 123456.',noVoz:'Audio not yet available in that language.'},
- CAT: {policia:['Road checkpoint','Checkpoints'],gas_si:['Fuel station with fuel','With fuel'],gas_no:['Fuel station without fuel','Without fuel'],apagon:['Power cut','Power cuts'],
+ CAT: {agua_si:['Water is back','Water back'],incendio:['Fire','Fires'],bache:['Pothole / dangerous works','Potholes'],semaforo:['Traffic light out of order','Traffic lights'],cajero_si:['ATM with cash','ATMs with cash'],cajero_no:['ATM without cash','Empty ATMs'],red:['No mobile network / internet','No network'],basura:['Uncollected rubbish','Rubbish'],farmacia:['Duty pharmacy open','Open pharmacies'],otro:['Other incident','Other'],policia:['Road checkpoint','Checkpoints'],gas_si:['Fuel station with fuel','With fuel'],gas_no:['Fuel station without fuel','Without fuel'],apagon:['Power cut','Power cuts'],
   luz:['Power is back','Power back'],robo:['Robbery / assault','Robberies'],accidente:['Accident','Accidents'],via:['Road blocked / flooding','Blocked roads'],agua:['Water cut','No water']},
- DET: {'Control de documentos':'ID check','Patrulla':'Patrol','Gasolina':'Petrol','Gasoil':'Diesel','Ambos':'Both','Cola corta':'Short queue','Cola larga':'Long queue',
+ DET: {'Vivienda':'Home','Vegetación':'Vegetation','Vehículo':'Vehicle','Otro':'Other','Bache':'Pothole','Obra sin señalizar':'Unmarked works','Alcantarilla abierta':'Open drain','Apagado':'Off','Intermitente':'Flashing','Dañado':'Damaged','Otro operador':'Other operator','Llamadas':'Calls','Internet móvil':'Mobile internet','Todo':'Everything','Contenedor lleno':'Full bin','Vertido en la calle':'Dumped in the street','Control de documentos':'ID check','Patrulla':'Patrol','Gasolina':'Petrol','Gasoil':'Diesel','Ambos':'Both','Cola corta':'Short queue','Cola larga':'Long queue',
   'Sin gasolina':'No petrol','Sin gasoil':'No diesel','Nada':'Nothing','Toda la zona':'Whole area','Solo mi calle':'Only my street','Con violencia':'Violent','Sin violencia':'Non-violent',
   'Hay heridos':'Injured people','Sin heridos':'No injuries','Inundación':'Flooding','Obras':'Roadworks','Otro':'Other'}
 },
@@ -110,9 +110,9 @@ ar: {
   invTxt:u=>`أنصحك بتطبيق EG Tiempo Real: انقطاع الكهرباء والوقود ونقاط التفتيش وغيرها في مدينتك لحظةً بلحظة. ${u}`,
   shareRep:(c,l,n,a,u)=>`EG Tiempo Real: ${c} في ${l} (${n}، ${a}). شاهده على الخريطة: ${u}`,shareAv:(o,t2,c,u)=>`إعلان رسمي من ${o}: ${t2}${c?' ('+c+')':''}. ${u}`,
   codigoEnviado:(t2,c)=>`أرسلنا رمزاً عبر ${c} إلى ${t2}.`,eCodigo:'الرمز غير صحيح أو منتهي الصلاحية.',demoCodigo:'وضع تجريبي: الرمز هو 123456.',noVoz:'الصوت غير متوفر بعد بهذه اللغة.'},
- CAT: {policia:['نقطة تفتيش','نقاط تفتيش'],gas_si:['محطة فيها وقود','فيها وقود'],gas_no:['محطة بلا وقود','بلا وقود'],apagon:['انقطاع الكهرباء','انقطاعات الكهرباء'],
+ CAT: {agua_si:['عادت المياه','عادت المياه'],incendio:['حريق','حرائق'],bache:['حفرة / أشغال خطرة','حفر'],semaforo:['إشارة مرور معطلة','إشارات المرور'],cajero_si:['صراف آلي فيه نقود','صرافات فيها نقود'],cajero_no:['صراف آلي بلا نقود','صرافات فارغة'],red:['لا شبكة هاتف / إنترنت','بلا شبكة'],basura:['نفايات متراكمة','نفايات'],farmacia:['صيدلية مناوبة مفتوحة','صيدليات مفتوحة'],otro:['حادث آخر','أخرى'],policia:['نقطة تفتيش','نقاط تفتيش'],gas_si:['محطة فيها وقود','فيها وقود'],gas_no:['محطة بلا وقود','بلا وقود'],apagon:['انقطاع الكهرباء','انقطاعات الكهرباء'],
   luz:['عادت الكهرباء','عادت الكهرباء'],robo:['سرقة / اعتداء','سرقات'],accidente:['حادث','حوادث'],via:['طريق مغلق / فيضان','طرق مغلقة'],agua:['انقطاع المياه','بلا ماء']},
- DET: {'Control de documentos':'تفتيش الوثائق','Patrulla':'دورية','Gasolina':'بنزين','Gasoil':'ديزل','Ambos':'كلاهما','Cola corta':'طابور قصير','Cola larga':'طابور طويل',
+ DET: {'Vivienda':'مسكن','Vegetación':'نباتات','Vehículo':'مركبة','Otro':'أخرى','Bache':'حفرة','Obra sin señalizar':'أشغال بلا إشارات','Alcantarilla abierta':'بالوعة مفتوحة','Apagado':'مطفأة','Intermitente':'وامضة','Dañado':'تالفة','Otro operador':'مشغل آخر','Llamadas':'المكالمات','Internet móvil':'إنترنت الهاتف','Todo':'الكل','Contenedor lleno':'حاوية ممتلئة','Vertido en la calle':'مرمية في الشارع','Control de documentos':'تفتيش الوثائق','Patrulla':'دورية','Gasolina':'بنزين','Gasoil':'ديزل','Ambos':'كلاهما','Cola corta':'طابور قصير','Cola larga':'طابور طويل',
   'Sin gasolina':'لا بنزين','Sin gasoil':'لا ديزل','Nada':'لا شيء','Toda la zona':'المنطقة كلها','Solo mi calle':'شارعي فقط','Con violencia':'مع عنف','Sin violencia':'دون عنف',
   'Hay heridos':'يوجد جرحى','Sin heridos':'لا جرحى','Inundación':'فيضان','Obras':'أشغال','Otro':'آخر'}
 },
@@ -166,9 +166,9 @@ zh: {
   invTxt:u=>`推荐您使用 EG Tiempo Real：实时了解您所在城市的停电、加油、检查站等情况。${u}`,
   shareRep:(c,l,n,a,u)=>`EG Tiempo Real：${l} ${c}（${n}，${a}）。在地图上查看：${u}`,shareAv:(o,t2,c,u)=>`${o} 官方通知：${t2}${c?'（'+c+'）':''}。${u}`,
   codigoEnviado:(t2,c)=>`我们已通过 ${c} 向 ${t2} 发送验证码。`,eCodigo:'验证码错误或已过期。',demoCodigo:'演示模式：验证码为 123456。',noVoz:'该语言的语音暂不可用。'},
- CAT: {policia:['道路检查站','检查站'],gas_si:['加油站有油','有油'],gas_no:['加油站没油','没油'],apagon:['停电','停电'],
+ CAT: {agua_si:['恢复供水','恢复供水'],incendio:['火灾','火灾'],bache:['坑洼 / 危险施工','坑洼'],semaforo:['红绿灯故障','红绿灯'],cajero_si:['取款机有现金','有现金'],cajero_no:['取款机没现金','没现金'],red:['无手机信号 / 网络','无信号'],basura:['垃圾堆积','垃圾'],farmacia:['值班药店营业','营业药店'],otro:['其他事件','其他'],policia:['道路检查站','检查站'],gas_si:['加油站有油','有油'],gas_no:['加油站没油','没油'],apagon:['停电','停电'],
   luz:['已恢复供电','恢复供电'],robo:['抢劫 / 袭击','抢劫'],accidente:['事故','事故'],via:['道路封闭 / 积水','道路封闭'],agua:['停水','停水']},
- DET: {'Control de documentos':'证件检查','Patrulla':'巡逻','Gasolina':'汽油','Gasoil':'柴油','Ambos':'两者都有','Cola corta':'排队短','Cola larga':'排队长',
+ DET: {'Vivienda':'住宅','Vegetación':'植被','Vehículo':'车辆','Otro':'其他','Bache':'坑洼','Obra sin señalizar':'无标志施工','Alcantarilla abierta':'下水道井盖敞开','Apagado':'熄灭','Intermitente':'闪烁','Dañado':'损坏','Otro operador':'其他运营商','Llamadas':'通话','Internet móvil':'移动网络','Todo':'全部','Contenedor lleno':'垃圾箱已满','Vertido en la calle':'倒在街上','Control de documentos':'证件检查','Patrulla':'巡逻','Gasolina':'汽油','Gasoil':'柴油','Ambos':'两者都有','Cola corta':'排队短','Cola larga':'排队长',
   'Sin gasolina':'没有汽油','Sin gasoil':'没有柴油','Nada':'都没有','Toda la zona':'整个片区','Solo mi calle':'只有我这条街','Con violencia':'有暴力','Sin violencia':'无暴力',
   'Hay heridos':'有人受伤','Sin heridos':'无人受伤','Inundación':'积水','Obras':'施工','Otro':'其他'}
 }

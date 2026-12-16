@@ -58,6 +58,7 @@ tr.oc td{opacity:.5}
       <button role="tab" data-tab="org" aria-selected="false">Organismos oficiales</button>
       <button role="tab" data-tab="usr" aria-selected="false">Usuarios</button>
       <button role="tab" data-tab="dev" aria-selected="false">Reputación</button>
+      <button role="tab" data-tab="sug" aria-selected="false">Sugerencias <span id="sugN"></span></button>
       <button class="btn" id="out" style="margin-inline-start:auto">Salir</button>
     </div>
 
@@ -101,6 +102,12 @@ tr.oc td{opacity:.5}
       <div class="scroll"><table><thead><tr><th>Última</th><th>Tipo</th><th>Ciudad</th><th>Nota</th><th>Denuncias</th><th>Motivos</th><th>Estado</th><th>Decisión</th></tr></thead><tbody id="dnt"></tbody></table></div>
     </div>
 
+    <div class="card" data-pane="sug" hidden>
+      <p class="msg" style="margin:0 0 12px">Sugerencias de mejora enviadas por los ciudadanos (con o sin cuenta). Todos ven el texto, el estado y su respuesta; el contacto y el autor solo los ve usted. Si la persona tenía cuenta, recibe su respuesta como notificación.</p>
+      <label>Estado <select id="sgF"><option value="">Todos</option><option value="nueva">Nuevas</option><option value="estudio">En estudio</option><option value="planificada">Planificadas</option><option value="hecha">Realizadas</option><option value="descartada">Descartadas</option></select></label>
+      <div class="scroll"><table><thead><tr><th>Fecha</th><th>Tipo</th><th>Sugerencia</th><th>Apoyos</th><th>Autor / contacto</th><th>Estado y respuesta</th></tr></thead><tbody id="sgt"></tbody></table></div>
+    </div>
+
     <div class="card" data-pane="org" hidden>
       <p class="msg" style="margin:0 0 12px">Organismos verificados (SEGESA, Policía, Protección Civil, distribuidoras…). Sus miembros pueden publicar avisos oficiales y responder a los reportes desde la app. El miembro debe registrarse antes en la app.</p>
       <form id="ogf" class="f"><label>Nombre<input id="ogn" required maxlength="80"></label>
@@ -133,7 +140,10 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CFG = window.EGTR_CONFIG || {};
 const NAMES = {policia:['Control en vía','#1a5590'],gas_si:['Con combustible','#1f7040'],gas_no:['Sin combustible','#6e4f1f'],apagon:['Apagón','#2e3238'],
-  luz:['Volvió la luz','#94700a'],robo:['Robo','#a8231b'],accidente:['Accidente','#b84a12'],via:['Vía cortada','#4f3f80'],agua:['Sin agua','#1d6f93']};
+  luz:['Volvió la luz','#94700a'],robo:['Robo','#a8231b'],accidente:['Accidente','#b84a12'],via:['Vía cortada','#4f3f80'],agua:['Sin agua','#1d6f93'],
+  agua_si:['Volvió el agua','#1e88c8'],incendio:['Incendio','#e4572e'],bache:['Bache / obra','#8b6914'],semaforo:['Semáforo averiado','#5a5f6b'],
+  cajero_si:['Cajero con dinero','#2b8a6e'],cajero_no:['Cajero sin dinero','#7d5a50'],red:['Sin red móvil','#6a3fa0'],basura:['Basura','#4e6e3a'],
+  farmacia:['Farmacia de guardia','#c2185b'],otro:['Otro','#546e7a']};
 const CITIES = ['Malabo','Bata','Ebebiyin','Mongomo','Evinayong','Ciudad de la Paz','Luba','Riaba','Baney','Rebola','Aconibe','Añisok','Niefang','Micomeseng','Nsork','Mbini','Cogo','San Antonio de Palé'];
 const fdt = s => { const d = new Date(s); return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}); };
 
@@ -150,7 +160,7 @@ async function start(){
   const { data:adm } = await sb.from('admins').select('user_id').eq('user_id', session.user.id);
   if(!adm || !adm.length){ $('#lmsg').textContent = 'Este usuario no es moderador.'; await sb.auth.signOut(); return; }
   $('#who').textContent = session.user.email; $('#login').hidden = true; $('#app').hidden = false;
-  loadRep(); loadLug(); loadDev(); loadUsr(); loadKpi(); loadDen(); loadOrg();
+  loadRep(); loadLug(); loadDev(); loadUsr(); loadKpi(); loadDen(); loadOrg(); loadSug();
 }
 $('#lf').onsubmit = async e => { e.preventDefault(); if(!sb) return;
   const { error } = await sb.auth.signInWithPassword({ email:$('#em').value, password:$('#pw').value });
@@ -213,6 +223,29 @@ async function loadKpi(){
 $('#kpiR').onclick = loadKpi;
 
 // Denuncias
+// Sugerencias de mejora
+const SG_T = {mejora:'Mejora',categoria:'Nueva categoría',error:'Error',otro:'Otro'};
+const SG_E = {nueva:'Nueva',estudio:'En estudio',planificada:'Planificada',hecha:'Realizada',descartada:'Descartada'};
+let sug = [];
+async function loadSug(){
+  const { data, error } = await sb.rpc('admin_sugerencias'); if(error) return;
+  sug = data || []; $('#sugN').textContent = sug.filter(x=>x.estado==='nueva').length ? `(${sug.filter(x=>x.estado==='nueva').length})` : ''; drawSug();
+}
+function drawSug(){
+  const f = $('#sgF').value, l = sug.filter(x => !f || x.estado===f);
+  $('#sgt').innerHTML = l.map(x => `<tr class="${x.oculta?'oc':''}"><td>${fdt(x.created_at)}<br><small>${esc([x.ciudad,x.plataforma,x.version,x.idioma].filter(Boolean).join(' · '))}</small></td>
+    <td>${esc(SG_T[x.tipo]||x.tipo)}</td><td style="min-width:260px;white-space:pre-wrap">${esc(x.texto)}</td><td>${x.votos}</td>
+    <td>${esc(x.autor||'Sin cuenta')}${x.contacto?'<br>'+esc(x.contacto):''}</td>
+    <td style="min-width:240px"><select data-sge="${x.id}">${Object.entries(SG_E).map(([k,v])=>`<option value="${k}"${k===x.estado?' selected':''}>${v}</option>`).join('')}</select>
+      <textarea data-sgr="${x.id}" rows="2" maxlength="500" style="width:100%;margin-top:6px;border-radius:10px;border:1px solid var(--line);padding:6px 8px;font:inherit" placeholder="Respuesta pública (opcional)">${esc(x.respuesta||'')}</textarea>
+      <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-sgo="${x.id}" style="height:auto"${x.oculta?' checked':''}> Ocultar (spam u ofensiva)</label>
+      <button class="btn" data-sgs="${x.id}">Guardar</button></td></tr>`).join('') || '<tr><td colspan="6">Sin sugerencias.</td></tr>';
+}
+$('#sgF').onchange = drawSug;
+$('#sgt').onclick = async e => { const b = e.target.closest('[data-sgs]'); if(!b) return; const id = b.dataset.sgs;
+  const { error } = await sb.rpc('admin_actualizar_sugerencia', { p_id:id, p_estado:$(`[data-sge="${id}"]`).value, p_respuesta:$(`[data-sgr="${id}"]`).value, p_oculta:$(`[data-sgo="${id}"]`).checked });
+  b.textContent = error ? 'Error' : 'Guardado ✓'; if(!error) setTimeout(loadSug, 800); };
+
 async function loadDen(){
   const { data } = await sb.rpc('admin_denuncias'); const l = data || [];
   $('#denN').textContent = l.length ? `(${l.length})` : '';

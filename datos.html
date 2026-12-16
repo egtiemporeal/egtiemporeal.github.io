@@ -145,11 +145,17 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CATS = {policia:['Controles en vía','#1a5590',2],gas_si:['Gasolinera con combustible','#1f7040',6],gas_no:['Gasolinera sin combustible','#6e4f1f',6],
   apagon:['Apagones','#2e3238',12],luz:['Vuelta de la luz','#94700a',3],robo:['Robos / asaltos','#a8231b',24],accidente:['Accidentes','#b84a12',3],
-  via:['Vías cortadas / inundación','#4f3f80',12],agua:['Cortes de agua','#1d6f93',12]};
-const DET = {tipo:{control:'Control de documentos',patrulla:'Patrulla'},comb:{gasolina:'Gasolina',gasoil:'Gasoil',ambos:'Ambos',nada:'Nada'},
+  via:['Vías cortadas / inundación','#4f3f80',12],agua:['Cortes de agua','#1d6f93',12],
+  agua_si:['Vuelta del agua','#1e88c8',3],incendio:['Incendios','#e4572e',3],bache:['Baches y obras peligrosas','#8b6914',168],semaforo:['Semáforos averiados','#5a5f6b',24],
+  cajero_si:['Cajeros con dinero','#2b8a6e',4],cajero_no:['Cajeros sin dinero','#7d5a50',6],red:['Sin red móvil / internet','#6a3fa0',6],basura:['Basura acumulada','#4e6e3a',72],
+  farmacia:['Farmacias de guardia abiertas','#c2185b',12],otro:['Otros incidentes','#546e7a',12]};
+const DET = {tipo:{control:'Control de documentos',patrulla:'Patrulla',vivienda:'Vivienda',vegetacion:'Vegetación',vehiculo:'Vehículo',otro:'Otro',
+  bache:'Bache',obra:'Obra sin señalizar',alcantarilla:'Alcantarilla abierta',contenedor:'Contenedor lleno',calle:'Vertido en la calle'},
+  estado:{apagado:'Apagado',intermitente:'Intermitente',roto:'Dañado'},banco:{bange:'BANGE',ccei:'CCEI Bank',sgbge:'SGBGE',ecobank:'Ecobank',bgfi:'BGFIBank'},
+  op:{getesa:'GETESA',muni:'MUNI',otro:'Otro operador'},serv:{llamadas:'Llamadas',datos:'Internet móvil',todo:'Todo'},comb:{gasolina:'Gasolina',gasoil:'Gasoil',ambos:'Ambos',nada:'Nada'},
   cola:{corta:'Cola corta',larga:'Cola larga'},zona:{toda:'Toda la zona',calle:'Solo una calle'},violencia:{si:'Con violencia',no:'Sin violencia'},
   heridos:{si:'Con heridos',no:'Sin heridos'},causa:{inundacion:'Inundación',obras:'Obras',otro:'Otro'}};
-const DETK = {tipo:'Tipo',comb:'Combustible',cola:'Cola',zona:'Alcance',violencia:'Violencia',heridos:'Heridos',causa:'Causa'};
+const DETK = {estado:'Estado',banco:'Banco',op:'Operador',serv:'Servicio',tipo:'Tipo',comb:'Combustible',cola:'Cola',zona:'Alcance',violencia:'Violencia',heridos:'Heridos',causa:'Causa'};
 const CITIES = [['Malabo',3.7504,8.7832],['Bata',1.8639,9.7658],['Ebebiyin',2.1511,11.3353],['Mongomo',1.6274,11.3164],['Evinayong',1.4367,10.5672],['Ciudad de la Paz',1.594,10.82],
   ['Luba',3.4568,8.5547],['Riaba',3.387,8.768],['Baney',3.704,8.91],['Rebola',3.718,8.836],['Aconibe',1.297,10.937],['Añisok',1.865,10.766],['Niefang',1.843,10.233],
   ['Micomeseng',2.136,10.613],['Nsork',1.133,11.256],['Mbini',1.574,9.62],['Cogo',1.085,9.695],['San Antonio de Palé',-1.407,5.632]];
@@ -174,20 +180,20 @@ let rows = [], act = [], tab = 'ahora';
 function sample(){
   const out = [], bar = {Malabo:['Ela Nguema','Los Ángeles','Semu','Caracolas','Sampaka'], Bata:['Comandachina','Ncolombong','Asonga']};
   const gas = {Malabo:['Estación Centro','Estación Aeropuerto','Estación Ela Nguema'], Bata:['Estación Paseo','Estación Mercado']};
-  const rate = {apagon:1.1,gas_si:.6,gas_no:.4,policia:.5,robo:.15,agua:.35,luz:.7,accidente:.1,via:.1};
+  const rate = {apagon:1.1,gas_si:.6,gas_no:.4,policia:.5,robo:.15,agua:.35,luz:.7,accidente:.1,via:.1,agua_si:.25,incendio:.03,bache:.12,semaforo:.06,cajero_si:.2,cajero_no:.25,red:.3,basura:.2,farmacia:.1,otro:.05};
   const ex = {apagon:()=>({zona:Math.random()<.6?'toda':'calle'}),gas_si:()=>({comb:['gasolina','gasoil','ambos'][Math.random()*3|0],cola:Math.random()<.5?'corta':'larga'}),
     gas_no:()=>({comb:['gasolina','gasoil','nada'][Math.random()*3|0]}),robo:()=>({violencia:Math.random()<.3?'si':'no'}),policia:()=>({tipo:Math.random()<.7?'control':'patrulla'}),
     accidente:()=>({heridos:Math.random()<.4?'si':'no'}),via:()=>({causa:['inundacion','obras','otro'][Math.random()*3|0]}),agua:()=>({zona:'toda'}),luz:()=>({})};
   let id = 0;
   for(let i=0;i<180;i++) for(const [c,bs] of Object.entries(bar)) for(const b of bs) for(const k of Object.keys(CATS)){
-    if(Math.random() > rate[k]*(c==='Malabo'?1:.7)/1.4) continue;
+    if(Math.random() > (rate[k]||0)*(c==='Malabo'?1:.7)/1.4) continue;
     const peak = k==='apagon' ? 18+Math.random()*4 : k==='robo' ? 20+Math.random()*5 : 7+Math.random()*13;
     const t = new Date(); t.setUTCDate(t.getUTCDate()-i); t.setUTCHours(Math.floor(peak)%24 - 1, Math.random()*60|0);
     if(t > Date.now()) continue;
     const h = CATS[k][2], closed = (k==='apagon' || k==='agua') && Math.random()<.6, life = closed ? Math.random()*h*.8 : h;
     const n = 1+(Math.random()*5|0), cf = Math.random()*4|0, dn = Math.random()<.15 ? 1+(Math.random()*2|0) : 0;
     out.push({id:'s'+(id++), category:k, city:c, barrio:b, lugar_nombre: k.startsWith('gas') ? gas[c][Math.random()*gas[c].length|0] : null,
-      extra:ex[k](), n_reportes:n, confirms:cf, denies:dn, created_at:t.toISOString(), last_at:t.toISOString(),
+      extra:(ex[k]||(()=>({})))(), n_reportes:n, confirms:cf, denies:dn, created_at:t.toISOString(), last_at:t.toISOString(),
       expires_at:new Date(t.getTime()+life*3600e3).toISOString(), cerrado_antes:closed});
   }
   return out;

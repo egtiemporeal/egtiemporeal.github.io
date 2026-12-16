@@ -198,9 +198,14 @@ body[data-mapa=s] .leaflet-tile-pane{filter:contrast(1.08) saturate(1.1)}
 .sheet h3{font-size:17px;margin:20px 0 8px}
 p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 #cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-#cats button{min-height:108px;border-radius:18px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14px;line-height:1.2;text-align:center;color:#fff;text-shadow:0 1px 2px #0004}
+#cats button{min-height:92px;border-radius:18px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14px;line-height:1.2;text-align:center;color:#fff;text-shadow:0 1px 2px #0004}
 #cats button:active{transform:scale(.96)}
-#cats svg{width:36px;height:36px}
+#cats svg{width:30px;height:30px}
+#cats .cg{grid-column:1/-1;font-size:15px;margin:10px 0 0;color:var(--mut)}
+#cats .cg:first-child{margin-top:0}
+#cats button.ancho{grid-column:1/-1;min-height:64px;flex-direction:row;gap:12px}
+textarea.inp{font:inherit;font-size:16px;line-height:1.4}
+#stepK{padding-bottom:6px}
 #cityList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #cityList button{min-height:54px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:16px;padding:6px 10px;text-align:start;line-height:1.2}
 #cityList button small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
@@ -377,11 +382,26 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
   <p class="s" data-n="vozS">Escuche en su lengua qué significa cada botón: mantenga pulsado un icono al reportar.</p>
   <div class="opts" id="vozOpts"><button data-voz="">—</button><button data-voz="fang">Fang</button><button data-voz="bubi">Bubi</button></div>
   <h3 data-t="mas">Más</h3>
+  <button class="btn sec" id="sugB" style="width:100%;margin-bottom:8px">💡 Sugerir una mejora</button>
   <button class="lnk" id="invB" style="width:100%;text-align:start;background:none" data-n="invitar">Invitar por WhatsApp</button>
   <a class="lnk" href="acerca.html" data-n="acerca">Quiénes somos y compromiso de moderación</a>
   <a class="lnk" href="datos.html" data-t="datosAbiertos">Informes en tiempo real</a>
   <a class="lnk" href="privacidad.html" data-t="privacidad">Privacidad y condiciones de uso</a>
   <p class="s" style="margin-top:14px" id="ver"></p>
+</section>
+
+<section id="sheetSug" class="sheet" aria-label="Sugerencias">
+  <div class="grip"></div>
+  <h2 id="sT">Ayúdenos a mejorar</h2>
+  <p class="s" id="sS"></p>
+  <div class="opts" id="sTipo" style="margin:10px 0"></div>
+  <textarea class="inp" id="sTx" maxlength="1000" rows="4" style="height:auto;padding:10px 14px"></textarea>
+  <input class="inp" id="sCo" maxlength="120" style="margin-top:10px" autocomplete="email">
+  <div class="acts"><button class="btn pri" id="sEnv" style="flex-basis:100%"></button></div>
+  <p class="s" id="sMsg" role="status" style="margin-top:8px;font-weight:600"></p>
+  <h3 id="sLT"></h3>
+  <div class="opts" id="sOrd" style="margin-bottom:6px"></div>
+  <div id="sList"></div>
 </section>
 
 <section id="sheetW" class="sheet" aria-label="Bienvenida">
@@ -400,6 +420,14 @@ p.s{margin:0 0 14px;color:var(--mut);font-size:14px}
 <style>
 #toast{position:fixed;z-index:1100;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);background:#0f1c15;color:#fff;border-radius:14px;padding:12px 14px;display:none;align-items:center;gap:12px;box-shadow:0 8px 24px #0006;font-weight:500}
 #toast.on{display:flex}
+.sg{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;display:grid;gap:6px}
+.sg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sg .r{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:14px}
+.sg .f{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--mut)}
+.sg .e{font-weight:700;border-radius:8px;padding:2px 8px;font-size:12px;color:#fff;background:#607d8b}
+.sg .e.estudio{background:#1a5590}.sg .e.planificada{background:#8e5b00}.sg .e.hecha{background:#24543a}.sg .e.descartada{background:#8a8f96}
+.sg .vo{min-height:40px;border:2px solid var(--line);border-radius:20px;padding:0 14px;font-weight:700}
+.sg .vo[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
 /* Tabletas y pantallas grandes: las ventanas no ocupan todo el ancho y el mapa sigue a la vista */
 @media (min-width:760px){
   .sheet{left:50%;right:auto;width:min(560px,94vw);transform:translate(-50%,105%);max-height:82vh}
@@ -519,8 +547,31 @@ const CATS = {
   robo:     {es:'Robo / asalto',fr:'Vol / agression',s:['Robos','Vols'],c:'#a8231b',h:24,i:P('<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>')},
   accidente:{es:'Accidente',fr:'Accident',s:['Accidentes','Accidents'],c:'#b84a12',h:3,i:P('<path d="M5 17h14l-1.5-6h-11zM7 17v2M17 17v2M7 11l2-5h6l2 5"/>')},
   via:      {es:'Vía cortada / inundación',fr:'Route coupée / inondation',s:['Vías cortadas','Routes coupées'],c:'#4f3f80',h:12,i:P('<path d="M3 8h18v5H3zM6 13v7M18 13v7M7 8l4 5M13 8l4 5"/>')},
-  agua:     {es:'Corte de agua',fr:'Coupure d’eau',s:['Sin agua','Sans eau'],c:'#1d6f93',h:12,i:P('<path d="M12 2s6 7 6 12a6 6 0 0 1-12 0c0-5 6-12 6-12z"/><path d="M3 3l18 18"/>')}
+  agua:     {es:'Corte de agua',fr:'Coupure d’eau',s:['Sin agua','Sans eau'],c:'#1d6f93',h:12,i:P('<path d="M12 2s6 7 6 12a6 6 0 0 1-12 0c0-5 6-12 6-12z"/><path d="M3 3l18 18"/>')},
+  // v3.2: nuevas categorías
+  agua_si:  {es:'Volvió el agua',fr:'Eau revenue',s:['Volvió el agua','Eau revenue'],c:'#1e88c8',h:3,i:P('<path d="M12 2s6 7 6 12a6 6 0 0 1-12 0c0-5 6-12 6-12z"/>')},
+  incendio: {es:'Incendio',fr:'Incendie',s:['Incendios','Incendies'],c:'#e4572e',h:3,i:P('<path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-9-1 2-2 3-3 3 0-3-1-5-3-7 0 4-4 7-4 12 0 4 3 8 7 8z"/>')},
+  bache:    {es:'Bache / obra peligrosa',fr:'Nid-de-poule / travaux',s:['Baches y obras','Nids-de-poule'],c:'#8b6914',h:168,i:P('<path d="M9 3h6l4 16H5z"/><path d="M3 21h18M7.5 11h9M6.5 15h11"/>')},
+  semaforo: {es:'Semáforo averiado',fr:'Feu en panne',s:['Semáforos','Feux en panne'],c:'#5a5f6b',h:24,i:P('<rect x="8" y="2" width="8" height="20" rx="3"/><circle cx="12" cy="7" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="17" r="1.3"/>')},
+  cajero_si:{es:'Cajero con dinero',fr:'DAB avec argent',s:['Cajeros con dinero','DAB avec argent'],c:'#2b8a6e',h:4,i:P('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>')},
+  cajero_no:{es:'Cajero sin dinero',fr:'DAB sans argent',s:['Cajeros sin dinero','DAB vides'],c:'#7d5a50',h:6,i:P('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M2 2l20 20"/>')},
+  red:      {es:'Sin red móvil / internet',fr:'Pas de réseau / internet',s:['Sin red','Sans réseau'],c:'#6a3fa0',h:6,i:P('<path d="M5 20v-3M10 20v-7M15 20V9M20 20V5"/><path d="M2 2l20 20"/>')},
+  basura:   {es:'Basura acumulada',fr:'Ordures accumulées',s:['Basura','Ordures'],c:'#4e6e3a',h:72,i:P('<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>')},
+  farmacia: {es:'Farmacia de guardia abierta',fr:'Pharmacie de garde ouverte',s:['Farmacias abiertas','Pharmacies ouvertes'],c:'#c2185b',h:12,i:P('<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>')},
+  otro:     {es:'Otro incidente',fr:'Autre incident',s:['Otros','Autres'],c:'#546e7a',h:12,i:P('<circle cx="12" cy="12" r="10"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>')}
 };
+// Grupos en la pantalla «¿Qué está pasando?»
+const CGRP = [
+  ['seg', ['policia','robo','incendio','accidente','via','bache']],
+  ['ser', ['apagon','luz','red','agua','agua_si','semaforo']],
+  ['din', ['gas_si','gas_no','farmacia','cajero_si','cajero_no','basura']],
+  ['otr', ['otro']]
+];
+const CGRP_N = {es:{seg:'Seguridad y tráfico',ser:'Servicios básicos',din:'Combustible, dinero y ciudad',otr:'Otro'},
+  fr:{seg:'Sécurité et circulation',ser:'Services de base',din:'Carburant, argent et ville',otr:'Autre'},
+  en:{seg:'Safety and traffic',ser:'Basic services',din:'Fuel, cash and city',otr:'Other'},
+  ar:{seg:'الأمن والمرور',ser:'الخدمات الأساسية',din:'الوقود والنقود والمدينة',otr:'أخرى'},
+  zh:{seg:'安全与交通',ser:'基本服务',din:'燃油、现金与城市',otr:'其他'}};
 const cn = k => CATS[k][lang] || I18N[lang]?.CAT?.[k]?.[0] || CATS[k].es;
 const cs = k => lang==='fr' ? CATS[k].s[1] : (I18N[lang]?.CAT?.[k]?.[1] || CATS[k].s[0]);
 // Segundo toque opcional: [clave, [[valor, ES, FR], ...]]
@@ -533,7 +584,17 @@ const DET = {
   robo:     [['violencia',[['si','Con violencia','Avec violence'],['no','Sin violencia','Sans violence']]]],
   accidente:[['heridos',[['si','Hay heridos','Il y a des blessés'],['no','Sin heridos','Pas de blessés']]]],
   via:      [['causa',[['inundacion','Inundación','Inondation'],['obras','Obras','Travaux'],['otro','Otro','Autre']]]],
-  agua:     [['zona',[['toda','Toda la zona','Tout le quartier'],['calle','Solo mi calle','Ma rue seulement']]]]
+  agua:     [['zona',[['toda','Toda la zona','Tout le quartier'],['calle','Solo mi calle','Ma rue seulement']]]],
+  agua_si:  [],
+  incendio: [['tipo',[['vivienda','Vivienda','Habitation'],['vegetacion','Vegetación','Végétation'],['vehiculo','Vehículo','Véhicule'],['otro','Otro','Autre']]]],
+  bache:    [['tipo',[['bache','Bache','Nid-de-poule'],['obra','Obra sin señalizar','Travaux non signalés'],['alcantarilla','Alcantarilla abierta','Égout ouvert']]]],
+  semaforo: [['estado',[['apagado','Apagado','Éteint'],['intermitente','Intermitente','Clignotant'],['roto','Dañado','Endommagé']]]],
+  cajero_si:[['banco',[['bange','BANGE','BANGE'],['ccei','CCEI Bank','CCEI Bank'],['sgbge','SGBGE','SGBGE'],['ecobank','Ecobank','Ecobank'],['bgfi','BGFIBank','BGFIBank']]]],
+  cajero_no:[['banco',[['bange','BANGE','BANGE'],['ccei','CCEI Bank','CCEI Bank'],['sgbge','SGBGE','SGBGE'],['ecobank','Ecobank','Ecobank'],['bgfi','BGFIBank','BGFIBank']]]],
+  red:      [['op',[['getesa','GETESA','GETESA'],['muni','MUNI','MUNI'],['otro','Otro operador','Autre opérateur']]],['serv',[['llamadas','Llamadas','Appels'],['datos','Internet móvil','Internet mobile'],['todo','Todo','Tout']]]],
+  basura:   [['tipo',[['contenedor','Contenedor lleno','Conteneur plein'],['calle','Vertido en la calle','Déversé dans la rue']]]],
+  farmacia: [],
+  otro:     []
 };
 const optL = o => lang==='fr' ? o[2] : (I18N[lang]?.DET?.[o[1]] || o[1]);
 const detLabel = (cat, k, v) => { const g = (DET[cat]||[]).find(x=>x[0]===k); const o = g && g[1].find(x=>x[0]===v); return o ? optL(o) : ''; };
@@ -564,7 +625,7 @@ function applyLang(){
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   $('#note').placeholder = t('nota'); $('#plName').placeholder = t('nombreLugar');
   $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang===lang));
-  $('#ver').textContent = t('version', '3.1');
+  $('#ver').textContent = t('version', '3.2');
   buildChips(); buildCats(); buildAlertCats(); renderPlaces(); renderQueue(); renderDl(); draw();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if(!b) return;
@@ -773,8 +834,9 @@ document.addEventListener('keydown', e => { if(e.key==='Escape' && !$('#sheetP')
 
 // ---------- Reportar ----------
 function buildCats(){
-  $('#cats').innerHTML = Object.entries(CATS).map(([k,c])=>
-    `<button data-k="${k}" style="background:${c.c}">${c.i}<span>${esc(cn(k))}</span></button>`).join('');
+  const gn = CGRP_N[lang] || CGRP_N.es;
+  $('#cats').innerHTML = CGRP.map(([g,ks]) => `<h3 class="cg">${esc(gn[g])}</h3>` + ks.map(k => { const c = CATS[k];
+    return `<button data-k="${k}"${ks.length===1?' class="ancho"':''} style="background:${c.c}">${c.i}<span>${esc(cn(k))}</span></button>`; }).join('')).join('');
 }
 // Paso 1: elegir la ciudad (la más cercana según el GPS aparece primero y destacada)
 let repCity = null, repCat = null;
@@ -852,7 +914,11 @@ function openPending(cat, at){
   $('#pOpts').innerHTML = (DET[cat]||[]).map(([k,opts])=>`<div class="grp"><div class="opts" data-g="${k}">${
     opts.map(o=>`<button data-v="${o[0]}" aria-pressed="false">${esc(optL(o))}</button>`).join('')}</div></div>`).join('');
   $('#note').value = ''; prepZona(pend.lat, pend.lng);
+  const OTRO = {es:'Describa qué ocurre (obligatorio)',fr:'Décrivez ce qui se passe (obligatoire)',en:'Describe what is happening (required)',ar:'صف ما يحدث (إلزامي)',zh:'请描述发生了什么（必填）'};
+  $('#note').placeholder = cat==='otro' ? (OTRO[lang]||OTRO.es) : t('nota');
+  if(cat==='otro') pend.paused = true;              // «Otro»: hay que describirlo, no se envía solo
   openSheet('#sheetP'); tickP();
+  if(cat==='otro') setTimeout(()=>$('#note').focus(), 300);
   clearInterval(pend.iv); pend.iv = setInterval(()=>{ if(!pend || pend.paused) return; pend.left--; tickP(); if(pend.left<=0) sendPending(); }, 1000);
 }
 function tickP(){
@@ -889,7 +955,9 @@ $('#adjOk').onclick = () => {
 };
 
 function sendPending(){
-  if(!pend) return; clearInterval(pend.iv);
+  if(!pend) return;
+  if(pend.cat==='otro' && $('#note').value.trim().length < 3){ pend.paused = true; tickP(); openSheet('#sheetP'); $('#note').focus(); return toast($('#note').placeholder); }
+  clearInterval(pend.iv);
   const p = pend; pend = null; closeSheets();
   const cityUsed = repCity;
   const r = {category:p.cat, lat:+p.lat.toFixed(6), lng:+p.lng.toFixed(6), lat_inf:+me.lat.toFixed(6), lng_inf:+me.lng.toFixed(6),
@@ -932,6 +1000,7 @@ async function send(r){
     if(m.includes('LIMITE')) return toast(t('limite'));
     if(m.includes('BLOQUEADO')) return toast(t('bloqueado'));
     if(m.includes('2 km')) return toast(t('lejos'));
+    if(m.includes('Describa')) return toast(m.replace(/^.*?Describa/,'Describa'));
     const q = store.get('egtr_queue',[]); q.push(r); store.set('egtr_queue',q); renderQueue();
     toast(t('sinConex'), CFG.SMS_NUMERO ? t('smsB') : null, () => smsQueue());
   }
@@ -1213,6 +1282,82 @@ $('#findB').onclick = () => { $('#bT').textContent = px('buscar'); $('#bQ').plac
 $('#bQ').oninput = findRender;
 setTimeout(() => loadPOI(nearestCity(map.getCenter().lat, map.getCenter().lng)), 0);
 
+// ---------- v3.2: Buzón de sugerencias de mejora ----------
+const SX = {
+  es:{t:'Ayúdenos a mejorar',s:'EG Tiempo Real es gratuita, sin publicidad y al servicio de toda la población. Proponga mejoras o nuevas categorías, o avise de errores: las propuestas más apoyadas se estudian primero.',
+      tipos:{mejora:'Mejora',categoria:'Nueva categoría',error:'Error',otro:'Otro'},ph:'¿Qué mejoraría? Describa su idea (mínimo 10 caracteres)',co:'Correo o teléfono (opcional, solo para responderle)',
+      env:'Enviar sugerencia',ok:'¡Gracias! Su sugerencia se ha publicado para que otros puedan apoyarla.',corta:'Escriba al menos 10 caracteres.',lim:'Ha alcanzado el máximo de 5 sugerencias al día.',err:'No se pudo enviar. Inténtelo más tarde.',
+      lt:'Propuestas de los usuarios',ord:{votos:'Más apoyadas',nuevas:'Más recientes'},apoyar:'👍 Apoyar',apoyada:'👍 Apoyada',vacia:'Aún no hay propuestas. ¡Sea el primero!',resp:'Respuesta del equipo',
+      est:{nueva:'Nueva',estudio:'En estudio',planificada:'Planificada',hecha:'Realizada',descartada:'Descartada'},boton:'💡 Sugerir una mejora'},
+  fr:{t:'Aidez-nous à améliorer',s:'EG Tiempo Real est gratuite, sans publicité et au service de toute la population. Proposez des améliorations ou de nouvelles catégories, ou signalez des erreurs : les propositions les plus soutenues sont étudiées en premier.',
+      tipos:{mejora:'Amélioration',categoria:'Nouvelle catégorie',error:'Erreur',otro:'Autre'},ph:'Que faudrait-il améliorer ? Décrivez votre idée (10 caractères minimum)',co:'E-mail ou téléphone (facultatif, pour vous répondre)',
+      env:'Envoyer la suggestion',ok:'Merci ! Votre suggestion est publiée pour que d’autres puissent la soutenir.',corta:'Écrivez au moins 10 caractères.',lim:'Maximum de 5 suggestions par jour atteint.',err:'Envoi impossible. Réessayez plus tard.',
+      lt:'Propositions des utilisateurs',ord:{votos:'Les plus soutenues',nuevas:'Les plus récentes'},apoyar:'👍 Soutenir',apoyada:'👍 Soutenue',vacia:'Aucune proposition pour l’instant. Soyez le premier !',resp:'Réponse de l’équipe',
+      est:{nueva:'Nouvelle',estudio:'À l’étude',planificada:'Planifiée',hecha:'Réalisée',descartada:'Écartée'},boton:'💡 Proposer une amélioration'},
+  en:{t:'Help us improve',s:'EG Tiempo Real is free, ad-free and serves everyone. Suggest improvements or new categories, or report bugs: the most supported ideas are reviewed first.',
+      tipos:{mejora:'Improvement',categoria:'New category',error:'Bug',otro:'Other'},ph:'What would you improve? Describe your idea (at least 10 characters)',co:'Email or phone (optional, only to reply to you)',
+      env:'Send suggestion',ok:'Thank you! Your suggestion is published so others can support it.',corta:'Write at least 10 characters.',lim:'You have reached the limit of 5 suggestions per day.',err:'Could not send. Please try later.',
+      lt:'Users’ proposals',ord:{votos:'Most supported',nuevas:'Newest'},apoyar:'👍 Support',apoyada:'👍 Supported',vacia:'No proposals yet. Be the first!',resp:'Team reply',
+      est:{nueva:'New',estudio:'Under review',planificada:'Planned',hecha:'Done',descartada:'Declined'},boton:'💡 Suggest an improvement'},
+  ar:{t:'ساعدنا على التحسين',s:'تطبيق EG Tiempo Real مجاني وبلا إعلانات وفي خدمة الجميع. اقترح تحسينات أو فئات جديدة أو أبلغ عن أخطاء: تُدرس الاقتراحات الأكثر دعمًا أولًا.',
+      tipos:{mejora:'تحسين',categoria:'فئة جديدة',error:'خطأ',otro:'أخرى'},ph:'ما الذي تقترح تحسينه؟ صف فكرتك (10 أحرف على الأقل)',co:'البريد أو الهاتف (اختياري، للرد عليك فقط)',
+      env:'إرسال الاقتراح',ok:'شكرًا! نُشر اقتراحك ليتمكن الآخرون من دعمه.',corta:'اكتب 10 أحرف على الأقل.',lim:'بلغت الحد الأقصى: 5 اقتراحات في اليوم.',err:'تعذّر الإرسال. حاول لاحقًا.',
+      lt:'اقتراحات المستخدمين',ord:{votos:'الأكثر دعمًا',nuevas:'الأحدث'},apoyar:'👍 أؤيد',apoyada:'👍 أيّدت',vacia:'لا توجد اقتراحات بعد. كن الأول!',resp:'رد الفريق',
+      est:{nueva:'جديد',estudio:'قيد الدراسة',planificada:'مخطط له',hecha:'منجز',descartada:'مرفوض'},boton:'💡 اقترح تحسينًا'},
+  zh:{t:'帮助我们改进',s:'EG Tiempo Real 免费、无广告，服务所有人。欢迎提出改进建议、新类别或报告错误：获得支持最多的建议会优先研究。',
+      tipos:{mejora:'改进',categoria:'新类别',error:'错误',otro:'其他'},ph:'您想改进什么？请描述您的想法（至少 10 个字符）',co:'邮箱或电话（可选，仅用于回复您）',
+      env:'发送建议',ok:'谢谢！您的建议已发布，其他人可以支持它。',corta:'请至少输入 10 个字符。',lim:'已达到每天 5 条建议的上限。',err:'发送失败，请稍后再试。',
+      lt:'用户的建议',ord:{votos:'支持最多',nuevas:'最新'},apoyar:'👍 支持',apoyada:'👍 已支持',vacia:'还没有建议。来做第一个吧！',resp:'团队回复',
+      est:{nueva:'新',estudio:'研究中',planificada:'已计划',hecha:'已完成',descartada:'未采纳'},boton:'💡 提出改进建议'}
+};
+const sx = () => SX[lang] || SX.es;
+let sTipo = 'mejora', sOrden = 'votos', sData = [];
+const sVot = new Set(store.get('egtr_sug_votos', []));
+function sRender(){
+  const x = sx();
+  $('#sT').textContent = x.t; $('#sS').textContent = x.s; $('#sTx').placeholder = x.ph; $('#sCo').placeholder = x.co; $('#sEnv').textContent = x.env; $('#sLT').textContent = x.lt;
+  $('#sTipo').innerHTML = Object.entries(x.tipos).map(([k,v]) => `<button type="button" data-st="${k}" aria-pressed="${k===sTipo}">${esc(v)}</button>`).join('');
+  $('#sOrd').innerHTML = Object.entries(x.ord).map(([k,v]) => `<button type="button" data-so="${k}" aria-pressed="${k===sOrden}">${esc(v)}</button>`).join('');
+  const l = [...sData].sort((a,b) => sOrden==='votos' ? (b.votos-a.votos) || (new Date(b.created_at)-new Date(a.created_at)) : new Date(b.created_at)-new Date(a.created_at));
+  $('#sList').innerHTML = l.length ? l.slice(0,80).map(g => `<div class="sg">
+      <div class="f"><span><b>${esc(x.tipos[g.tipo]||g.tipo)}</b> · ${esc(ago(g.created_at))}${g.ciudad?' · '+esc(g.ciudad):''}</span><span class="e ${esc(g.estado)}">${esc(x.est[g.estado]||g.estado)}</span></div>
+      <p>${esc(g.texto)}</p>
+      ${g.respuesta?`<div class="r"><b>${esc(x.resp)}:</b> ${esc(g.respuesta)}</div>`:''}
+      <div class="f"><span></span><button type="button" class="vo" data-sv="${esc(g.id)}" aria-pressed="${sVot.has(g.id)}">${esc(sVot.has(g.id)?x.apoyada:x.apoyar)} · ${g.votos|0}</button></div>
+    </div>`).join('') : `<p class="s">${esc(x.vacia)}</p>`;
+}
+async function sLoad(){
+  if(DEMO){ sData = store.get('egtr_demo_sug', [
+      {id:'s1',tipo:'categoria',texto:'Añadir una categoría para avisar de colas largas en los bancos.',ciudad:'Malabo',estado:'estudio',respuesta:'Lo estamos estudiando con los bancos.',votos:12,created_at:new Date(Date.now()-864e5*3).toISOString()},
+      {id:'s2',tipo:'mejora',texto:'Que se pueda reportar con un mensaje de voz para quien no sabe escribir.',ciudad:'Bata',estado:'nueva',respuesta:null,votos:7,created_at:new Date(Date.now()-864e5).toISOString()}]);
+    return sRender(); }
+  try{ const { data } = await sb.from('sugerencias_publicas').select('*').order('created_at',{ascending:false}).limit(300); sData = data || []; }catch{}
+  sRender();
+}
+$('#sugB').onclick = () => { $('#sMsg').textContent = ''; sRender(); openSheet('#sheetSug'); sLoad(); };
+$('#sTipo').onclick = e => { const b = e.target.closest('[data-st]'); if(!b) return; sTipo = b.dataset.st; sRender(); };
+$('#sOrd').onclick = e => { const b = e.target.closest('[data-so]'); if(!b) return; sOrden = b.dataset.so; sRender(); };
+$('#sEnv').onclick = async () => {
+  const x = sx(), tx = $('#sTx').value.trim(), co = $('#sCo').value.trim();
+  if(tx.length < 10){ $('#sMsg').textContent = x.corta; $('#sMsg').style.color = 'var(--r)'; return; }
+  $('#sEnv').disabled = true;
+  try{
+    const plat = NAT ? NAT.plataforma : 'web', city = $('#city').value || null, ver = CFG.VERSION || '';
+    if(DEMO){ sData.unshift({id:'s'+Date.now(), tipo:sTipo, texto:tx, ciudad:city, estado:'nueva', respuesta:null, votos:0, created_at:new Date().toISOString()}); store.set('egtr_demo_sug', sData); }
+    else { const { error } = await sb.rpc('enviar_sugerencia', {p_tipo:sTipo, p_texto:tx, p_contacto:co||null, p_ciudad:city, p_idioma:lang, p_version:ver, p_plataforma:plat, p_device:device}); if(error) throw error; }
+    $('#sTx').value = ''; $('#sCo').value = ''; $('#sMsg').textContent = x.ok; $('#sMsg').style.color = 'var(--g)'; buzz([20,40,20]);
+    sOrden = 'nuevas'; await sLoad();
+  }catch(err){ const m = String(err.message||''); $('#sMsg').textContent = m.includes('SUG_LIMITE') ? x.lim : m.includes('SUG_CORTA') ? x.corta : x.err; $('#sMsg').style.color = 'var(--r)'; }
+  finally{ $('#sEnv').disabled = false; }
+};
+$('#sList').onclick = async e => {
+  const b = e.target.closest('[data-sv]'); if(!b || sVot.has(b.dataset.sv)) return;
+  const id = b.dataset.sv, g = sData.find(y => y.id===id); sVot.add(id); store.set('egtr_sug_votos', [...sVot].slice(-500));
+  if(g) g.votos = (g.votos|0) + 1; buzz(10); sRender();
+  if(DEMO) return store.set('egtr_demo_sug', sData);
+  try{ const { data } = await sb.rpc('votar_sugerencia', {p_id:id, p_device:device}); if(g && data!=null){ g.votos = data; sRender(); } }catch{}
+};
+
 // ---------- Mapa sin conexión ----------
 function renderDl(){ $('#dlInfo').textContent = CFG.DESCARGA_MAPAS ? t('dlSi') : t('dlNo'); $('#dlB').disabled = !CFG.DESCARGA_MAPAS; $('#dlB').style.opacity = CFG.DESCARGA_MAPAS?1:.5; }
 $('#dlB').onclick = async () => {
@@ -1239,7 +1384,7 @@ function renderApk(){
   const x = APK[lang] || APK.es; $('#apkT').textContent = x[0]; $('#apkS').textContent = x[1];
   $('#apkB').textContent = CFG.PLAY_URL ? 'Google Play' : x[2]; $('#apkB').href = CFG.PLAY_URL || CFG.APK_URL;
 }
-$('#menuB').onclick = () => { renderApk(); renderPlaces(); renderQueue(); renderDl(); openSheet('#sheetM'); };
+$('#menuB').onclick = () => { renderApk(); $('#sugB').textContent = sx().boton; renderPlaces(); renderQueue(); renderDl(); openSheet('#sheetM'); };
 
 // ---------- Aviso breve ----------
 let tt, tFn;

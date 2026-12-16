@@ -13,7 +13,8 @@
 // Solo acepta SMS de números registrados en la app (perfil con ese teléfono).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const CATS = ["policia","gas_si","gas_no","apagon","luz","robo","accidente","via","agua"];
+const CATS = ["policia","gas_si","gas_no","apagon","luz","robo","accidente","via","agua",
+  "agua_si","incendio","bache","semaforo","cajero_si","cajero_no","red","basura","farmacia"];   // «otro» exige descripción: solo desde la app
 const CITIES: [string, number, number][] = [
   ["Malabo",3.7504,8.7832],["Bata",1.8639,9.7658],["Ebebiyin",2.1511,11.3353],["Mongomo",1.6274,11.3164],
   ["Evinayong",1.4367,10.5672],["Ciudad de la Paz",1.594,10.82],["Luba",3.4568,8.5547],["Riaba",3.387,8.768],

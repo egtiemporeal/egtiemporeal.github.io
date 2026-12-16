@@ -264,3 +264,13 @@ Con Node 24, JDK 21 y Android Studio: `cd app-movil`, `npm install`, `npm run an
 - Base de datos: columnas `reports.zona` y `report_authors.zona`. Si no hay un barrio registrado a menos de 1,5 km,
   el barrio del reporte es la zona indicada (así cuenta en las estadísticas por barrio). Vuelva a ejecutar supabase.sql.
 - SMS de respaldo: la zona se envía al final tras « @» (ej.: `EGTR apagon 3.75 8.78 @Ela Nguema`).
+
+## v3.2 — Todas las categorías y buzón de sugerencias
+- 19 tipos de reporte en 3 grupos + «Otro»: Seguridad y tráfico (control, robo, incendio, accidente, vía cortada, bache/obra),
+  Servicios básicos (apagón, volvió la luz, sin red móvil/internet, corte de agua, volvió el agua, semáforo averiado),
+  Combustible, dinero y ciudad (gasolinera con/sin combustible, farmacia de guardia, cajero con/sin dinero, basura) y Otro incidente.
+- «Otro incidente» exige una descripción y no se fusiona con otros reportes.
+- Cierres automáticos nuevos: «Volvió el agua» cierra cortes de agua a 600 m; cajero con/sin dinero se anulan entre sí (80 m).
+- Buzón «💡 Sugerir una mejora» (menú): con o sin cuenta, máx. 5 al día por dispositivo; todos ven las propuestas y pueden apoyarlas;
+  los moderadores responden desde admin.html → Sugerencias (quien tenga cuenta recibe la respuesta como notificación).
+- Vuelva a ejecutar supabase.sql y a desplegar las funciones notificar y sms-entrante.

@@ -16,6 +16,10 @@ const NAMES: Record<string, [string, string]> = {
   gas_no: ["Gasolinera sin combustible", "Station sans carburant"], apagon: ["Apagón", "Coupure d’électricité"],
   luz: ["Volvió la luz", "Électricité revenue"], robo: ["Robo / asalto", "Vol / agression"], accidente: ["Accidente", "Accident"],
   via: ["Vía cortada / inundación", "Route coupée / inondation"], agua: ["Corte de agua", "Coupure d’eau"],
+  agua_si: ["Volvió el agua", "Eau revenue"], incendio: ["Incendio", "Incendie"], bache: ["Bache / obra peligrosa", "Nid-de-poule / travaux"],
+  semaforo: ["Semáforo averiado", "Feu en panne"], cajero_si: ["Cajero con dinero", "DAB avec argent"], cajero_no: ["Cajero sin dinero", "DAB sans argent"],
+  red: ["Sin red móvil / internet", "Pas de réseau / internet"], basura: ["Basura acumulada", "Ordures accumulées"],
+  farmacia: ["Farmacia de guardia abierta", "Pharmacie de garde ouverte"], otro: ["Otro incidente", "Autre incident"],
 };
 const dist = (a: number, b: number, c: number, d: number) => {
   const r = Math.PI / 180, x = (c - a) * r, y = (d - b) * r;
